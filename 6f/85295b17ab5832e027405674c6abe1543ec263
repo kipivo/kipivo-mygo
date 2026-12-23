@@ -1,0 +1,307 @@
+.agents/skills/find-skills/SKILL.md
+  s_c421b72e6520b9::t_60065120774a88 1-141
+.agents/skills/kipivo-api/SKILL.md
+  s_c421b72e6520b9::t_9390f7c9012dc6 1-27
+.agents/skills/kipivo-api/agents/openai.yaml
+  s_c421b72e6520b9::t_5366319b831272 1-4
+.agents/skills/kipivo-desktop/agents/openai.yaml
+  s_c421b72e6520b9::t_924f536b76e841 1-4
+.agents/skills/kipivo-i18n/SKILL.md
+  s_c421b72e6520b9::t_230c85c23ed537 1-29
+.agents/skills/kipivo-i18n/agents/openai.yaml
+  s_c421b72e6520b9::t_4aae206358553c 1-4
+.agents/skills/kipivo-node-tooling/agents/openai.yaml
+  s_c421b72e6520b9::t_b77c69f677817b 1-4
+.agents/skills/kipivo-web/SKILL.md
+  s_c421b72e6520b9::t_989f24aa7b458e 1-22
+.agents/skills/kipivo-web/agents/openai.yaml
+  s_c421b72e6520b9::t_a2538cbb840765 1-4
+.agents/skills/orpc-contract/SKILL.md
+  s_c421b72e6520b9::t_361f1d07eb2289 1-159
+.agents/skills/orpc/SKILL.md
+  s_c421b72e6520b9::t_2ef24ff412fa35 1-236
+.agents/skills/supabase-postgres-best-practices/CHANGELOG.md
+  s_c421b72e6520b9::t_25fd8b992cf03d 1-73
+.agents/skills/supabase-postgres-best-practices/SKILL.md
+  s_c421b72e6520b9::t_9ddf88b5f84dfe 1-64
+.agents/skills/supabase-postgres-best-practices/references/_contributing.md
+  s_c421b72e6520b9::t_6bcac1acaf8d87 1-170
+.agents/skills/supabase-postgres-best-practices/references/_sections.md
+  s_c421b72e6520b9::t_e97620c7b54343 1-39
+.agents/skills/supabase-postgres-best-practices/references/_template.md
+  s_c421b72e6520b9::t_d2ca78d2c7c04d 1-34
+.agents/skills/supabase-postgres-best-practices/references/advanced-full-text-search.md
+  s_c421b72e6520b9::t_ce49329cca4231 1-55
+.agents/skills/supabase-postgres-best-practices/references/advanced-jsonb-indexing.md
+  s_c421b72e6520b9::t_7149eafe32934f 1-49
+.agents/skills/supabase-postgres-best-practices/references/conn-idle-timeout.md
+  s_c421b72e6520b9::t_7c14e3fa70095a 1-46
+.agents/skills/supabase-postgres-best-practices/references/conn-limits.md
+  s_c421b72e6520b9::t_d3f11d56fe7e70 1-44
+.agents/skills/supabase-postgres-best-practices/references/conn-pooling.md
+  s_c421b72e6520b9::t_b48c1288c7a4fc 1-41
+.agents/skills/supabase-postgres-best-practices/references/conn-prepared-statements.md
+  s_c421b72e6520b9::t_5b115aa0297986 1-46
+.agents/skills/supabase-postgres-best-practices/references/data-batch-inserts.md
+  s_c421b72e6520b9::t_e64edcdaaa8b26 1-54
+.agents/skills/supabase-postgres-best-practices/references/data-n-plus-one.md
+  s_c421b72e6520b9::t_bdd63bc381b120 1-53
+.agents/skills/supabase-postgres-best-practices/references/data-pagination.md
+  s_c421b72e6520b9::t_0c5899f6a1fcae 1-50
+.agents/skills/supabase-postgres-best-practices/references/data-upsert.md
+  s_c421b72e6520b9::t_b9d177cbdc2d03 1-50
+.agents/skills/supabase-postgres-best-practices/references/lock-advisory.md
+  s_c421b72e6520b9::t_f41a424d05158e 1-56
+.agents/skills/supabase-postgres-best-practices/references/lock-deadlock-prevention.md
+  s_c421b72e6520b9::t_f312e9e6a50c67 1-68
+.agents/skills/supabase-postgres-best-practices/references/lock-short-transactions.md
+  s_c421b72e6520b9::t_7f498730689a07 1-50
+.agents/skills/supabase-postgres-best-practices/references/lock-skip-locked.md
+  s_c421b72e6520b9::t_41bf93da44d177 1-54
+.agents/skills/supabase-postgres-best-practices/references/monitor-explain-analyze.md
+  s_c421b72e6520b9::t_c65e1313e3a9f2 1-45
+.agents/skills/supabase-postgres-best-practices/references/monitor-pg-stat-statements.md
+  s_c421b72e6520b9::t_a1b6b1802ee7f4 1-55
+.agents/skills/supabase-postgres-best-practices/references/monitor-vacuum-analyze.md
+  s_c421b72e6520b9::t_39031974a1a590 1-55
+.agents/skills/supabase-postgres-best-practices/references/query-composite-indexes.md
+  s_c421b72e6520b9::t_2ab224b9baa703 1-44
+.agents/skills/supabase-postgres-best-practices/references/query-covering-indexes.md
+  s_c421b72e6520b9::t_e25b8c268f8329 1-40
+.agents/skills/supabase-postgres-best-practices/references/query-index-types.md
+  s_c421b72e6520b9::t_d9f3c530be11c3 1-48
+.agents/skills/supabase-postgres-best-practices/references/query-missing-indexes.md
+  s_c421b72e6520b9::t_21616e83668916 1-43
+.agents/skills/supabase-postgres-best-practices/references/query-partial-indexes.md
+  s_c421b72e6520b9::t_4322370517b4ef 1-45
+.agents/skills/supabase-postgres-best-practices/references/schema-constraints.md
+  s_c421b72e6520b9::t_4521098fcf189b 1-80
+.agents/skills/supabase-postgres-best-practices/references/schema-data-types.md
+  s_c421b72e6520b9::t_01c0fd48bda688 1-46
+.agents/skills/supabase-postgres-best-practices/references/schema-foreign-key-indexes.md
+  s_c421b72e6520b9::t_64ad24f8e6b224 1-59
+.agents/skills/supabase-postgres-best-practices/references/schema-lowercase-identifiers.md
+  s_c421b72e6520b9::t_bbed130c44323a 1-55
+.agents/skills/supabase-postgres-best-practices/references/schema-partitioning.md
+  s_c421b72e6520b9::t_7afbff0ebd7581 1-55
+.agents/skills/supabase-postgres-best-practices/references/schema-primary-keys.md
+  s_c421b72e6520b9::t_aa9eea3fef74ed 1-61
+.agents/skills/supabase-postgres-best-practices/references/security-privileges.md
+  s_c421b72e6520b9::t_cad6f1c13546c3 1-54
+.agents/skills/supabase-postgres-best-practices/references/security-rls-basics.md
+  s_c421b72e6520b9::t_04eb1f3a2f2a31 1-50
+.agents/skills/supabase-postgres-best-practices/references/security-rls-performance.md
+  s_c421b72e6520b9::t_d6cea526d77c5e 1-63
+.agents/skills/turborepo/SKILL.md
+  s_c421b72e6520b9::t_cefb9c9f36b535 1-26
+.agents/skills/vercel-react-best-practices/README.md
+  s_c421b72e6520b9::t_8a68b3ed45cb73 1-123
+.agents/skills/vercel-react-best-practices/REFERENCE.md
+  s_c421b72e6520b9::t_b8db992c20f0ab 1-3810
+.agents/skills/vercel-react-best-practices/SKILL.md
+  s_c421b72e6520b9::t_6df8891c81c45d 1-149
+.agents/skills/vercel-react-best-practices/rules/_sections.md
+  s_c421b72e6520b9::t_783830892c5abe 1-46
+.agents/skills/vercel-react-best-practices/rules/_template.md
+  s_c421b72e6520b9::t_ca023ef90aa2ba 1-28
+.agents/skills/vercel-react-best-practices/rules/advanced-effect-event-deps.md
+  s_c421b72e6520b9::t_e82dcb4400ce65 1-56
+.agents/skills/vercel-react-best-practices/rules/advanced-event-handler-refs.md
+  s_c421b72e6520b9::t_11a9bdef123c6b 1-55
+.agents/skills/vercel-react-best-practices/rules/advanced-init-once.md
+  s_c421b72e6520b9::t_31732de3026a06 1-42
+.agents/skills/vercel-react-best-practices/rules/advanced-use-latest.md
+  s_c421b72e6520b9::t_a30148b066a890 1-39
+.agents/skills/vercel-react-best-practices/rules/async-api-routes.md
+  s_c421b72e6520b9::t_79f25412439f89 1-38
+.agents/skills/vercel-react-best-practices/rules/async-cheap-condition-before-await.md
+  s_c421b72e6520b9::t_59917f36a190f8 1-37
+.agents/skills/vercel-react-best-practices/rules/async-defer-await.md
+  s_c421b72e6520b9::t_f6fe4b63883304 1-82
+.agents/skills/vercel-react-best-practices/rules/async-dependencies.md
+  s_c421b72e6520b9::t_3e2f558e7c8a14 1-51
+.agents/skills/vercel-react-best-practices/rules/async-parallel.md
+  s_c421b72e6520b9::t_e27497832c3a31 1-28
+.agents/skills/vercel-react-best-practices/rules/async-suspense-boundaries.md
+  s_c421b72e6520b9::t_b028203d139659 1-99
+.agents/skills/vercel-react-best-practices/rules/bundle-analyzable-paths.md
+  s_c421b72e6520b9::t_2463af06dba598 1-63
+.agents/skills/vercel-react-best-practices/rules/bundle-barrel-imports.md
+  s_c421b72e6520b9::t_2470281a9c2ed7 1-60
+.agents/skills/vercel-react-best-practices/rules/bundle-conditional.md
+  s_c421b72e6520b9::t_3ecde49471aba7 1-31
+.agents/skills/vercel-react-best-practices/rules/bundle-defer-third-party.md
+  s_c421b72e6520b9::t_d4234c36b4a523 1-49
+.agents/skills/vercel-react-best-practices/rules/bundle-dynamic-imports.md
+  s_c421b72e6520b9::t_0ecf78a0007126 1-35
+.agents/skills/vercel-react-best-practices/rules/bundle-preload.md
+  s_c421b72e6520b9::t_6e7cf59dc60837 1-50
+.agents/skills/vercel-react-best-practices/rules/client-event-listeners.md
+  s_c421b72e6520b9::t_263eb9dd053a40 1-74
+.agents/skills/vercel-react-best-practices/rules/client-localstorage-schema.md
+  s_c421b72e6520b9::t_59526a9afd34bb 1-71
+.agents/skills/vercel-react-best-practices/rules/client-passive-event-listeners.md
+  s_c421b72e6520b9::t_a40eeafedc53d3 1-48
+.agents/skills/vercel-react-best-practices/rules/client-swr-dedup.md
+  s_c421b72e6520b9::t_c4bf972e14ad28 1-56
+.agents/skills/vercel-react-best-practices/rules/js-batch-dom-css.md
+  s_c421b72e6520b9::t_7b96815fe2359a 1-107
+.agents/skills/vercel-react-best-practices/rules/js-cache-function-results.md
+  s_c421b72e6520b9::t_ada536567ebed7 1-80
+.agents/skills/vercel-react-best-practices/rules/js-cache-property-access.md
+  s_c421b72e6520b9::t_eae3f804631c82 1-28
+.agents/skills/vercel-react-best-practices/rules/js-cache-storage.md
+  s_c421b72e6520b9::t_864ef7a5c45dc1 1-70
+.agents/skills/vercel-react-best-practices/rules/js-combine-iterations.md
+  s_c421b72e6520b9::t_e8b6c8e260115a 1-32
+.agents/skills/vercel-react-best-practices/rules/js-early-exit.md
+  s_c421b72e6520b9::t_c746c84888fd15 1-50
+.agents/skills/vercel-react-best-practices/rules/js-flatmap-filter.md
+  s_c421b72e6520b9::t_293b573681906a 1-60
+.agents/skills/vercel-react-best-practices/rules/js-hoist-regexp.md
+  s_c421b72e6520b9::t_0088d1fcfc2101 1-45
+.agents/skills/vercel-react-best-practices/rules/js-index-maps.md
+  s_c421b72e6520b9::t_606622384e0e9c 1-37
+.agents/skills/vercel-react-best-practices/rules/js-length-check-first.md
+  s_c421b72e6520b9::t_da57e05a97ff91 1-49
+.agents/skills/vercel-react-best-practices/rules/js-min-max-loop.md
+  s_c421b72e6520b9::t_e79600468544f1 1-82
+.agents/skills/vercel-react-best-practices/rules/js-request-idle-callback.md
+  s_c421b72e6520b9::t_6832157c4bd175 1-105
+.agents/skills/vercel-react-best-practices/rules/js-set-map-lookups.md
+  s_c421b72e6520b9::t_49d458a0aba0cd 1-24
+.agents/skills/vercel-react-best-practices/rules/js-tosorted-immutable.md
+  s_c421b72e6520b9::t_c315497dc3ca1e 1-57
+.agents/skills/vercel-react-best-practices/rules/rendering-activity.md
+  s_c421b72e6520b9::t_5936cd2c3a5a47 1-26
+.agents/skills/vercel-react-best-practices/rules/rendering-animate-svg-wrapper.md
+  s_c421b72e6520b9::t_faffa39359730d 1-47
+.agents/skills/vercel-react-best-practices/rules/rendering-conditional-render.md
+  s_c421b72e6520b9::t_484d63df9d6de2 1-40
+.agents/skills/vercel-react-best-practices/rules/rendering-content-visibility.md
+  s_c421b72e6520b9::t_a66572e530d87c 1-38
+.agents/skills/vercel-react-best-practices/rules/rendering-hoist-jsx.md
+  s_c421b72e6520b9::t_ce18a5dfeec4bd 1-46
+.agents/skills/vercel-react-best-practices/rules/rendering-hydration-no-flicker.md
+  s_c421b72e6520b9::t_ba8bde89f251d5 1-82
+.agents/skills/vercel-react-best-practices/rules/rendering-hydration-suppress-warning.md
+  s_c421b72e6520b9::t_d73660e0e68672 1-30
+.agents/skills/vercel-react-best-practices/rules/rendering-resource-hints.md
+  s_c421b72e6520b9::t_b4d2af17d671ca 1-85
+.agents/skills/vercel-react-best-practices/rules/rendering-script-defer-async.md
+  s_c421b72e6520b9::t_fc7046551e152f 1-68
+.agents/skills/vercel-react-best-practices/rules/rendering-svg-precision.md
+  s_c421b72e6520b9::t_04af3677ab2e2e 1-28
+.agents/skills/vercel-react-best-practices/rules/rendering-usetransition-loading.md
+  s_c421b72e6520b9::t_c681f9e9be7d24 1-75
+.agents/skills/vercel-react-best-practices/rules/rerender-defer-reads.md
+  s_c421b72e6520b9::t_779cfd4a8e5d20 1-39
+.agents/skills/vercel-react-best-practices/rules/rerender-dependencies.md
+  s_c421b72e6520b9::t_0ca37d79cae218 1-45
+.agents/skills/vercel-react-best-practices/rules/rerender-derived-state-no-effect.md
+  s_c421b72e6520b9::t_a9628699d7ac49 1-40
+.agents/skills/vercel-react-best-practices/rules/rerender-derived-state.md
+  s_c421b72e6520b9::t_bf34c510c7ed90 1-29
+.agents/skills/vercel-react-best-practices/rules/rerender-functional-setstate.md
+  s_c421b72e6520b9::t_138a0af9b02e9e 1-74
+.agents/skills/vercel-react-best-practices/rules/rerender-lazy-state-init.md
+  s_c421b72e6520b9::t_18de17dcb81f50 1-58
+.agents/skills/vercel-react-best-practices/rules/rerender-memo-with-default-value.md
+  s_c421b72e6520b9::t_a33766b34f9261 1-38
+.agents/skills/vercel-react-best-practices/rules/rerender-memo.md
+  s_c421b72e6520b9::t_a874efb4984158 1-44
+.agents/skills/vercel-react-best-practices/rules/rerender-move-effect-to-event.md
+  s_c421b72e6520b9::t_e12147742b290b 1-45
+.agents/skills/vercel-react-best-practices/rules/rerender-no-inline-components.md
+  s_c421b72e6520b9::t_2350072a682702 1-82
+.agents/skills/vercel-react-best-practices/rules/rerender-simple-expression-in-memo.md
+  s_c421b72e6520b9::t_371a5f7dd2ca0a 1-35
+.agents/skills/vercel-react-best-practices/rules/rerender-split-combined-hooks.md
+  s_c421b72e6520b9::t_007eb09751988a 1-64
+.agents/skills/vercel-react-best-practices/rules/rerender-transitions.md
+  s_c421b72e6520b9::t_a8adc58cfcda77 1-40
+.agents/skills/vercel-react-best-practices/rules/rerender-use-deferred-value.md
+  s_c421b72e6520b9::t_cb511170e183d0 1-59
+.agents/skills/vercel-react-best-practices/rules/rerender-use-ref-transient-values.md
+  s_c421b72e6520b9::t_9113318f4d1dc7 1-73
+.agents/skills/vercel-react-best-practices/rules/server-after-nonblocking.md
+  s_c421b72e6520b9::t_f50c8d6e2e133b 1-73
+.agents/skills/vercel-react-best-practices/rules/server-auth-actions.md
+  s_c421b72e6520b9::t_8e9b6ec09c994f 1-96
+.agents/skills/vercel-react-best-practices/rules/server-cache-lru.md
+  s_c421b72e6520b9::t_c798492fea06c2 1-41
+.agents/skills/vercel-react-best-practices/rules/server-cache-react.md
+  s_c421b72e6520b9::t_2a85a1f1dd06ff 1-76
+.agents/skills/vercel-react-best-practices/rules/server-dedup-props.md
+  s_c421b72e6520b9::t_8aeb8412c7dbbb 1-65
+.agents/skills/vercel-react-best-practices/rules/server-hoist-static-io.md
+  s_c421b72e6520b9::t_1dbb868654c0db 1-149
+.agents/skills/vercel-react-best-practices/rules/server-no-shared-module-state.md
+  s_c421b72e6520b9::t_c8ca871ee50434 1-50
+.agents/skills/vercel-react-best-practices/rules/server-parallel-fetching.md
+  s_c421b72e6520b9::t_c973989c0bf0a2 1-83
+.agents/skills/vercel-react-best-practices/rules/server-parallel-nested-fetching.md
+  s_c421b72e6520b9::t_772cb1ee5f6472 1-34
+.agents/skills/vercel-react-best-practices/rules/server-serialization.md
+  s_c421b72e6520b9::t_bc3e156a054ee1 1-38
+.claude/skills/find-skills
+  s_c421b72e6520b9::t_a7b94e0dc059ed 1
+.claude/skills/kipivo-api
+  s_c421b72e6520b9::t_6f1c59ff4f746f 1
+.claude/skills/kipivo-desktop
+  s_c421b72e6520b9::t_2c16f37df8b57d 1
+.claude/skills/kipivo-i18n
+  s_c421b72e6520b9::t_48a3a6b7bae66e 1
+.claude/skills/kipivo-node-tooling
+  s_c421b72e6520b9::t_85ef84969d4523 1
+.claude/skills/kipivo-web
+  s_c421b72e6520b9::t_9919113d69831e 1
+.claude/skills/orpc
+  s_c421b72e6520b9::t_d6134f6473beb7 1
+.claude/skills/orpc-contract
+  s_c421b72e6520b9::t_dca9c28a85ff69 1
+.claude/skills/supabase-postgres-best-practices
+  s_c421b72e6520b9::t_14c027ac111096 1
+.claude/skills/turborepo
+  s_c421b72e6520b9::t_480e7a964ae37d 1
+.claude/skills/vercel-react-best-practices
+  s_c421b72e6520b9::t_c4bb63509b2fa3 1
+.cursor/skills
+  s_c421b72e6520b9::t_84e64f3292a5cb 1
+.github/actions/setup-workspace/action.yml
+  s_c421b72e6520b9::t_e63871eba0c21c 1-28
+.github/workflows/ci.yml
+  s_c421b72e6520b9::t_e5b2d42c34deba 1-79
+.github/workflows/desktop.yml
+  s_c421b72e6520b9::t_cd10fac930f006 1-65
+docs/database.md
+  s_c421b72e6520b9::t_42a149a523701b 1-64
+lefthook.yml
+  s_c421b72e6520b9::t_defc6fc277d67e 1-19
+package.json
+  s_c421b72e6520b9::t_b94bbb5718f485 43,53
+pnpm-workspace.yaml
+  s_c421b72e6520b9::t_3b9a9087183711 6,53,66-75
+scripts/workspace/check.mjs
+  s_c421b72e6520b9::t_32b32bb3452814 19
+scripts/workspace/skills.mjs
+  s_c421b72e6520b9::t_af1f0b831e439a 1-79
+skills-lock.json
+  s_c421b72e6520b9::t_1db4aab50c2852 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "6f85295b17ab5832e027405674c6abe1543ec263",
+  "prompts": {},
+  "sessions": {
+    "s_c421b72e6520b9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272ac-3e17-78c1-b87c-7577d9c81389",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
