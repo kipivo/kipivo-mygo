@@ -1,0 +1,37 @@
+apps/desktop/scripts/web.config.ts
+  s_95114e33046f3a::t_82c608c531a0fd 13-14
+apps/desktop/src/controller.ts
+  s_95114e33046f3a::t_8ec9587c0bb025 1,11,262-276,282-307
+apps/desktop/src/hotkeys.test.ts
+  s_95114e33046f3a::t_3c47b28bb7ed89 1-81
+apps/desktop/src/hotkeys.ts
+  s_95114e33046f3a::t_665eb1999687d7 1-52
+apps/desktop/src/terminal.tsx
+  s_95114e33046f3a::t_bfb2e966ba7680 1,7,190-194,196-198,203
+pnpm-lock.yaml
+  s_403087dbcc5159::t_e737b8d4b74828 231-233,473-475,2013-2023,4961-4968
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ec6d08531850798ceba2fd4f881247079ae9ad81",
+  "prompts": {},
+  "sessions": {
+    "s_403087dbcc5159": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a1bb-4fc1-7d41-a4ab-b98f7100902a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_95114e33046f3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a203-eecb-7c52-871b-af98bb50a4d7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
