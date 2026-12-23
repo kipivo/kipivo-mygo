@@ -1,0 +1,32 @@
+internal/host/acp_test.go
+  s_44d316d3b4357c::t_86af7efc593773 66
+  s_44d316d3b4357c::t_92d2deb48232e6 6,8,10,14-40
+  s_44d316d3b4357c::t_a9f17e3956bbd8 1-5,7,9,11-13,41-65,67-78,80-88
+  s_44d316d3b4357c::t_31959af61f038c 79
+internal/host/acp.go
+  s_44d316d3b4357c::t_92d705993d4f64 23-32,59,108-109,112,124,126-127,150-164,168-169,191,193-194,204-205,222-227,238-240
+  s_44d316d3b4357c::t_1a003338d5ddff 14-15,18-22,264
+apps/desktop/acp_test.go
+  s_44d316d3b4357c::t_d71aa234d64444 121-128,130,132-158
+  s_44d316d3b4357c::t_9ddd3773700f8f 129,131
+internal/host/acp_files.go
+  s_44d316d3b4357c::t_d6aa8611a5cabf 1-136
+internal/host/acp_terminal.go
+  s_44d316d3b4357c::t_fde74e73689e9a 1-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "1d496d1f0336dc97a10604c0873b6a90b4b439f5",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
