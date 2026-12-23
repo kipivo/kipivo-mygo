@@ -1,0 +1,32 @@
+internal/host/tools.go
+  s_44d316d3b4357c::t_a233beb4d2a3f6 70,73,77-82,85-94,103-104
+  s_44d316d3b4357c::t_ad835342eea453 105
+contracts/desktop-tools.json
+  s_44d316d3b4357c::t_5d24da5c3af1f4 1-22
+apps/desktop/agent/native-tools.ts
+  s_44d316d3b4357c::t_a233beb4d2a3f6 59-60,62-65,67-68
+  s_44d316d3b4357c::t_c6602a98229f95 61,66
+internal/host/tools_test.go
+  s_44d316d3b4357c::t_5d24da5c3af1f4 5,121-152
+  s_44d316d3b4357c::t_a678f25b759544 153
+apps/desktop/agent/native-tools.test.ts
+  s_44d316d3b4357c::t_5d24da5c3af1f4 2,194-195,210,213
+  s_44d316d3b4357c::t_c6602a98229f95 196-209,211-212
+  s_44d316d3b4357c::t_6f2b35b9b77e0f 214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "8b26111ce7b65430b949a5f85e237fe13aa91434",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
