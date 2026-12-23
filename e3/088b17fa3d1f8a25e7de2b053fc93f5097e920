@@ -1,0 +1,14 @@
+go.mod
+  h_f0766e80fd3864 5-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "e3088b17fa3d1f8a25e7de2b053fc93f5097e920",
+  "prompts": {},
+  "humans": {
+    "h_f0766e80fd3864": {
+      "author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
