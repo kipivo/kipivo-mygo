@@ -1,0 +1,18 @@
+apps/desktop/package.json
+  h_f0766e80fd3864 17
+apps/desktop/window_boundary_test.go
+  h_f0766e80fd3864 14
+internal/host/changes.go
+  h_f0766e80fd3864 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "2bbc2d4898b7d79384e34bc80e202886852a2f64",
+  "prompts": {},
+  "humans": {
+    "h_f0766e80fd3864": {
+      "author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
