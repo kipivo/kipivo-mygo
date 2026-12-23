@@ -1,0 +1,590 @@
+.tool-versions
+  s_44d316d3b4357c::t_f114fe62bc2569 1
+.oxlintrc.json
+  s_44d316d3b4357c::t_9d8fcf26f59afe 2-14
+  s_44d316d3b4357c::t_0b9fae1725d5f9 1,15
+  s_c421b72e6520b9::t_9d8f0eb3b97cd8 16-41
+docs/scope.md
+  s_44d316d3b4357c::t_044fff207ee2fa 2,4,6,29,31,33,37,39,45,47,49,51,53,55,57,59,61,63
+  s_44d316d3b4357c::t_88bc0f5baf875f 25,27
+  s_ca54af996d880b::t_af2d56164015e8 26
+  s_44d316d3b4357c::t_122aa08be58f52 1,5,7,10,24,65,67,69
+  s_44d316d3b4357c::t_e5fac8c08ae56e 3,8-9,11-23,28,30,32,34-36,38,40-44,46,48,50,52,54,56,58,60,62,64,66,68,70-86
+tsconfig.json
+  s_44d316d3b4357c::t_428ca1077fed0a 1-2,4-6
+  s_44d316d3b4357c::t_7dd924cbb5a48e 3,7
+.oxfmtrc.json
+  s_44d316d3b4357c::t_9d8fcf26f59afe 2-12
+  s_44d316d3b4357c::t_0b9fae1725d5f9 1,13
+  s_c421b72e6520b9::t_00e4c22463af58 14-19
+.gitignore
+  s_44d316d3b4357c::t_e2ee1a59646802 1-3,5,10-13
+  s_44d316d3b4357c::t_428ca1077fed0a 4,6-9,14-15
+  s_c421b72e6520b9::t_138f248a348d63 16-41
+package.json
+  s_44d316d3b4357c::t_3fa49aea125cb5 23
+  s_44d316d3b4357c::t_9d8fcf26f59afe 14-17,20-22,24,26-28,37,41,48-49,52-57
+  s_44d316d3b4357c::t_428ca1077fed0a 1-5,7-9,11-13,29-30,42-43,58
+  s_44d316d3b4357c::t_38197829a9c586 6
+  s_44d316d3b4357c::t_7a9d076bdcdc09 18,31-36,38-40,44-46,50-51
+  s_44d316d3b4357c::t_9e016f88dac640 25
+  s_44d316d3b4357c::t_63cb141527af19 10,19
+  s_c421b72e6520b9::t_5d1930b5f2a028 47,59-64
+README.md
+  s_44d316d3b4357c::t_dc236c4b80d048 3-23,25,27,29-33,35,37,39,44-53,55,57-63,66,73,78-80,83-98
+  s_44d316d3b4357c::t_e9abb96efb31f1 1,64,67-71,74-75,81-82
+  s_44d316d3b4357c::t_10ed1009e4023d 40-41,56,76-77
+  s_44d316d3b4357c::t_980c3df12abde2 2,24,26,28,34,36,38,54,65,72
+  s_c421b72e6520b9::t_24164023f5b6c3 42-43
+pnpm-workspace.yaml
+  s_44d316d3b4357c::t_0df88bde005ba8 3-5
+  s_44d316d3b4357c::t_428ca1077fed0a 1-2,6-17,19-26
+  s_44d316d3b4357c::t_38197829a9c586 18
+  s_44d316d3b4357c::t_13ffa8688e898f 27-29
+.node-version
+  s_44d316d3b4357c::t_428ca1077fed0a 1
+.dockerignore
+  s_c421b72e6520b9::t_58801f5241bece 1-43
+.env.example
+  s_c421b72e6520b9::t_18c9bd60f94556 1-31
+Cargo.lock
+  s_c421b72e6520b9::t_ccb3b669eff42d 1-390
+Cargo.toml
+  s_c421b72e6520b9::t_666bae2b69e87f 1-9
+apps/api/package.json
+  s_c421b72e6520b9::t_e416d6a7fbf9b4 1-31
+apps/api/src/app.test.ts
+  s_c421b72e6520b9::t_bf8f39653bf562 1-525
+apps/api/src/app.ts
+  s_c421b72e6520b9::t_978890f5f3d602 1-60
+apps/api/src/database.ts
+  s_c421b72e6520b9::t_9d980c3d254186 1-26
+apps/api/src/desktop.ts
+  s_c421b72e6520b9::t_b6f32190c2f14f 1-59
+apps/api/src/device.test.ts
+  s_c421b72e6520b9::t_84b3c4b26329e3 1-313
+apps/api/src/env.test.ts
+  s_c421b72e6520b9::t_3793ebf691e1d1 1-200
+apps/api/src/env.ts
+  s_c421b72e6520b9::t_3c0e537cf31d26 1-208
+apps/api/src/index.ts
+  s_c421b72e6520b9::t_24383cfeca0547 1-18
+apps/api/src/mailer.ts
+  s_c421b72e6520b9::t_525715d1bbb166 1-81
+apps/api/src/port.ts
+  s_c421b72e6520b9::t_d242ca1a794c33 1
+apps/api/src/rate-limit.test.ts
+  s_c421b72e6520b9::t_930a9880400785 1-62
+apps/api/src/rpc.ts
+  s_c421b72e6520b9::t_948aee50036c17 1-114
+apps/api/src/test-support/database.ts
+  s_c421b72e6520b9::t_f1a4e52c41b92c 1-23
+apps/api/tsconfig.json
+  s_c421b72e6520b9::t_a73485f8227417 1-7
+apps/api/vite.config.ts
+  s_c421b72e6520b9::t_455c027b8e6370 1-26
+apps/desktop/account_contract_test.go
+  s_44d316d3b4357c::t_cd4c26fa09f815 1-80
+apps/desktop/account_test.go
+  s_44d316d3b4357c::t_afa1bbe6d8c553 1-235
+apps/desktop/acp_test.go
+  s_c421b72e6520b9::t_5bfa53ce1ef799 1-258
+apps/desktop/agent/browser.ts
+  s_ca54af996d880b::t_ac92fb6bdaccb5 1-78
+apps/desktop/agent/config.ts
+  s_44d316d3b4357c::t_c3a5553275e2b4 1-30
+apps/desktop/agent/context.test.ts
+  s_44d316d3b4357c::t_2fbb498e5ec19d 1-46
+apps/desktop/agent/context.ts
+  s_44d316d3b4357c::t_8feaac2c76f40c 1-103
+apps/desktop/agent/kernel.test.ts
+  s_44d316d3b4357c::t_38d7099e0cf97e 1-214
+apps/desktop/agent/kernel.ts
+  s_44d316d3b4357c::t_43426f3c4d2e93 1-189
+apps/desktop/agent/model.ts
+  s_44d316d3b4357c::t_861ff0be069bfb 1-63
+apps/desktop/agent/native-tools.test.ts
+  s_c421b72e6520b9::t_8bdf126b927b22 1-193
+apps/desktop/agent/native-tools.ts
+  s_c421b72e6520b9::t_89f0bb63993dcd 1-116
+apps/desktop/agent/providers.test.ts
+  s_44d316d3b4357c::t_73b234be86a623 1-112
+apps/desktop/agent/providers.ts
+  s_44d316d3b4357c::t_a51ac1884b339b 1-144
+apps/desktop/agent/runner.test.ts
+  s_c421b72e6520b9::t_1beb91f1a5d699 1-73
+apps/desktop/agent/runner.ts
+  s_44d316d3b4357c::t_2c9e0bbdf30d07 1-121
+apps/desktop/agent/search.ts
+  s_44d316d3b4357c::t_fc93a95938a069 1-77
+apps/desktop/agent/structure.ts
+  s_c421b72e6520b9::t_5ceee4c561fc5b 1-74
+apps/desktop/agent/test-support/rules.json
+  s_44d316d3b4357c::t_c4129df4a7b205 1-25
+apps/desktop/agent/test-support/server.ts
+  s_44d316d3b4357c::t_3508a0fd15421c 1-82
+apps/desktop/agent/tools.test.ts
+  s_44d316d3b4357c::t_98d2587e12a154 1-95
+apps/desktop/agent/tools.ts
+  s_c421b72e6520b9::t_f9c2599201375a 1-179
+apps/desktop/cli_test.go
+  s_44d316d3b4357c::t_be7ee8c840c562 1-113
+apps/desktop/cmd/bridgeprobe/main.go
+  s_c421b72e6520b9::t_c7f729a8bd6dda 1-83
+apps/desktop/codex_contract_test.go
+  s_44d316d3b4357c::t_5cc06098533b4e 1-85
+apps/desktop/desktop_e2e_test.go
+  s_ca54af996d880b::t_b9d6cf000b56f7 1-328
+apps/desktop/dialogs.go
+  s_ca54af996d880b::t_a5be907484de9b 1-85
+apps/desktop/go.mod
+  s_c421b72e6520b9::t_a8c5c9f8e7b2fb 1-24
+apps/desktop/go.sum
+  s_44d316d3b4357c::t_68ec8e3862d7f2 1-32
+apps/desktop/history_test.go
+  s_44d316d3b4357c::t_cb4294668f38d4 1-137
+apps/desktop/internal/browser/action.go
+  s_ca54af996d880b::t_e92cf8af37c109 1-123
+apps/desktop/internal/browser/action_test.go
+  s_c421b72e6520b9::t_0fb0a7bacf11b0 1-104
+apps/desktop/internal/browser/proxy.go
+  s_c421b72e6520b9::t_4be19976b41630 1-68
+apps/desktop/internal/browser/session.go
+  s_ca54af996d880b::t_290ecc1244754e 1-325
+apps/desktop/internal/browser/session_e2e_test.go
+  s_ca54af996d880b::t_16987f094c6cf6 1-66
+apps/desktop/internal/browser/snapshot.go
+  s_c421b72e6520b9::t_53a4ada96f7bfa 1-204
+apps/desktop/internal/host/account.go
+  s_44d316d3b4357c::t_6ca1982586c7b4 1-268
+apps/desktop/internal/host/browser_e2e_test.go
+  s_c421b72e6520b9::t_30f513f767d7da 1-65
+apps/desktop/internal/host/changes.go
+  s_44d316d3b4357c::t_4d0e9800e5cbeb 1-237
+apps/desktop/internal/host/changes_test.go
+  s_44d316d3b4357c::t_9e6fd3a14b43a6 1-183
+apps/desktop/internal/host/child.go
+  s_44d316d3b4357c::t_6ae7b902045a7f 1-102
+apps/desktop/internal/host/cli.go
+  s_44d316d3b4357c::t_ed1a37536e3c58 1-132
+apps/desktop/internal/host/codex.go
+  s_44d316d3b4357c::t_f48c70becadb4b 1-129
+apps/desktop/internal/host/device.go
+  s_44d316d3b4357c::t_0404060c0c03dc 1-182
+apps/desktop/internal/host/diff.go
+  s_44d316d3b4357c::t_64595d0f86af5d 1-34
+apps/desktop/internal/host/events.go
+  s_ca54af996d880b::t_610f68130e5fc1 1-139
+apps/desktop/internal/host/history_test.go
+  s_44d316d3b4357c::t_772865d6982f87 1-59
+apps/desktop/internal/host/host.go
+  s_c421b72e6520b9::t_4a2fb79c7f1185 1-613
+apps/desktop/internal/host/library.go
+  s_44d316d3b4357c::t_f62300351e1173 1-286
+apps/desktop/internal/host/patch.go
+  s_44d316d3b4357c::t_4b296d86256c82 1-226
+apps/desktop/internal/host/pi-workspace.mjs
+  s_44d316d3b4357c::t_c6c6263f546f0b 1-65
+apps/desktop/internal/host/pi.go
+  s_44d316d3b4357c::t_0da07d04a73cb2 1-130
+apps/desktop/internal/host/pi_cli.go
+  s_44d316d3b4357c::t_9f7f215b2422e0 1-189
+apps/desktop/internal/host/runtime.go
+  s_c421b72e6520b9::t_5df2f6310bb57e 1-257
+apps/desktop/internal/host/service.go
+  s_44d316d3b4357c::t_e4045d9def37c2 1-208
+apps/desktop/internal/host/service_test.go
+  s_44d316d3b4357c::t_89433b5fb6e6f3 1-76
+apps/desktop/internal/host/storage.go
+  s_44d316d3b4357c::t_8bbc4bd3795eaf 1-88
+apps/desktop/internal/host/tasks.go
+  s_44d316d3b4357c::t_75de876af6eeac 1-300
+apps/desktop/internal/host/terminal.go
+  s_ca54af996d880b::t_7717f9091a397c 1-253
+apps/desktop/internal/host/tools.go
+  s_c421b72e6520b9::t_8b4762457e01db 1-198
+apps/desktop/internal/host/tools_test.go
+  s_c421b72e6520b9::t_862596ce05941d 1-119
+apps/desktop/internal/window/mygo_test.go
+  s_c421b72e6520b9::t_9d2accdfea55c7 1-53
+apps/desktop/main.go
+  s_c421b72e6520b9::t_03c48acb90fbe3 1-134
+apps/desktop/package.json
+  s_c421b72e6520b9::t_f637d82ebe90b0 1-47
+apps/desktop/pi_cli_contract_test.go
+  s_44d316d3b4357c::t_28f6da12f26359 1-95
+apps/desktop/scripts/agent.config.ts
+  s_44d316d3b4357c::t_239580d13ca7d3 1-13
+apps/desktop/scripts/bench-host.mjs
+  s_44d316d3b4357c::t_3ba8b0b969eb75 1-32
+apps/desktop/scripts/bundle.mjs
+  s_7ed04afe731083::t_025de601fb3510 1-113
+apps/desktop/scripts/check-host.mjs
+  s_44d316d3b4357c::t_5268cdf008eb73 1-22
+apps/desktop/scripts/core.mjs
+  s_c421b72e6520b9::t_6576862c0228f1 1-28
+apps/desktop/scripts/dev.mjs
+  s_c421b72e6520b9::t_1dcf64d2cc55fc 1-105
+apps/desktop/scripts/notices.mjs
+  s_c421b72e6520b9::t_5d82e03a1ef53f 1-106
+apps/desktop/scripts/runtime.mjs
+  s_c421b72e6520b9::t_0b5858bf6b7ff8 1-86
+apps/desktop/scripts/smoke.mjs
+  s_7ed04afe731083::t_89f5ed2a789ec5 1-133
+apps/desktop/scripts/tool-releases.json
+  s_ca54af996d880b::t_8ba37723c9ff4d 1-33
+apps/desktop/scripts/web.config.ts
+  s_44d316d3b4357c::t_57e7bbd3730f48 1-24
+apps/desktop/terminal_test.go
+  s_44d316d3b4357c::t_f34d49a6280fb7 1-93
+apps/desktop/tests/acp-fixture.mjs
+  s_c421b72e6520b9::t_374e6927903326 1-204
+apps/desktop/tests/auth-site.mjs
+  s_44d316d3b4357c::t_336474326d068c 1-79
+apps/desktop/tests/local-cli.mjs
+  s_44d316d3b4357c::t_366d1995b5a812 1-107
+apps/desktop/tsconfig.json
+  s_c421b72e6520b9::t_f5a238fbf78d3b 1-7
+apps/desktop/web/index.html
+  s_44d316d3b4357c::t_e1b3b5db805cd0 1-17
+apps/desktop/web/src/account.tsx
+  s_44d316d3b4357c::t_71b37ce1164dc3 1-108
+apps/desktop/web/src/bindings.gen.ts
+  s_44d316d3b4357c::t_50cad3b2b85236 1-215
+apps/desktop/web/src/changes.tsx
+  s_44d316d3b4357c::t_a5e493dc5dbb96 1-328
+apps/desktop/web/src/composer.tsx
+  s_44d316d3b4357c::t_5d62b0d5dbac5c 1-276
+apps/desktop/web/src/controller.test.ts
+  s_44d316d3b4357c::t_9d82a92a9ab77c 1-23
+apps/desktop/web/src/controller.ts
+  s_44d316d3b4357c::t_57a61dfcf0a365 1-355
+apps/desktop/web/src/dialog.tsx
+  s_44d316d3b4357c::t_89408727bcbd6a 1-59
+apps/desktop/web/src/i18n.ts
+  s_44d316d3b4357c::t_a7111e4d9f4afc 1-545
+apps/desktop/web/src/kipivo.svg
+  s_44d316d3b4357c::t_aefe14164b73ed 1-7
+apps/desktop/web/src/main.tsx
+  s_44d316d3b4357c::t_e3f7236eaf0aaf 1-372
+apps/desktop/web/src/settings.tsx
+  s_44d316d3b4357c::t_95b4f851c370b5 1-478
+apps/desktop/web/src/style.css
+  s_44d316d3b4357c::t_32c383622338bc 1-725
+apps/desktop/web/src/surfaces.css
+  s_44d316d3b4357c::t_c27b2dc3dc824a 1-535
+apps/desktop/web/src/tasks.tsx
+  s_c421b72e6520b9::t_4330bb46a0c22f 1-330
+apps/desktop/web/src/terminal.css
+  s_44d316d3b4357c::t_a792a487a69f01 1-104
+apps/desktop/web/src/terminal.tsx
+  s_c421b72e6520b9::t_fd215560e7776e 1-302
+apps/desktop/web/src/transcript.tsx
+  s_44d316d3b4357c::t_35663e6d051232 1-272
+apps/desktop/web/src/workbench.css
+  s_44d316d3b4357c::t_26eb57b45adc29 1-434
+apps/desktop/window_boundary_test.go
+  s_c421b72e6520b9::t_8cac98c080b77c 1-36
+apps/desktop/workbench_e2e_test.go
+  s_c421b72e6520b9::t_9f60ed89bf3148 1-151
+apps/relay/package.json
+  s_c421b72e6520b9::t_c4a3e8d233bb51 1-24
+apps/relay/src/index.ts
+  s_c421b72e6520b9::t_8611d5a764c815 1-15
+apps/relay/src/server.test.ts
+  s_c421b72e6520b9::t_ba978f355fc822 1-234
+apps/relay/src/server.ts
+  s_c421b72e6520b9::t_5e11da5cd34c13 1-368
+apps/relay/tsconfig.json
+  s_c421b72e6520b9::t_6f25cd7b168de0 1-4
+apps/relay/vite.config.ts
+  s_c421b72e6520b9::t_3b52ad77ed46c0 1-12
+apps/web/.impeccable/config.json
+  s_c421b72e6520b9::t_5762d4367f09c7 1-3
+apps/web/.impeccable/design.json
+  s_c421b72e6520b9::t_72f8260e0e8c31 1-30
+apps/web/.impeccable/surfaces/web-brief.md
+  s_c421b72e6520b9::t_ed2fbdd6183127 1-14
+apps/web/DESIGN.md
+  s_c421b72e6520b9::t_50bdfca0194a43 1-35
+apps/web/PRODUCT.md
+  s_c421b72e6520b9::t_268835086bd7f4 1-59
+apps/web/package.json
+  s_c421b72e6520b9::t_cfeeb1c5d692af 1-39
+apps/web/src/assets/images/alpine-dusk.webp.json
+  s_c421b72e6520b9::t_08755928d6f09b 1-4
+apps/web/src/assets/images/alpine-peaks.webp.json
+  s_c421b72e6520b9::t_81713dffffe675 1-4
+apps/web/src/components/auth-portal-shell.tsx
+  s_c421b72e6520b9::t_43dec235942156 1-59
+apps/web/src/components/web-preferences.tsx
+  s_c421b72e6520b9::t_ec71d19ada7591 1-119
+apps/web/src/features/account/account-settings.tsx
+  s_c421b72e6520b9::t_f9e0a3490f805f 1-202
+apps/web/src/features/account/account.tsx
+  s_c421b72e6520b9::t_0dee620b5236f9 1-380
+apps/web/src/features/account/api.ts
+  s_c421b72e6520b9::t_324032eb38284e 1-32
+apps/web/src/features/account/device-approval.tsx
+  s_c421b72e6520b9::t_2a548d46a1677c 1-121
+apps/web/src/features/account/linked-accounts-section.tsx
+  s_c421b72e6520b9::t_08e2cf2fb544df 1-130
+apps/web/src/features/account/password-section.tsx
+  s_c421b72e6520b9::t_b2f278a8e8acee 1-147
+apps/web/src/features/account/profile-section.tsx
+  s_c421b72e6520b9::t_d3a5758ea2303e 1-83
+apps/web/src/features/account/sessions-section.tsx
+  s_c421b72e6520b9::t_355f6a2fb4a913 1-149
+apps/web/src/features/account/social-icon.tsx
+  s_c421b72e6520b9::t_2ed85fd6b48c1f 1-39
+apps/web/src/features/landing/boundary-band.tsx
+  s_c421b72e6520b9::t_32839c18a05fd0 1-464
+apps/web/src/features/landing/code-playground.tsx
+  s_c421b72e6520b9::t_5590a265c8a237 1-280
+apps/web/src/features/landing/landing.tsx
+  s_c421b72e6520b9::t_480c3ff4bd93df 1-223
+apps/web/src/features/landing/surfaces-showcase.tsx
+  s_c421b72e6520b9::t_ec4d0915c34872 1-316
+apps/web/src/features/landing/workbench-demo.tsx
+  s_c421b72e6520b9::t_cd66020105c553 1-445
+apps/web/src/router.tsx
+  s_c421b72e6520b9::t_a90f39a1c322a3 1-12
+apps/web/src/routes/(auth)/device.tsx
+  s_c421b72e6520b9::t_31b9584f06f9ff 1-54
+apps/web/src/routes/(auth)/login.tsx
+  s_c421b72e6520b9::t_85ff43aac2dd86 1-19
+apps/web/src/routes/(auth)/reset-password.tsx
+  s_c421b72e6520b9::t_944e6e6921d269 1-126
+apps/web/src/routes/(auth)/route.tsx
+  s_c421b72e6520b9::t_74db4dc2825936 1-18
+apps/web/src/routes/(landing)/index.tsx
+  s_c421b72e6520b9::t_85eacf42f01ac1 1-6
+apps/web/src/routes/(landing)/route.tsx
+  s_c421b72e6520b9::t_8ddcabed047c03 1-103
+apps/web/src/routes/__root.tsx
+  s_c421b72e6520b9::t_cbb4d37bb51cbf 1-89
+apps/web/src/routes/api.$.ts
+  s_c421b72e6520b9::t_015204eb3ec1c2 1-12
+apps/web/src/server/api-proxy.server.ts
+  s_c421b72e6520b9::t_79bd1fb210828f 1-86
+apps/web/src/server/api-proxy.test.ts
+  s_c421b72e6520b9::t_217dfb06c62ed0 1-152
+apps/web/src/server/locale.server.ts
+  s_c421b72e6520b9::t_4ea57e18f02bab 1-8
+apps/web/src/styles.css
+  s_c421b72e6520b9::t_fd0e6dcde891aa 1-356
+apps/web/tsconfig.json
+  s_c421b72e6520b9::t_a1037386bbc46f 1-7
+apps/web/tsr.config.json
+  s_c421b72e6520b9::t_8c4338c63bc635 1-3
+apps/web/vite.config.ts
+  s_c421b72e6520b9::t_b434d3b6b395f2 1-36
+assets/brand/web/favicon.svg
+  s_c421b72e6520b9::t_73082489b535b5 1-14
+compose.yaml
+  s_c421b72e6520b9::t_851a8caaeb1fb8 1-19
+contracts/sensitive-paths.json
+  s_c421b72e6520b9::t_93eb16d1470835 1-24
+crates/core/Cargo.toml
+  s_c421b72e6520b9::t_207bb24559e080 1-14
+crates/core/src/paths.rs
+  s_7ed04afe731083::t_03549e327db11b 1-160
+crates/core/src/structure.rs
+  s_7ed04afe731083::t_9b2225504fef0d 1-634
+docker/Dockerfile.api
+  s_c421b72e6520b9::t_fb687f6d6eb882 1-40
+docker/Dockerfile.relay
+  s_c421b72e6520b9::t_4fde1ded2090fc 1-30
+docker/Dockerfile.web
+  s_c421b72e6520b9::t_e962d6b22a5917 1-39
+packages/auth/package.json
+  s_c421b72e6520b9::t_8fc3254d333839 1-31
+packages/auth/src/client.ts
+  s_c421b72e6520b9::t_85d8957222e729 1-6
+packages/auth/src/client/desktop.ts
+  s_c421b72e6520b9::t_440b816f25a4e1 1-29
+packages/auth/src/proxy.test.ts
+  s_c421b72e6520b9::t_3c5e9d2270a6c5 1-56
+packages/auth/src/proxy.ts
+  s_c421b72e6520b9::t_678180e0322123 1-63
+packages/auth/src/server.ts
+  s_c421b72e6520b9::t_d6f8514f526898 1-306
+packages/auth/tsconfig.json
+  s_c421b72e6520b9::t_5f9fec437e6428 1-7
+packages/contract/package.json
+  s_c421b72e6520b9::t_af90f1d785633c 1-19
+packages/contract/src/api.ts
+  s_c421b72e6520b9::t_b204f1ff6fa454 1-67
+packages/contract/tsconfig.json
+  s_c421b72e6520b9::t_21360be7921522 1-4
+packages/db/drizzle.config.ts
+  s_c421b72e6520b9::t_0865c259599abb 1-10
+packages/db/drizzle/20261219160330_auth/migration.sql
+  s_c421b72e6520b9::t_e90701efb23de3 1-54
+packages/db/drizzle/20261219160330_auth/snapshot.json
+  s_c421b72e6520b9::t_1fab0dd11e5053 1-923
+packages/db/drizzle/20261220031107_desktop_device_authorization/migration.sql
+  s_c421b72e6520b9::t_d0ce6ca9624eb5 1-17
+packages/db/drizzle/20261220031107_desktop_device_authorization/snapshot.json
+  s_c421b72e6520b9::t_0ace9589641a04 1-386
+packages/db/drizzle/20261220040936_index_device_code_user/migration.sql
+  s_c421b72e6520b9::t_f6fa234da79e1c 1
+packages/db/drizzle/20261220040936_index_device_code_user/snapshot.json
+  s_c421b72e6520b9::t_75e18c9fb27d17 1-56
+packages/db/package.json
+  s_c421b72e6520b9::t_6b70cdb99da558 1-31
+packages/db/src/index.ts
+  s_c421b72e6520b9::t_3999fb1c5bb403 1-18
+packages/db/src/migrate.ts
+  s_c421b72e6520b9::t_37b06750aeb5c1 1-12
+packages/db/src/migrations.ts
+  s_c421b72e6520b9::t_0a51d01c3ca490 1-3
+packages/db/src/schema.ts
+  s_c421b72e6520b9::t_92a3c9e0ce48e4 1-103
+packages/db/src/testing.ts
+  s_c421b72e6520b9::t_5f9c00ff4c5c0c 1-6
+packages/db/tsconfig.json
+  s_c421b72e6520b9::t_afe97cfdf142fe 1-4
+packages/i18n/package.json
+  s_c421b72e6520b9::t_878c54c10aaa5f 1-34
+packages/i18n/scripts/generate.mjs
+  s_c421b72e6520b9::t_b93a36563c82c2 1-32
+packages/i18n/scripts/generate.test.mjs
+  s_c421b72e6520b9::t_3910c9c2ec8698 1-26
+packages/i18n/src/catalog.ts
+  s_c421b72e6520b9::t_7c03329f9cab8e 1-7
+packages/i18n/src/desktop.ts
+  s_c421b72e6520b9::t_b3f7eb850ca60e 1-57
+packages/i18n/src/i18n.test.ts
+  s_c421b72e6520b9::t_0fecb799eb0218 1-90
+packages/i18n/src/index.ts
+  s_c421b72e6520b9::t_46c4a3777d6712 1-8
+packages/i18n/src/messages/en/app.json
+  s_c421b72e6520b9::t_13ced42101bb56 1-504
+packages/i18n/src/messages/en/common.json
+  s_c421b72e6520b9::t_3a346ec9733174 1-260
+packages/i18n/src/messages/en/shared.json
+  s_c421b72e6520b9::t_7036182a7f6d1d 1-10
+packages/i18n/src/messages/zh-CN/app.json
+  s_c421b72e6520b9::t_df8af15ad25373 1-504
+packages/i18n/src/messages/zh-CN/common.json
+  s_c421b72e6520b9::t_5f97846c06a5af 1-260
+packages/i18n/src/messages/zh-CN/shared.json
+  s_c421b72e6520b9::t_8faf2c07775dc7 1-10
+packages/i18n/src/preferences.ts
+  s_c421b72e6520b9::t_3d23c67fc4500a 1-32
+packages/i18n/src/react.test.ts
+  s_c421b72e6520b9::t_0dd8679306e06c 1-34
+packages/i18n/src/server.ts
+  s_c421b72e6520b9::t_3a3ff7bacc0eec 1-6
+packages/i18n/src/web.ts
+  s_c421b72e6520b9::t_0c0f2ce788a3e9 1-32
+packages/i18n/tsconfig.json
+  s_c421b72e6520b9::t_127fbd8c335bd3 1-5
+packages/protocol/package.json
+  s_c421b72e6520b9::t_04b1828b619a71 1-22
+packages/protocol/src/relay.test.ts
+  s_c421b72e6520b9::t_bfd9a5f61f4e4f 1-63
+packages/protocol/src/relay.ts
+  s_c421b72e6520b9::t_826adcb5986452 1-188
+packages/protocol/src/tasks.ts
+  s_c421b72e6520b9::t_9832641b59a073 1-103
+packages/protocol/tsconfig.json
+  s_c421b72e6520b9::t_be50b859111e79 1-4
+packages/tsconfig/base.json
+  s_c421b72e6520b9::t_9be29778abdf7d 1-20
+packages/tsconfig/node.json
+  s_c421b72e6520b9::t_354e6b6fd335f3 1-6
+packages/tsconfig/package.json
+  s_c421b72e6520b9::t_55dbd8cdde4e5c 1-11
+packages/tsconfig/react.json
+  s_c421b72e6520b9::t_5b671828d0b46f 1-7
+packages/tsconfig/vite.json
+  s_c421b72e6520b9::t_b4cc29cf2a341a 1-9
+packages/ui/package.json
+  s_c421b72e6520b9::t_c37117370a0dfa 1-28
+packages/ui/src/index.tsx
+  s_c421b72e6520b9::t_96ad9fede2346a 1-164
+packages/ui/src/theme.css
+  s_c421b72e6520b9::t_27c273e8523e4d 1-72
+packages/ui/src/vite.ts
+  s_c421b72e6520b9::t_05f92fcf441eb3 1
+packages/ui/tsconfig.json
+  s_c421b72e6520b9::t_097034e3ce484b 1-4
+scripts/architecture-checks/resolve.mjs
+  s_c421b72e6520b9::t_1b03cce87335d9 1-26
+scripts/architecture-checks/run.test.mjs
+  s_c421b72e6520b9::t_dfac512a76bed7 1-76
+scripts/architecture-checks/sensitive-paths.test.mjs
+  s_c421b72e6520b9::t_20f10bb964e8a6 1-58
+scripts/architecture-checks/web.mjs
+  s_c421b72e6520b9::t_d728c67f3c1d3c 1-64
+scripts/database/compose.mjs
+  s_c421b72e6520b9::t_acf75d05887aaf 1-155
+scripts/database/compose.test.mjs
+  s_c421b72e6520b9::t_b4e1a1d449f57f 1-75
+scripts/workspace/browser.mjs
+  s_c421b72e6520b9::t_06da734f4050f0 1-20
+scripts/workspace/check.mjs
+  s_c421b72e6520b9::t_9382cfd00aa9f2 1-26
+scripts/workspace/isolated-auth.json
+  s_c421b72e6520b9::t_2beb2b43534c46 1-14
+scripts/workspace/isolated-auth.test.mjs
+  s_c421b72e6520b9::t_ac2d1ae992b29c 1-35
+scripts/workspace/node-runtime.mjs
+  s_c421b72e6520b9::t_1b69a1da7e37f0 1-98
+scripts/workspace/node-runtime.test.mjs
+  s_c421b72e6520b9::t_d9efbea5915e79 1-68
+scripts/workspace/start.mjs
+  s_c421b72e6520b9::t_3cce6477ab44be 1-14
+scripts/workspace/turbo.mjs
+  s_c421b72e6520b9::t_2a87d39621aafb 1-25
+scripts/workspace/typescript.mjs
+  s_c421b72e6520b9::t_89dbf0b67b7666 1-27
+scripts/workspace/typescript.test.mjs
+  s_c421b72e6520b9::t_2607f2c510b89b 1-37
+tests/auth-window.ts
+  s_c421b72e6520b9::t_657eab51b5b1b0 1-20
+tests/web.spec.ts
+  s_c421b72e6520b9::t_16a41c0713fcd9 1-599
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "52b2bef5412af306699e6bf2f398b3922e02120b",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "heixing <heixing@xiaohongshu.com>"
+    },
+    "s_7ed04afe731083": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0f4-23b1-7f60-8496-f13023c5fee4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_c421b72e6520b9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272ac-3e17-78c1-b87c-7577d9c81389",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_ca54af996d880b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6561f7b5-e322-4e2c-98b4-aba6df3a51e7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
