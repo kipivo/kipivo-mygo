@@ -1,0 +1,22 @@
+README.md
+  s_44d316d3b4357c::t_e9abb96efb31f1 1,52,55-59,62-63,68
+  s_44d316d3b4357c::t_980c3df12abde2 2,4,6,12,14,16,22,24,26,42,53,60
+  s_44d316d3b4357c::t_dc236c4b80d048 3,5,7-11,13,15,17-21,23,25,27,32-41,43,45-51,54,61,65-67,69-73,76-84
+  s_44d316d3b4357c::t_10ed1009e4023d 28-31,44,64,74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "3fa00eb017d780038aba188631633c387edf3c46",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "heixing <heixing@xiaohongshu.com>"
+    }
+  }
+}
