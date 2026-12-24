@@ -1,0 +1,27 @@
+internal/host/library.go
+  s_44d316d3b4357c::t_a8cdb0a8f2bf64 49-65
+internal/host/history.go
+  s_44d316d3b4357c::t_a8cdb0a8f2bf64 68-69,73,81,85-91,94-96,112,119-120,124-142
+  s_44d316d3b4357c::t_d06e5d4c6cf64a 100-101,105-106,109
+  s_44d316d3b4357c::t_2cd89c7843c09c 143
+ARCHITECTURE.md
+  s_44d316d3b4357c::t_d2f94e053224b3 42-56
+docs/scope.md
+  s_44d316d3b4357c::t_d2f94e053224b3 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "2a0460bece5a1c8b827e10528c1691e66b987eba",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
