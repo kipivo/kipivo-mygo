@@ -1,0 +1,30 @@
+apps/desktop/src/turn-stream.test.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 2,65-105
+apps/desktop/src/controller.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 2-4,6,11-25,101-102,112-115,122-134
+apps/desktop/src/hotkeys.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 1,53-83
+apps/desktop/src/turn-stream.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 1,50-73
+  s_44d316d3b4357c::t_fe72f5cf6a861f 74
+apps/desktop/src/use-desktop-session.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 1-111
+apps/desktop/src/use-turn.ts
+  s_44d316d3b4357c::t_4ca68db23ce42c 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "682164ff87659e6d79f5905beffd6064066966c5",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
