@@ -4,6 +4,9 @@ use std::path::{Component, Path, PathBuf};
 pub const MAX_FILE_BYTES: u64 = 1024 * 1024;
 
 pub fn is_blocked_name(name: &str) -> bool {
+    if cfg!(windows) && (name.contains(':') || name.ends_with(['.', ' '])) {
+        return true;
+    }
     let lower = name.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
@@ -77,7 +80,7 @@ pub fn canonical_root(raw: &str) -> Result<PathBuf, String> {
         return Err("root must be an absolute path".to_string());
     }
     let root = fs::canonicalize(path).map_err(|_| "root directory unavailable".to_string())?;
-    if root == Path::new("/") {
+    if root.parent().is_none() {
         return Err("root cannot be filesystem root".to_string());
     }
     if !root.is_dir() {

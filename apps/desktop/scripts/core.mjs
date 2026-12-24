@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { runCargo } from "../../../scripts/workspace/cargo.mjs";
 import { verifyHelper } from "./lib/artifacts.mjs";
 import { coreExecutable } from "./lib/core-artifact.mjs";
+import { bundleLayout } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
 export async function buildCore(runtime, target) {
@@ -28,11 +29,12 @@ export async function buildCore(runtime, target) {
   await mkdir(runtime, { recursive: true });
   const stage = await mkdtemp(join(runtime, ".core-"));
   try {
-    const helper = join(stage, "kipivo-core");
+    const name = bundleLayout(target).helper("kipivo-core");
+    const helper = join(stage, name);
     await copyFile(executable, helper);
     await chmod(helper, 0o755);
     await verifyHelper(helper, target);
-    await rename(helper, join(runtime, "kipivo-core"));
+    await rename(helper, join(runtime, name));
   } finally {
     await rm(stage, { recursive: true, force: true });
   }

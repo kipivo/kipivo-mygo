@@ -20,7 +20,7 @@ import (
 func TestPackagedService(t *testing.T) {
 	bundle := os.Getenv("KIPIVO_TEST_BUNDLE")
 	if bundle == "" {
-		t.Skip("requires the extracted macOS application")
+		t.Skip("requires the extracted desktop application")
 	}
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -60,8 +60,8 @@ func TestPackagedService(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	bin := filepath.Join(bundle, "Contents", "MacOS", "Kipivo MyGo")
-	cmd := command(ctx, root, []string{"HOME=" + root, "CFFIXED_USER_HOME=" + root, "PATH=/usr/bin:/bin"}, bin, ServiceFlag)
+	bin := hostBinary(bundle)
+	cmd := command(ctx, root, serviceEnv(root), bin, ServiceFlag)
 	if err := cmd.Run(); err != nil {
 		t.Fatalf("packaged service failed: %v", err)
 	}

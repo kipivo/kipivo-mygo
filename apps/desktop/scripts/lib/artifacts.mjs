@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { constants } from "node:fs";
 import { access, lstat } from "node:fs/promises";
 import { basename } from "node:path";
-import { verifyArchitecture } from "./mach-o.mjs";
+import { verifyArchitecture } from "./architecture.mjs";
 import { helperVersions } from "./release.mjs";
 
 export async function validArtifact(file, { executable = false } = {}) {
@@ -30,7 +30,7 @@ export function assertHelperVersion(name, output) {
 }
 
 export async function verifyHelper(file, target) {
-  const name = basename(file);
+  const name = basename(file, ".exe");
   if (!(await validArtifact(file, { executable: true }))) {
     throw new Error("Missing or invalid desktop helper " + name);
   }
@@ -39,7 +39,10 @@ export async function verifyHelper(file, target) {
     encoding: "utf8",
     timeout: 10000,
     maxBuffer: 64 << 10,
-    env: { PATH: "/usr/bin:/bin" },
+    env:
+      target.platform === "win32"
+        ? { SystemRoot: process.env.SystemRoot }
+        : { PATH: "/usr/bin:/bin" },
   });
   assertHelperVersion(name, output);
 }

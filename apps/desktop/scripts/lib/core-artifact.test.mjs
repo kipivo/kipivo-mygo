@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import { runCargo } from "../../../../scripts/workspace/cargo.mjs";
+import { verifyArchitecture } from "./architecture.mjs";
 import { coreExecutable } from "./core-artifact.mjs";
-import { verifyArchitecture } from "./mach-o.mjs";
 import { helperVersions } from "./release.mjs";
 import { resolveDesktopTarget } from "./target.mjs";
 

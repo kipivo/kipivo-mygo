@@ -72,7 +72,7 @@ func (t *acpTerminal) stop() {
 		if t.cmd.Process != nil {
 			// The command leads its own process group, so one signal ends the
 			// children it started.
-			_ = syscall.Kill(-t.cmd.Process.Pid, syscall.SIGKILL)
+			_ = killGroup(t.cmd.Process)
 		}
 	})
 }
@@ -92,7 +92,7 @@ func (a *externalAgent) CreateTerminal(ctx context.Context, r acp.CreateTerminal
 }
 
 func (a *externalAgent) approveTerminal(ctx context.Context, r acp.CreateTerminalRequest) (string, error) {
-	if a.dialogs.Confirm == nil || r.Command == "" || len(r.Command) > 1024 || len(r.Args) > 256 {
+	if !sandboxAvailable || a.dialogs.Confirm == nil || r.Command == "" || len(r.Command) > 1024 || len(r.Args) > 256 {
 		return "", errAccess
 	}
 	cwd := a.cwd
@@ -170,7 +170,7 @@ func (a *externalAgent) sandboxCommand(cwd, scratch string, r acp.CreateTerminal
 	cmd := exec.Command(a.core, sandboxArgs...)
 	cmd.Dir = cwd
 	cmd.Env = acpEnvironment(scratch, r)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	groupProcess(cmd)
 	return cmd
 }
 

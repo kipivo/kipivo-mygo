@@ -7,7 +7,7 @@ export const en = {
   guest: "Guest",
   accountOff: "Sign-in is unavailable. Check the configured website.",
   accountDetails:
-    "Saved chats and tasks are separate for each account on this Mac. Models and local CLI settings are shared.",
+    "Saved chats and tasks are separate for each account on this computer. Models and local CLI settings are shared.",
   signedIn: "Signed in",
   deviceHint:
     "Compare this code with the one in your browser. Approve only if both the code and account match.",
@@ -34,7 +34,7 @@ export const en = {
   taskGoal: "Goal",
   taskWhen: "Start time (optional)",
   taskDetails:
-    "Run a self-contained, read-only request on this Mac. Tasks can continue after you quit. Instructions and answers are saved separately from chat history.",
+    "Run a self-contained, read-only request on this computer. Tasks can continue after you quit. Instructions and answers are saved separately from chat history.",
   taskSetup: "Open a project and save a built-in model connection to run tasks.",
   taskEmpty: "No background tasks yet",
   taskRun: "Run in background",
@@ -51,7 +51,8 @@ export const en = {
   taskRunning: "Service running",
   taskPick: "Select a task to see its progress and result.",
   taskResult: "Result",
-  taskStartNote: "Leave empty to start now. Use this Mac’s local time, up to one year from today.",
+  taskStartNote:
+    "Leave empty to start now. Use this computer’s local time, up to one year from today.",
   taskState: {
     queued: "Queued",
     running: "Running",
@@ -109,8 +110,8 @@ export const en = {
   noTextChange: "No text differences",
   readFirst: "Preview the new text before applying.",
   noPreview: "Preview unavailable",
-  history: "Save chats on this Mac",
-  stored: "Saved on this Mac",
+  history: "Save chats on this computer",
+  stored: "Saved on this computer",
   recentProjects: "Saved projects",
   currentChats: "Project chats",
   historyHint: "Turn on local chat history",
@@ -275,7 +276,7 @@ export const zh: typeof en = {
   signOut: "退出桌面账号",
   guest: "访客",
   accountOff: "账号登录不可用，请检查网站配置。",
-  accountDetails: "这台 Mac 上的历史记录和任务按账号隔离，模型连接和本地命令行工具配置共享。",
+  accountDetails: "本机的历史记录和任务按账号隔离，模型连接和本地命令行工具配置共享。",
   signedIn: "已登录",
   deviceHint: "请与浏览器中的核对码比较。确认核对码和账号都正确后再授权。",
   waitingLogin: "等待浏览器授权",
@@ -298,7 +299,7 @@ export const zh: typeof en = {
   taskName: "标题",
   taskGoal: "任务目标",
   taskWhen: "开始时间（可选）",
-  taskDetails: "在此 Mac 上独立执行只读任务，退出应用后仍可运行。任务和结果与聊天历史分开保存。",
+  taskDetails: "在本机独立执行只读任务，退出应用后仍可运行。任务和结果与聊天历史分开保存。",
   taskSetup: "请先打开项目，并在模型连接里保存一个供内置智能体使用的模型。",
   taskEmpty: "还没有后台任务",
   taskRun: "后台运行",

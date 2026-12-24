@@ -1,6 +1,6 @@
 # Kipivo MyGo
 
-Kipivo MyGo is a full-stack monorepo pairing the Go/MyGo macOS desktop assistant with the Kipivo web app, API server, WebSocket relay, and shared packages.
+Kipivo MyGo is a full-stack monorepo pairing the Go/MyGo desktop assistant with the Kipivo web app, API server, WebSocket relay, and shared packages.
 
 Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs/agent-runtime.md) from the WebView through Go, Pi and the Rust helper.
 
@@ -8,7 +8,7 @@ Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs
 
 | Path                                                    | Role                                                                                                |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `apps/desktop`                                          | MyGo macOS entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                |
+| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)              |
 | [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                                 |
 | [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                |
 | `internal/{window,host,browser}`                        | Root Go module packages for windowing, desktop host, and isolated Chrome browser                    |
@@ -20,6 +20,10 @@ Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs
 | `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions                            |
 
 ## Start here (desktop)
+
+[Desktop Actions](.github/workflows/desktop.yml) builds an unsigned **Windows x64** portable preview by default. Extract the artifact, then extract the versioned ZIP and run **Kipivo MyGo.exe** alongside its Helpers and Resources folders. Use Windows 11 with WebView2. Interactive terminals run Windows PowerShell. ACP sandbox commands and isolated browser automation are unavailable in this preview. Choose `macos-15` for a manual macOS run.
+
+Local builds use the host platform. On macOS, follow these steps.
 
 1. Extract `apps/desktop/dist/Kipivo-MyGo-0.2.0-macOS-arm64.zip` and open **Kipivo MyGo.app**. This local preview targets macOS 14 or later and has been tested on Apple silicon. It is ad hoc signed. Public distribution still needs Developer ID signing and notarization.
 2. Choose **Open project** (⌘O) and select the repository root. Use a trusted project folder away from private configuration directories.
@@ -47,7 +51,7 @@ Use **Settings → Local tools → Find installed tools** to look for `codex` an
 | Pi CLI     | Pi RPC runs with `--no-session` and the configured default model. The default tools are read, grep, find and ls. A write grant adds only project edit and write tools. Pi can read outside the project. It may need `fd` for file discovery.                                                           |
 | ACP        | Choose a trusted ACP v1 executable that starts without arguments and communicates over stdio. It handles its own authentication. Kipivo serves project-scoped file reads/writes, Seatbelt-sandboxed per-command terminals (`kipivo-core exec`), and permission requests with one-time native approval. |
 
-The first prompt requires native approval for the selected program and project. External programs run as your macOS user and can contact their own services. The built-in browser grant is exclusive to the bundled agent. Switching tools starts a new conversation.
+The first prompt requires native approval for the selected program and project. External programs run as your local user and can contact their own services. The built-in browser grant is exclusive to the bundled agent. Switching tools starts a new conversation.
 
 ## Accounts and storage
 

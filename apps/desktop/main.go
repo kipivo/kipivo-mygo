@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"runtime"
 
 	"kipivo-mygo/internal/host"
 	"kipivo-mygo/internal/window"
@@ -82,7 +83,7 @@ func (d *Desktop) Stop(runID string) bool { return d.host.Stop(runID) }
 func windowOptions() window.Options {
 	return window.Options{
 		Title: appName, Width: 1136, Height: 764, MinWidth: 660, MinHeight: 520,
-		InsetTitleBar: true, TitleBarHeight: 50, InsetX: 18, InsetY: 18,
+		InsetTitleBar: runtime.GOOS == "darwin", TitleBarHeight: 50, InsetX: 18, InsetY: 18,
 		Background: "#faf9f6",
 	}
 }

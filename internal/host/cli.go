@@ -3,6 +3,7 @@ package host
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 )
@@ -25,7 +26,7 @@ func findTool(name, override string) identity {
 		if !filepath.IsAbs(dir) {
 			continue
 		}
-		candidate := external(filepath.Join(dir, name))
+		candidate := external(filepath.Join(dir, name+exeSuffix))
 		if candidate.path != "" {
 			return candidate
 		}
@@ -50,9 +51,11 @@ func toolEnv(j job) []string {
 			paths = append(paths, d)
 		}
 	}
-	paths = append(paths, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
-	env := []string{"PATH=" + strings.Join(paths, ":"), "NO_COLOR=1"}
-	for _, key := range []string{"HOME", "USER", "SHELL", "LOGNAME", "LANG", "TMPDIR", "LC_ALL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"} {
+	if runtime.GOOS == "darwin" {
+		paths = append(paths, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
+	}
+	env := []string{"PATH=" + strings.Join(paths, string(os.PathListSeparator)), "NO_COLOR=1"}
+	for _, key := range []string{"HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP", "USER", "SHELL", "LOGNAME", "LANG", "TMPDIR", "LC_ALL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"} {
 		if value, ok := os.LookupEnv(key); ok {
 			env = append(env, key+"="+value)
 		}

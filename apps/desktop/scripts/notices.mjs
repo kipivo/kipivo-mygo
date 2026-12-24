@@ -16,11 +16,17 @@ async function notices(dir) {
 
 async function jsNotices() {
   // Include the worker's production dependencies through the workspace link.
+  const launcher =
+    process.platform === "win32" ? [process.execPath, process.env.npm_execpath] : ["pnpm"];
   const list = JSON.parse(
-    execFileSync("pnpm", ["licenses", "list", "--prod", "--json", "--filter", "desktop..."], {
-      encoding: "utf8",
-      maxBuffer: 8 << 20,
-    }),
+    execFileSync(
+      launcher[0],
+      [...launcher.slice(1), "licenses", "list", "--prod", "--json", "--filter", "desktop..."],
+      {
+        encoding: "utf8",
+        maxBuffer: 8 << 20,
+      },
+    ),
   );
   const entries = Object.values(list).flat();
   const sections = [];
@@ -61,7 +67,7 @@ async function goNotices(cwd) {
     return readFile(join(root, "..", "LICENSE"), "utf8");
   });
   const sections = ["Go\n\n" + terms];
-  for (const item of new Set(modules.split("\n").filter(Boolean))) {
+  for (const item of new Set(modules.split(/\r?\n/).filter(Boolean))) {
     const [name, dir] = item.split("|");
     const body = await notices(dir);
     if (!body) throw new Error("License text missing for " + name);

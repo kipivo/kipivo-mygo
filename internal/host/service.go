@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"syscall"
 
 	"kipivo-mygo/internal/agent"
 )
@@ -23,7 +22,7 @@ func (r Runtime) startService() error {
 	root := filepath.Dir(filepath.Dir(r.Profile))
 	if filepath.Base(r.Profile) == "desktop" {
 		app := filepath.Dir(filepath.Dir(r.Worker))
-		target := filepath.Join(app, "MacOS", "Kipivo MyGo")
+		target := serviceTarget(app)
 		if !executable(target) {
 			return errTask
 		}
@@ -34,8 +33,8 @@ func (r Runtime) startService() error {
 	} else {
 		return errTask
 	}
-	cmd.Env = []string{"HOME=" + root, "PATH=/usr/bin:/bin", "CFFIXED_USER_HOME=" + root}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.Env = serviceEnv(root)
+	detach(cmd)
 	if cmd.Start() != nil {
 		return errTask
 	}

@@ -26,7 +26,16 @@ for (const [name, version] of Object.entries(helperVersions)) {
 export const DESKTOP_HELPERS = Object.freeze(Object.keys(helperVersions));
 export const helperNotices = Object.freeze({ node: "NODE-LICENSE", rg: "TOOLS-LICENSE" });
 export const APP_EXECUTABLE_NAME = "Kipivo MyGo";
-export const APP_BUNDLE_NAME = APP_EXECUTABLE_NAME + ".app";
+export function bundleLayout(target) {
+  const windows = target.platform === "win32";
+  return {
+    windows,
+    directory: APP_EXECUTABLE_NAME + (windows ? "" : ".app"),
+    contents: windows ? "" : "Contents",
+    host: windows ? APP_EXECUTABLE_NAME + ".exe" : "MacOS/" + APP_EXECUTABLE_NAME,
+    helper: (name) => name + (windows ? ".exe" : ""),
+  };
+}
 
 export function releaseFiles(target, directory = "dist") {
   const prefix = join(directory, `Kipivo-MyGo-${appVersion}-${target.zipTag}`);

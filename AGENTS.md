@@ -43,7 +43,7 @@ Report what passed and explain the impact of anything left unverified.
 Edit project skills in `skills/kipivo-*/` and register them here. Put task-specific guides in each skill’s `references/` directory and link them from `SKILL.md`. Resolve relative links from the document that contains them. `pnpm check:skills` verifies the index, local links, editor metadata and third-party pins.
 
 - Use [kipivo-workspace](./skills/kipivo-workspace/SKILL.md) for pnpm, TypeScript, Turborepo, Lefthook, CI, skill discovery, and troubleshooting failed checks.
-- Use [kipivo-desktop](./skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (Seatbelt sandbox & Tree-sitter), ACP, Pi worker, macOS packaging, WebView translations, and native dialog languages.
+- Use [kipivo-desktop](./skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (Seatbelt sandbox & Tree-sitter), ACP, Pi worker, macOS and Windows packaging, WebView translations, and native dialog languages.
 - Use [kipivo-web](./skills/kipivo-web/SKILL.md) for routes, browser sessions, shared React views, web translations, and server locale selection.
 - Use [kipivo-api](./skills/kipivo-api/SKILL.md) for Hono, oRPC, Better Auth, and database work.
 - Consult the pinned [oRPC](./.agents/skills/orpc/SKILL.md), [contract design](./.agents/skills/orpc-contract/SKILL.md), [Turborepo](./.agents/skills/turborepo/SKILL.md), [React](./.agents/skills/vercel-react-best-practices/SKILL.md), and [PostgreSQL](./.agents/skills/supabase-postgres-best-practices/SKILL.md) references as needed.

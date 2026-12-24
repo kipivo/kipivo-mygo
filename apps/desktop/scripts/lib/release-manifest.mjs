@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { sha256 } from "./downloads.mjs";
 import {
-  APP_EXECUTABLE_NAME,
+  bundleLayout,
   DESKTOP_HELPERS,
   appVersion,
   buildNumber,
@@ -18,7 +18,8 @@ async function describe(file) {
 }
 
 async function describeBundle(appDir, target) {
-  const contents = join(appDir, "Contents");
+  const layout = bundleLayout(target);
+  const contents = join(appDir, layout.contents);
   const downloads = toolReleases(target.rustTriple);
   const helpers = {};
   for (const name of DESKTOP_HELPERS) {
@@ -26,11 +27,11 @@ async function describeBundle(appDir, target) {
     helpers[name] = {
       version: helperVersions[name],
       source: source ? { archive: source.archive, sha256: source.hash } : { crate: name },
-      ...(await describe(join(contents, "Helpers", name))),
+      ...(await describe(join(contents, "Helpers", layout.helper(name)))),
     };
   }
   return {
-    host: await describe(join(contents, "MacOS", APP_EXECUTABLE_NAME)),
+    host: await describe(join(contents, layout.host)),
     worker: await describe(join(contents, "Resources", "agent.mjs")),
     helpers,
   };
@@ -57,7 +58,7 @@ export async function writeReleaseManifest({ zipPath, manifestPath }, appDir, ta
 }
 
 // Never take paths from the sidecar. Check the archive before extraction and
-// compare the extracted bytes with the original signed app before execution.
+// compare the extracted bytes with the original staged app before execution.
 export async function checkReleaseArchive({ zipPath, manifestPath }, target) {
   const { bundle, ...header } = JSON.parse(await readFile(manifestPath, "utf8"));
   if (!bundle || !isDeepStrictEqual(header, await releaseHeader(zipPath, target))) {

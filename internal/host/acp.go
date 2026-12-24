@@ -100,7 +100,7 @@ func (a *externalAgent) initialize(ctx context.Context) error {
 		// approved on its own; advertising the capability grants nothing.
 		ClientCapabilities: acp.ClientCapabilities{
 			Fs:       acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true},
-			Terminal: true,
+			Terminal: sandboxAvailable,
 		},
 	})
 	if err != nil || res.ProtocolVersion != acp.ProtocolVersionNumber {

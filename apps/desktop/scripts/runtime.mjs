@@ -4,7 +4,7 @@ import { buildCore } from "./core.mjs";
 import { verifyHelper } from "./lib/artifacts.mjs";
 import { extractTool } from "./lib/downloads.mjs";
 import { publishOutputs } from "./lib/publish.mjs";
-import { helperVersions, toolReleases } from "./lib/release.mjs";
+import { bundleLayout, helperVersions, toolReleases } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
 // Always assemble the entire toolset outside the live runtime. Only the
@@ -18,7 +18,7 @@ export async function prepareRuntime(runtime, target) {
   try {
     for (const [name, release] of Object.entries(releases)) {
       const { binary, license } = await extractTool(release, cache, temp);
-      const file = join(runtime, name);
+      const file = join(runtime, bundleLayout(target).helper(name));
       await rename(binary, file);
       await chmod(file, 0o755);
       await verifyHelper(file, target);

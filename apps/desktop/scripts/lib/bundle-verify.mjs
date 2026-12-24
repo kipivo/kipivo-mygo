@@ -1,15 +1,15 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { posix, join, resolve, relative, sep } from "node:path";
+import { verifyArchitecture } from "./architecture.mjs";
 import { validArtifact, verifyHelper } from "./artifacts.mjs";
 import { testPackagedService } from "./desktop-tests.mjs";
 import { assertGoBuildInfo, readGoModVersion } from "./go-build-info.mjs";
 import { readGoBuildInfo } from "./go.mjs";
-import { verifyArchitecture } from "./mach-o.mjs";
 import { checkReleaseArchive, checkReleaseBundle } from "./release-manifest.mjs";
 import {
-  APP_BUNDLE_NAME,
+  bundleLayout,
   APP_EXECUTABLE_NAME,
   DESKTOP_HELPERS,
   appVersion,
@@ -20,16 +20,21 @@ import {
 import { resolveDesktopTarget } from "./target.mjs";
 
 // Keep this list explicit so new data or helper files require a release review.
-export const EXPECTED_BUNDLE_FILES = Object.freeze([
-  ...DESKTOP_HELPERS.map((name) => "Helpers/" + name),
-  "Info.plist",
-  "MacOS/" + APP_EXECUTABLE_NAME,
-  "Resources/agent.mjs",
-  "Resources/icon.icns",
-  ...Object.values(helperNotices).map((name) => "Resources/licenses/" + name + ".txt"),
-  "Resources/licenses/THIRD-PARTY.txt",
-  "_CodeSignature/CodeResources",
-]);
+const macLayout = bundleLayout({ platform: "darwin" });
+export const EXPECTED_BUNDLE_FILES = Object.freeze(bundleFiles(macLayout));
+
+function bundleFiles(layout) {
+  return [
+    ...DESKTOP_HELPERS.map((name) => "Helpers/" + layout.helper(name)),
+    layout.host,
+    "Resources/agent.mjs",
+    ...Object.values(helperNotices).map((name) => "Resources/licenses/" + name + ".txt"),
+    "Resources/licenses/THIRD-PARTY.txt",
+    ...(layout.windows
+      ? []
+      : ["Info.plist", "Resources/icon.icns", "_CodeSignature/CodeResources"]),
+  ];
+}
 
 async function requireOnlyDirectory(parent, name) {
   const entries = await readdir(parent, { withFileTypes: true });
@@ -38,33 +43,30 @@ async function requireOnlyDirectory(parent, name) {
   }
 }
 
-export async function verifyArchiveRoot(root) {
-  await requireOnlyDirectory(root, APP_BUNDLE_NAME);
+export async function verifyArchiveRoot(root, layout = macLayout) {
+  await requireOnlyDirectory(root, layout.directory);
 }
 
-const allowedDirectories = new Set(
-  EXPECTED_BUNDLE_FILES.flatMap((file) => {
-    const paths = [];
-    for (let dir = dirname(file); dir !== "."; dir = dirname(dir)) paths.push(dir);
-    return paths;
-  }),
-);
-
-export async function verifyBundleContents(appDir) {
-  await requireOnlyDirectory(appDir, "Contents");
-  const root = join(appDir, "Contents");
-  const expected = new Set(EXPECTED_BUNDLE_FILES);
+export async function verifyBundleContents(appDir, layout = macLayout) {
+  if (layout.contents) await requireOnlyDirectory(appDir, layout.contents);
+  const root = join(appDir, layout.contents);
+  const expected = new Set(bundleFiles(layout));
+  const allowedDirectories = new Set();
+  for (const name of expected) {
+    for (let dir = posix.dirname(name); dir !== "."; dir = posix.dirname(dir))
+      allowedDirectories.add(dir);
+  }
   const unexpected = [];
   const invalid = [];
   for (const entry of await readdir(root, { withFileTypes: true, recursive: true })) {
     const file = join(entry.parentPath, entry.name);
-    const name = file.slice(root.length + 1);
+    const name = relative(root, file).split(sep).join("/");
     if (entry.isDirectory() && allowedDirectories.has(name)) continue;
     if (!entry.isFile() || !expected.delete(name)) {
       unexpected.push(name);
       continue;
     }
-    const executable = name.startsWith("Helpers/") || name.startsWith("MacOS/");
+    const executable = name.startsWith("Helpers/") || name === layout.host;
     if (!(await validArtifact(file, { executable }))) invalid.push(name);
   }
   const parts = [];
@@ -112,7 +114,16 @@ export async function verifyProductionMode(bin, webOrigin) {
     if (webOrigin !== undefined) args.push(webOrigin);
     const result = spawnSync(resolve(bin), args, {
       cwd: home,
-      env: { HOME: home, CFFIXED_USER_HOME: home, PATH: "/usr/bin:/bin" },
+      env:
+        process.platform === "win32"
+          ? {
+              USERPROFILE: home,
+              HOME: home,
+              SystemRoot: process.env.SystemRoot,
+              TEMP: home,
+              TMP: home,
+            }
+          : { HOME: home, CFFIXED_USER_HOME: home, PATH: "/usr/bin:/bin" },
       encoding: "utf8",
       timeout: 8000,
       killSignal: "SIGKILL",
@@ -138,42 +149,48 @@ export async function verifyExtractedBundle({
   baseEnv = process.env,
 }) {
   const resolvedGoModVersion = goModVersion ?? (await readGoModVersion());
-  execFileSync("/usr/bin/codesign", ["--verify", "--strict", "--deep", appDir], {
-    stdio: "inherit",
-  });
-  await verifyBundleContents(appDir);
+  const layout = bundleLayout(target);
+  const root = join(appDir, layout.contents);
+  if (!layout.windows)
+    execFileSync("/usr/bin/codesign", ["--verify", "--strict", "--deep", appDir], {
+      stdio: "inherit",
+    });
+  await verifyBundleContents(appDir, layout);
   console.log("Verified packaged file list");
   if (expectedBundle) {
     await checkReleaseBundle(appDir, target, expectedBundle);
     console.log("Verified release manifest and packaged file checksums");
   }
 
-  const info = JSON.parse(
-    execFileSync(
-      "/usr/bin/plutil",
-      ["-convert", "json", "-o", "-", join(appDir, "Contents", "Info.plist")],
-      { encoding: "utf8" },
-    ),
-  );
-  if (
-    info.CFBundleShortVersionString !== appVersion ||
-    info.CFBundleVersion !== String(buildNumber)
-  )
-    throw new Error("Unexpected desktop version or build number in Info.plist");
-
-  const bin = join(appDir, "Contents", "MacOS", APP_EXECUTABLE_NAME);
-  verifyArchitecture(bin, target);
+  if (!layout.windows) {
+    const info = JSON.parse(
+      execFileSync(
+        "/usr/bin/plutil",
+        ["-convert", "json", "-o", "-", join(appDir, "Contents", "Info.plist")],
+        { encoding: "utf8" },
+      ),
+    );
+    if (
+      info.CFBundleShortVersionString !== appVersion ||
+      info.CFBundleVersion !== String(buildNumber)
+    )
+      throw new Error("Unexpected desktop version or build number in Info.plist");
+  }
+  const bin = join(root, layout.host);
+  verifyArchitecture(bin, target, { gui: true });
   for (const helper of DESKTOP_HELPERS) {
-    await verifyHelper(join(appDir, "Contents", "Helpers", helper), target);
+    await verifyHelper(join(root, "Helpers", layout.helper(helper)), target);
   }
   console.log("Verified executable architectures and helper versions");
   const buildInfo = readGoBuildInfo(bin, { target, baseEnv });
   assertGoBuildInfo({ buildInfo, goModVersion: resolvedGoModVersion, target });
-  verifyStrippedGoHost(bin);
-  console.log("Verified packaged Go target, build settings, and stripped binary");
+  console.log("Verified packaged Go target and build settings");
+  if (!layout.windows) {
+    verifyStrippedGoHost(bin);
 
-  verifyNodeSymbols(join(appDir, "Contents", "Helpers", "node"));
-  console.log("Verified packaged Node symbols");
+    verifyNodeSymbols(join(appDir, "Contents", "Helpers", "node"));
+    console.log("Verified stripped host and packaged Node symbols");
+  }
   await verifyProductionMode(bin, webOrigin);
   console.log("Verified MyGo production mode and desktop version");
 }
@@ -190,9 +207,16 @@ export async function extractAndVerifyBundle({
   const expectedBundle = await checkReleaseArchive(files, target);
   const home = await mkdtemp(join(tmpdir(), "kipivo-verify-bundle-"));
   try {
-    execFileSync("/usr/bin/ditto", ["-x", "-k", files.zipPath, home], { stdio: "inherit" });
-    await verifyArchiveRoot(home);
-    const appDir = join(home, APP_BUNDLE_NAME);
+    const layout = bundleLayout(target);
+    if (layout.windows)
+      execFileSync(
+        join(process.env.SystemRoot, "System32", "tar.exe"),
+        ["-xf", resolve(files.zipPath), "-C", home],
+        { stdio: "inherit" },
+      );
+    else execFileSync("/usr/bin/ditto", ["-x", "-k", files.zipPath, home], { stdio: "inherit" });
+    await verifyArchiveRoot(home, layout);
+    const appDir = join(home, layout.directory);
     await verifyExtractedBundle({
       appDir,
       expectedBundle,

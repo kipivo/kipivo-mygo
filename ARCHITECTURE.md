@@ -1,6 +1,6 @@
 # Architecture
 
-Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent macOS desktop application powered by a Go host, a replaceable MyGo WebView layer, an embedded Node.js 24 Pi worker, and a single bundled Rust helper (`kipivo-core`).
+Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent desktop application powered by a Go host, a replaceable MyGo WebView layer, an embedded Node.js 24 Pi worker, and a single bundled Rust helper (`kipivo-core`).
 
 ## Workspace Units
 
@@ -9,7 +9,7 @@ Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with a
 | `apps/api`          | Hono + Nitro + oRPC API and Better Auth server                                                        | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol` |
 | `apps/web`          | TanStack Start web app and account views                                                              | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/ui` |
 | `apps/relay`        | WebSocket relay service                                                                               | `@kipivo/protocol`                                                                                    |
-| `apps/desktop`      | MyGo macOS entry, React WebView and desktop packaging                                                 | `@kipivo/agent/worker` in the desktop build only                                                      |
+| `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                                               | `@kipivo/agent/worker` in the desktop build only                                                      |
 | `internal/`         | Go packages for the window, host, agent events and isolated browser                                   | Imported by `apps/desktop` under root `go.mod`                                                        |
 | `packages/agent`    | Node.js Pi worker, model profiles, context and project tools                                          | None                                                                                                  |
 | `packages/auth`     | Better Auth server/client/proxy adapters                                                              | `@kipivo/db`                                                                                          |
@@ -104,3 +104,7 @@ The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies 
 7. **Consistent sensitive-path exclusions**: `tests/fixtures/sensitive-paths.json` is enforced and cross-checked across `crates/core`, `internal/host`, and `packages/agent`.
 
 See [docs/scope.md](./docs/scope.md) for detailed desktop threat model, limits, and verification details, and [docs/database.md](./docs/database.md) for PostgreSQL setup and migrations.
+
+## Desktop platforms
+
+[Desktop release metadata](apps/desktop/scripts/lib/release.mjs) defines both the macOS app layout and the portable Windows x64 directory. Build, manifest and extraction checks consume the same layout. The Go host resolves helpers next to the installed application. Platform files own process control, private file checks, locking and terminal transport. Windows uses WebView2 and ConPTY. The host only advertises ACP terminal execution where the native sandbox is available. See [desktop releases](docs/scope.md#desktop-releases).

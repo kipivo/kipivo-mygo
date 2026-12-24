@@ -46,7 +46,10 @@ export function planGo({
     const site = releaseOrigin(webOrigin);
     rest.unshift(
       "-ldflags",
-      RELEASE_LDFLAGS + " -X kipivo-mygo/internal/host.packagedSite=" + site,
+      RELEASE_LDFLAGS +
+        (target.platform === "win32" ? " -H=windowsgui" : "") +
+        " -X kipivo-mygo/internal/host.packagedSite=" +
+        site,
     );
   }
 

@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -43,7 +42,7 @@ type Comparison struct {
 }
 
 func reviewable(name string) bool {
-	if !utf8.ValidString(name) || len(name) > 1024 || !filepath.IsLocal(name) || filepath.Clean(name) != name || strings.ContainsAny(name, "\\:\r\n\t\x00") {
+	if !utf8.ValidString(name) || len(name) > 1024 || !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != name || strings.ContainsAny(name, "\\:\r\n\t\x00") {
 		return false
 	}
 	for _, part := range strings.Split(strings.ToLower(name), "/") {
@@ -102,13 +101,13 @@ func openParent(folder identity, name string) (*os.Root, error) {
 	return r, nil
 }
 func readLocal(root *os.Root, name string) ([]byte, os.FileInfo, error) {
-	f, err := root.OpenFile(filepath.Base(name), os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	f, err := openProjectFile(root, filepath.Base(name))
 	if err != nil {
 		return nil, nil, errFile
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Sys().(*syscall.Stat_t).Nlink != 1 || info.Size() > maxView {
+	if err != nil || !info.Mode().IsRegular() || !singleLink(f, info) || info.Size() > maxView {
 		return nil, nil, errFile
 	}
 	b, err := io.ReadAll(io.LimitReader(f, maxView+1))
@@ -142,8 +141,12 @@ func compare(name string, old, new []byte) (Comparison, error) {
 	return Comparison{Path: name, Before: a, After: b, Diff: diff}, nil
 }
 func gitRead(ctx context.Context, dir string, limit int, args ...string) ([]byte, error) {
-	argv := []string{"--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "submodule.recurse=false"}
-	cmd := command(ctx, dir, []string{"PATH=/usr/bin:/bin", "HOME=/var/empty", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C"}, "/usr/bin/git", append(argv, args...)...)
+	git := gitPath()
+	if git == "" {
+		return nil, errGit
+	}
+	argv := []string{"--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull, "-c", "submodule.recurse=false"}
+	cmd := command(ctx, dir, []string{"PATH=" + filepath.Dir(git), "HOME=/var/empty", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C"}, git, append(argv, args...)...)
 	data, overflow, err := output(cmd, nil, limit)
 	if overflow {
 		return nil, errFile
@@ -159,7 +162,7 @@ func changedFiles(ctx context.Context, folder identity) (Changes, error) {
 		return list, errProject
 	}
 	root, err := gitRead(ctx, folder.path, 8192, "rev-parse", "--show-toplevel")
-	if err != nil || strings.TrimSpace(string(root)) != folder.path {
+	if err != nil || filepath.FromSlash(strings.TrimSpace(string(root))) != folder.path {
 		return list, errGit
 	}
 	data, err := gitRead(ctx, folder.path, 4<<20, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=all")

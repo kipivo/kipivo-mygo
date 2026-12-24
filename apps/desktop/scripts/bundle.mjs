@@ -8,7 +8,7 @@ import { prepareReleaseInputs } from "./lib/release-inputs.mjs";
 import { writeReleaseManifest } from "./lib/release-manifest.mjs";
 import { readReleaseSite } from "./lib/release-site.mjs";
 import {
-  APP_BUNDLE_NAME as appName,
+  bundleLayout,
   APP_EXECUTABLE_NAME as name,
   DESKTOP_HELPERS,
   appVersion,
@@ -19,6 +19,8 @@ import { resolveDesktopTarget } from "./lib/target.mjs";
 import { writeNotices } from "./notices.mjs";
 
 const target = resolveDesktopTarget();
+const layout = bundleLayout(target);
+const appName = layout.directory;
 const webOrigin = readReleaseSite();
 
 const id = "com.kipivo.mygo";
@@ -70,37 +72,53 @@ try {
   const inputs = await prepareReleaseInputs(stage, target);
   const app = join(stage, appName);
   const files = releaseFiles(target, stage);
-  const root = join(app, "Contents");
-  for (const folder of ["MacOS", "Resources", "Helpers"]) {
+  const root = join(app, layout.contents);
+  for (const folder of ["Resources", "Helpers"]) {
     await mkdir(join(root, folder), { recursive: true });
   }
-  const info = join(root, "Info.plist");
-  await writeFile(info, plist);
-  run("/usr/bin/plutil", ["-lint", info]);
-  runGo(planRelease({ target, webOrigin, output: join(root, "MacOS", name) }), {
+  if (!layout.windows) {
+    await mkdir(join(root, "MacOS"));
+    const info = join(root, "Info.plist");
+    await writeFile(info, plist);
+    run("/usr/bin/plutil", ["-lint", info]);
+  }
+  runGo(planRelease({ target, webOrigin, output: join(root, layout.host) }), {
     cwd: inputs.host,
   });
   for (const helper of DESKTOP_HELPERS) {
-    const file = join(root, "Helpers", helper);
-    await copyFile(join(inputs.runtime, helper), file);
+    const filename = layout.helper(helper);
+    const file = join(root, "Helpers", filename);
+    await copyFile(join(inputs.runtime, filename), file);
+    if (layout.windows) continue;
     // Strip only the staged Node binary and keep its exports for native addons.
     if (helper === "node") run("/usr/bin/strip", ["-S", "-x", file]);
     sign(file, id + "." + helper);
   }
-  await copyFile("resources/icon.icns", join(root, "Resources", "icon.icns"));
+  if (!layout.windows) await copyFile("resources/icon.icns", join(root, "Resources", "icon.icns"));
   await copyFile(inputs.worker, join(root, "Resources", "agent.mjs"));
   await writeNotices(join(root, "Resources", "licenses"), inputs);
-  sign(app, id);
+  if (!layout.windows) sign(app, id);
   await verifyExtractedBundle({ appDir: app, target, webOrigin });
-  run("/usr/bin/ditto", [
-    "-c",
-    "-k",
-    "--keepParent",
-    "--norsrc",
-    "--noextattr",
-    app,
-    files.zipPath,
-  ]);
+  if (layout.windows)
+    run(join(process.env.SystemRoot, "System32", "tar.exe"), [
+      "-a",
+      "-c",
+      "-f",
+      files.zipPath,
+      "-C",
+      stage,
+      appName,
+    ]);
+  else
+    run("/usr/bin/ditto", [
+      "-c",
+      "-k",
+      "--keepParent",
+      "--norsrc",
+      "--noextattr",
+      app,
+      files.zipPath,
+    ]);
   await writeReleaseManifest(files, app, target);
   await extractAndVerifyBundle({ directory: stage, target, webOrigin });
   const names = [appName, basename(files.zipPath), basename(files.manifestPath)];

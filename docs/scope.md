@@ -1,6 +1,6 @@
 # Architecture and scope
 
-Kipivo MyGo 0.2.0 runs on macOS. It adapts the local agent from [Kipivo at 5050ac5](https://github.com/kipivo/kipivo/tree/5050ac59dc92ce3a49e2f452b9b76d5c74ae66e8) in an independent checkout. Its profile, executable and release archive are separate from the Tauri app.
+Kipivo MyGo 0.2.0 runs on macOS and has a Windows x64 portable preview. It adapts the local agent from [Kipivo at 5050ac5](https://github.com/kipivo/kipivo/tree/5050ac59dc92ce3a49e2f452b9b76d5c74ae66e8) in an independent checkout. Its profile, executable and release archive are separate from the Tauri app.
 
 ## Ownership
 
@@ -62,7 +62,7 @@ Prompts are limited to 16,000 Unicode code points including patch instructions. 
 
 ## Development and Rust
 
-[Desktop targets](../apps/desktop/scripts/lib/target.mjs) map the Node process architecture to Go, Rust, Mach-O and archive names. The [Go environment](../apps/desktop/scripts/lib/environment.mjs) fixes `CGO_ENABLED=0`, `GOOS=darwin`, `GOARCH=arm64` or `amd64`, the matching CPU baseline (`GOARM64=v8.0` or `GOAMD64=v1`) and `GOTOOLCHAIN=local`. It disables per-user configuration and parent workspaces with `GOENV=off` and `GOWORK=off`. Each task has an explicit list of inherited variables and permitted path overrides.
+[Desktop targets](../apps/desktop/scripts/lib/target.mjs) map the Node process architecture to Go, Rust, executable formats and archive names. The [Go environment](../apps/desktop/scripts/lib/environment.mjs) fixes `CGO_ENABLED=0`, `GOOS=darwin` or `windows`, `GOARCH=arm64` or `amd64`, the matching CPU baseline (`GOARM64=v8.0` or `GOAMD64=v1`) and `GOTOOLCHAIN=local`. It disables per-user configuration and parent workspaces with `GOENV=off` and `GOWORK=off`. Each task has an explicit list of inherited variables and permitted path overrides.
 
 [Go commands](../apps/desktop/scripts/lib/go.mjs) share `-trimpath` and `-buildvcs=false`. Only the binding generator keeps source paths so MyGo can recover parameter names and comments. Live development links the Vite port into the host. The release planner fixes the entry point, symbol stripping, MyGo production setting and [public sign-in origin](../apps/desktop/scripts/lib/release-site.mjs). The build reads only `APP_URL` from the root `.env` when the shell does not supply it. It passes the validated HTTPS origin to the Go linker without exporting the file's other settings. The two read-only exceptions are `gofmt` from the selected Go installation and the import boundary test's nested `go list`, which inherits the parent's isolated environment.
 
@@ -72,13 +72,17 @@ Both `pnpm dev:desktop` and `pnpm build:desktop` build `kipivo-core` for the sel
 
 ## Desktop releases
 
+The default GitHub runner is `windows-2025`. Select `macos-15` in a manual run for Apple silicon. Local builds follow the current machine. Windows produces an unsigned portable ZIP containing `Kipivo MyGo/Kipivo MyGo.exe`, `Helpers/*.exe` and `Resources/`. The verifier checks x64 PE headers, the host GUI subsystem, versions and file hashes. The background test exercises the released executable without opening WebView2. Full window smoke tests run locally on macOS.
+
+Windows uses a protected profile ACL, file locks and ConPTY for user-approved PowerShell sessions. Only native executable files are discovered for CLI integration. The host disables ACP terminals because the Seatbelt helper requires macOS. Headless browser automation is unavailable on Windows.
+
 The [release catalog](../apps/desktop/scripts/release.json) pins the macOS build number, Node and ripgrep versions and per-target SHA-256 values. When updating a tool, update its hashes together using the Node distribution’s `SHASUMS256.txt` or ripgrep release asset digests. Keep the Node version aligned with `mise.toml`. Download records for other platforms do not enable desktop builds there.
 
 The [release resolver](../apps/desktop/scripts/lib/release.mjs) reads the application version from [package.json](../apps/desktop/package.json) and the local Rust helper version from [Cargo.toml](../crates/core/Cargo.toml). Development and release commands link the application version into Go. Direct Go builds use `0.0.0-dev`. Increment the build number when publishing a new build. The verifier checks both macOS version fields against these inputs.
 
-[Runtime preparation](../apps/desktop/scripts/runtime.mjs) stages all three helpers and their license files together. Release builds use an [isolated Go package directory](../apps/desktop/scripts/lib/release-inputs.mjs) with links to the Go sources and module files. Each release builds its own WebView, Pi worker and runtime. The shared download cache contains checksum-verified archives.
+[Runtime preparation](../apps/desktop/scripts/runtime.mjs) stages all three helpers and their license files together. Release builds use an [isolated Go package directory](../apps/desktop/scripts/lib/release-inputs.mjs) with links to the Go sources and module files on macOS and private copies on Windows. Each release builds its own WebView, Pi worker and runtime. The shared download cache contains checksum-verified archives.
 
-The [release manifest](../apps/desktop/scripts/lib/release-manifest.mjs) is generated beside the ZIP. It records the target triple, version, build number, byte sizes and SHA-256 of the ZIP, host, worker and three helpers. Download hashes identify upstream archives. Helper hashes cover the final binaries after stripping and signing. The verifier checks the ZIP before extraction and the extracted files before execution. A matching pair detects stale or damaged artifacts. Authenticity still depends on the distribution channel and signing.
+The [release manifest](../apps/desktop/scripts/lib/release-manifest.mjs) is generated beside the ZIP. It records the target triple, version, build number, byte sizes and SHA-256 of the ZIP, host, worker and three helpers. Download hashes identify upstream archives. Helper hashes cover the final binaries after platform-specific processing. The verifier checks the ZIP before extraction and the extracted files before execution. A matching pair detects stale or damaged artifacts. Authenticity still depends on the distribution channel and signing.
 
 [Publication](../apps/desktop/scripts/lib/publish.mjs) installs the app, ZIP and matching manifest together after verifying the staged app and the extracted ZIP. It reserves a backup directory on the same filesystem and restores prior outputs if a rename fails. A forced termination can leave a `.publishing` directory under `dist` or `.cache`. Subsequent publishers stop to preserve that backup. Inspect the existing outputs and restore any missing previous files before removing an interrupted reservation.
 
@@ -104,7 +108,7 @@ The [Tauri registry](https://github.com/kipivo/kipivo/blob/5050ac59dc92ce3a49e2f
 | `background_tasks`                                                                      | Read-only local tasks, scheduling, results, cancellation and service controls.                                                                         |
 | `open_terminal`, `read_terminal`, `write_terminal`, `resize_terminal`, `close_terminal` | Independent PTY tabs and xterm.js.                                                                                                                     |
 
-Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted agent shell mode, attachments, a foreground workflow queue, automatic updates and non-macOS bundles remain outside this preview.
+Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted agent shell mode, attachments, a foreground workflow queue, automatic updates and Linux bundles remain outside this preview.
 
 ## Verification
 
@@ -112,4 +116,4 @@ Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted a
 
 The [bundle verifier](../apps/desktop/scripts/lib/bundle-verify.mjs) checks the signed staged app and the app extracted from the archive. It requires a single app in the archive, an exact contents list, readable nonempty files, executable helpers and host, pinned helper versions and matching architectures, the Go version, module, entry point and exact release settings, stripped host symbols, and Node-API exports. During packaging, the verifier compares the embedded sign-in origin in both copies against the build input. The host's `--verify-production` command checks the actual MyGo mode with its environment override removed, rejects a linked development port, and reports the app version before opening any window or reading a profile.
 
-Desktop pull requests build and verify the archive. The workflow uploads only the ZIP and manifest paths returned by verification. Uploads run only on pushes to the configured branches or when requested in a manual run. [The packaged service test](../internal/host/packaged_test.go) launches the extracted executable in a disposable home with a local model endpoint. The signed host runs the queued task, requests a file outline, repository map and search, then saves the final answer. This runs without a window. [Smoke verification](../apps/desktop/scripts/smoke.mjs) also checks that the signed app opens a visible WebView on an unlocked Mac. The remaining Go and WebView integration suites compile a test host from the checkout and use helpers from the extracted app. Tests use disposable accounts and model fixtures.
+Desktop pushes and pull requests build and verify the archive. The workflow uploads only the ZIP and manifest paths returned by verification. Uploads run only on pushes to the configured branches or when requested in a manual run. [The packaged service test](../internal/host/packaged_test.go) launches the extracted executable in a disposable home with a local model endpoint. The extracted host runs the queued task, requests a file outline, repository map and search, then saves the final answer. This runs without a window. [Smoke verification](../apps/desktop/scripts/smoke.mjs) also checks that the signed app opens a visible WebView on an unlocked Mac. The remaining Go and WebView integration suites compile a test host from the checkout and use helpers from the extracted app. Tests use disposable accounts and model fixtures.

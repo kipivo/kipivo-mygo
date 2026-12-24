@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"syscall"
 	"testing"
 	"time"
 
@@ -16,7 +15,7 @@ func TestACPTerminalShutdown(t *testing.T) {
 	a := &externalAgent{id: "one"}
 	defer a.terminals.close()
 	cmd := exec.Command("/bin/sleep", "30")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	groupProcess(cmd)
 	term := &acpTerminal{cmd: cmd, done: make(chan struct{})}
 	id, err := a.terminals.start(t.Context(), term)
 	if err != nil {

@@ -23,8 +23,13 @@ on:
     branches: [canary, main]
   workflow_dispatch:
     inputs:
+      runner:
+        description: Desktop build runner
+        type: choice
+        options: [windows-2025, macos-15]
+        default: windows-2025
       package:
-        description: Upload the verified macOS preview archive
+        description: Upload the verified desktop preview archive
         type: boolean
         default: true
 
@@ -32,13 +37,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ inputs.package || github.event_name }}
+  group: desktop-${{ github.ref }}-${{ inputs.runner || 'windows-2025' }}-${{ inputs.package || github.event_name }}
   cancel-in-progress: true
 
 jobs:
   desktop:
-    name: macOS Desktop (Go + MyGo + kipivo-core)
-    runs-on: macos-15
+    name: Desktop (${{ inputs.runner || 'windows-2025' }})
+    runs-on: ${{ inputs.runner || 'windows-2025' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -54,21 +59,34 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - name: Test Pi worker and desktop on macOS
+        if: runner.os == 'macOS'
         run: pnpm test --project @kipivo/agent --project desktop
       - name: Check desktop Go host, Rust core, and bindings
+        if: runner.os == 'macOS'
         run: pnpm check:desktop
-      - name: Build macOS preview archive
+      - name: Test Windows release layout and inputs
+        if: runner.os == 'Windows'
+        run: >-
+          pnpm test --project desktop
+          windows.test.mjs target.test.mjs downloads.test.mjs
+          release-manifest.test.mjs release-inputs.test.mjs
+      - name: Check Windows profile, locks and terminal
+        if: runner.os == 'Windows'
+        env:
+          CGO_ENABLED: "0"
+        run: go test -trimpath -buildvcs=false -count=1 -timeout=60s -run '^TestWindows' ./internal/host
+      - name: Build desktop preview archive
         env:
           APP_URL: ${{ vars.APP_URL || 'https://mygo.kipivo.com' }}
         run: pnpm build:desktop
-      - name: Verify macOS preview archive
+      - name: Verify desktop preview archive
         id: verified
         run: pnpm verify:bundle
-      - name: Upload macOS preview archive
+      - name: Upload desktop preview archive
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.package)
         uses: actions/upload-artifact@v4
         with:
-          name: kipivo-mygo-macos-${{ runner.arch }}
+          name: kipivo-mygo-${{ runner.os == 'Windows' && 'windows' || 'macos' }}-${{ runner.arch }}
           path: |
             ${{ steps.verified.outputs.zip }}
             ${{ steps.verified.outputs.manifest }}

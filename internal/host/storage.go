@@ -3,12 +3,10 @@ package host
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
-	"syscall"
 )
 
 var errStore = errors.New("STORE_FAILED")
@@ -28,7 +26,7 @@ func (r Runtime) privateDir(name string) (string, error) {
 	return dir, nil
 }
 func loadPrivate(path string, limit int64) ([]byte, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	f, err := openPrivate(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -37,7 +35,7 @@ func loadPrivate(path string, limit int64) ([]byte, error) {
 	}
 	defer f.Close()
 	i, err := f.Stat()
-	if err != nil || !i.Mode().IsRegular() || i.Mode().Perm()&0077 != 0 || i.Sys().(*syscall.Stat_t).Nlink != 1 || i.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) || i.Size() > limit {
+	if err != nil || !i.Mode().IsRegular() || !privateFile(f, i) || i.Size() > limit {
 		return nil, errStore
 	}
 	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
@@ -63,30 +61,6 @@ func atomicFile(path string, raw []byte) error {
 	}
 	return nil
 }
-func fileLock(path string, wait bool) (func(), error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
-	if err != nil {
-		return nil, errStore
-	}
-	flags := syscall.LOCK_EX
-	if !wait {
-		flags |= syscall.LOCK_NB
-	}
-	if err = syscall.Flock(int(f.Fd()), flags); err != nil {
-		f.Close()
-		return nil, errBusy
-	}
-	return func() { _ = f.Close() }, nil
-}
-
-func (i identity) key() string {
-	if i.info == nil {
-		return ""
-	}
-	st := i.info.Sys().(*syscall.Stat_t)
-	b, _ := json.Marshal([]any{i.path, st.Dev, st.Ino, st.Birthtimespec})
-	return fingerprint(b)
-}
 
 // Embed by value to preserve the flat Root and Key fields on disk. A saved
 // path alone does not authorize a replacement directory at that location.
@@ -100,7 +74,7 @@ func (i identity) reference() projectRef {
 
 func (ref projectRef) resolveProject(profile string) (identity, error) {
 	dir, err := project(ref.Root, profile)
-	if err != nil || dir.key() != ref.Key {
+	if err != nil || ref.Key == "" || dir.key() != ref.Key {
 		return identity{}, errProject
 	}
 	return dir, nil

@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import { validArtifact } from "./artifacts.mjs";
-import { DESKTOP_HELPERS } from "./release.mjs";
+import { bundleLayout, DESKTOP_HELPERS } from "./release.mjs";
 
-const executables = new Set(DESKTOP_HELPERS.map((name) => ".cache/runtime/" + name));
+const executables = new Set(
+  DESKTOP_HELPERS.map((name) => ".cache/runtime/" + bundleLayout(process).helper(name)),
+);
 
 export const REQUIRED_HOST_ARTIFACTS = Object.freeze([
   "embed/app/index.html",

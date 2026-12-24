@@ -11,8 +11,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
-	"syscall"
 	"time"
 
 	"kipivo-mygo/internal/agent"
@@ -52,7 +52,11 @@ func Discover() (Runtime, error) {
 	}
 	contents := filepath.Dir(filepath.Dir(exe))
 	var r Runtime
-	if filepath.Base(contents) == "Contents" && filepath.Base(filepath.Dir(exe)) == "MacOS" {
+	if runtime.GOOS == "windows" && packagedSite != "" {
+		r = Bundle(filepath.Dir(exe))
+		r.Profile = filepath.Join(home, ".kipivo-mygo", "desktop")
+		r.Site = siteOrigin(packagedSite, false)
+	} else if filepath.Base(contents) == "Contents" && filepath.Base(filepath.Dir(exe)) == "MacOS" {
 		r = Bundle(filepath.Dir(contents))
 		r.Profile = filepath.Join(home, ".kipivo-mygo", "desktop")
 		r.Site = siteOrigin(packagedSite, false)
@@ -77,42 +81,23 @@ func Discover() (Runtime, error) {
 
 func runtimeTools(dir string) Runtime {
 	return Runtime{
-		Node: filepath.Join(dir, "node"),
-		RG:   filepath.Join(dir, "rg"),
-		Core: filepath.Join(dir, "kipivo-core"),
+		Node: filepath.Join(dir, "node"+exeSuffix),
+		RG:   filepath.Join(dir, "rg"+exeSuffix),
+		Core: filepath.Join(dir, "kipivo-core"+exeSuffix),
 	}
 }
 
-// Bundle resolves private helpers relative to a relocated macOS application.
+// Bundle resolves private helpers relative to a relocated desktop application.
 func Bundle(path string) Runtime {
+	if runtime.GOOS == "windows" {
+		r := runtimeTools(filepath.Join(path, "Helpers"))
+		r.Worker = filepath.Join(path, "Resources", "agent.mjs")
+		return r
+	}
 	contents := filepath.Join(path, "Contents")
 	r := runtimeTools(filepath.Join(contents, "Helpers"))
 	r.Worker = filepath.Join(contents, "Resources", "agent.mjs")
 	return r
-}
-
-func ensureProfile(path string) error {
-	if !filepath.IsAbs(path) {
-		return errConfig
-	}
-	for _, dir := range []string{filepath.Dir(path), path} {
-		if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
-			return errConfig
-		}
-		info, err := os.Lstat(dir)
-		if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
-			return errConfig
-		}
-	}
-	return nil
-}
-
-func executable(path string) bool {
-	if !filepath.IsAbs(path) {
-		return false
-	}
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0111 != 0
 }
 
 type identity struct {
@@ -147,14 +132,14 @@ func project(path, profile string) (identity, error) {
 		return identity{}, errProject
 	}
 	root, err := filepath.EvalSymlinks(path)
-	if err != nil || root == "/" || strings.ContainsAny(root, "\r\n\t") {
+	if err != nil || filepath.Dir(root) == root || strings.ContainsAny(root, "\r\n\t") {
 		return identity{}, errProject
 	}
 	profileRoot, err := filepath.EvalSymlinks(filepath.Dir(profile))
 	if err != nil {
 		return identity{}, errProject
 	}
-	a, b := strings.ToLower(root)+"/", strings.ToLower(profileRoot)+"/"
+	a, b := strings.ToLower(filepath.ToSlash(root))+"/", strings.ToLower(filepath.ToSlash(profileRoot))+"/"
 	if strings.HasPrefix(a, b) || strings.HasPrefix(b, a) {
 		return identity{}, errProject
 	}
@@ -198,14 +183,8 @@ func command(ctx context.Context, dir string, env []string, bin string, args ...
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	cmd.Env = env
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if err == syscall.ESRCH {
-			return os.ErrProcessDone
-		}
-		return err
-	}
+	groupProcess(cmd)
+	cmd.Cancel = func() error { return killGroup(cmd.Process) }
 	cmd.WaitDelay = 2 * time.Second
 	return cmd
 }
@@ -251,7 +230,7 @@ func (r Runtime) config(ctx context.Context, input ProviderInput) ([]Profile, er
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	cmd := command(ctx, r.Profile, []string{"HOME=" + r.Profile}, r.Node, r.Worker, "settings", r.Profile)
+	cmd := command(ctx, r.Profile, serviceEnv(r.Profile), r.Node, r.Worker, "settings", r.Profile)
 	data, large, err := output(cmd, request, 128<<10)
 	var profiles []Profile
 	if large || err != nil || json.Unmarshal(data, &profiles) != nil || profiles == nil {

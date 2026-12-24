@@ -7,14 +7,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
-	"os/exec"
+
 	"path/filepath"
 	"sync"
-	"syscall"
+
 	"time"
 
 	"github.com/creack/pty"
-	"golang.org/x/sys/unix"
 )
 
 var errTerminal = errors.New("TERMINAL_FAILED")
@@ -40,8 +39,9 @@ type terminalManager struct {
 	tabs map[string]*shell
 }
 type shell struct {
-	pt           *os.File
-	cmd          *exec.Cmd
+	pt    *os.File
+	input *os.File
+	platformShell
 	scratch      string
 	data         chan []byte
 	closed, done chan struct{}
@@ -79,18 +79,7 @@ func (s *shell) read() {
 func (s *shell) close() {
 	s.once.Do(func() {
 		close(s.closed)
-		_ = s.pt.Close()
-		select {
-		case <-s.done:
-		default:
-			_ = s.cmd.Process.Signal(syscall.SIGHUP)
-			select {
-			case <-s.done:
-			case <-time.After(400 * time.Millisecond):
-				_ = s.cmd.Process.Kill()
-				<-s.done
-			}
-		}
+		s.stop()
 		// Never recursively delete a directory in which a user could have created files.
 		if s.scratch != "" {
 			_ = os.Remove(s.scratch)
@@ -119,11 +108,7 @@ type shellSpec struct {
 }
 
 func prepareShell(folder identity, r TerminalRequest) (shellSpec, error) {
-	spec := shellSpec{dir: folder.path, size: r.size(), program: "/bin/zsh"}
-	switch program := os.Getenv("SHELL"); program {
-	case "/bin/sh", "/bin/bash", "/bin/zsh":
-		spec.program = program
-	}
+	spec := shellSpec{dir: folder.path, size: r.size(), program: defaultShell()}
 	if spec.dir == "" {
 		dir, err := os.MkdirTemp("", "kipivo-shell-")
 		if err != nil {
@@ -171,19 +156,6 @@ func (h *Host) startShell(ctx context.Context, rev int, spec shellSpec) (Termina
 	return h.terminals.start(spec)
 }
 
-func (spec shellSpec) command() *exec.Cmd {
-	program, dir := spec.program, spec.dir
-	cmd := exec.Command(program, "-i")
-	cmd.Dir = dir
-	cmd.Env = []string{"SHELL=" + program, "TERM=xterm-256color", "COLORTERM=truecolor", "TERM_PROGRAM=Kipivo", "LANG=en_US.UTF-8"}
-	for _, name := range []string{"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "SSH_AUTH_SOCK"} {
-		if value, ok := os.LookupEnv(name); ok {
-			cmd.Env = append(cmd.Env, name+"="+value)
-		}
-	}
-	return cmd
-}
-
 // The host has revalidated the original revision. Serialize registration with
 // account resets and recheck capacity after the asynchronous prompt.
 func (hub *terminalManager) start(spec shellSpec) (TerminalReply, error) {
@@ -202,33 +174,6 @@ func (hub *terminalManager) start(spec shellSpec) (TerminalReply, error) {
 	hub.tabs[id] = s
 	hub.mu.Unlock()
 	return TerminalReply{ID: id, Title: filepath.Base(spec.program) + " · " + filepath.Base(spec.dir)}, nil
-}
-
-func (spec shellSpec) launch() (*shell, error) {
-	cmd := spec.command()
-	pt, err := pty.StartWithSize(cmd, spec.size)
-	if err != nil {
-		return nil, errTerminal
-	}
-	// Use the Go poller so closing the master unblocks an idle read or a slow write.
-	fd, err := syscall.Dup(int(pt.Fd()))
-	if err == nil {
-		syscall.CloseOnExec(fd)
-		err = syscall.SetNonblock(fd, true)
-	}
-	_ = pt.Close()
-	if err != nil {
-		if fd >= 0 {
-			_ = syscall.Close(fd)
-		}
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		return nil, errTerminal
-	}
-	s := &shell{pt: os.NewFile(uintptr(fd), "pty"), cmd: cmd, scratch: spec.scratch, data: make(chan []byte, 32), closed: make(chan struct{}), done: make(chan struct{})}
-	go s.read()
-	go func() { _ = cmd.Wait(); close(s.done) }()
-	return s, nil
 }
 
 // Terminal handles are issued exclusively to the UI, never to an agent.
@@ -282,23 +227,7 @@ func (s *shell) write(data string) error {
 	}
 	s.writes.Lock()
 	defer s.writes.Unlock()
-	if _, err := s.pt.WriteString(data); err != nil {
-		return errTerminal
-	}
-	return nil
-}
-
-func (s *shell) resize(size *pty.Winsize) error {
-	// Use SyscallConn instead of Fd so the master stays nonblocking.
-	raw, err := s.pt.SyscallConn()
-	if err != nil {
-		return errTerminal
-	}
-	var resizeErr error
-	err = raw.Control(func(fd uintptr) {
-		resizeErr = unix.IoctlSetWinsize(int(fd), unix.TIOCSWINSZ, &unix.Winsize{Col: size.Cols, Row: size.Rows})
-	})
-	if err != nil || resizeErr != nil {
+	if _, err := s.input.WriteString(data); err != nil {
 		return errTerminal
 	}
 	return nil
