@@ -1,0 +1,19 @@
+internal/host/acp.go
+  s_44d316d3b4357c::t_aa19a1081bcb35 49-58,65-68,72,77-83,88-94,107-110,122-123,130-131,133-135,137-143,145-162,164,166-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "0a9506a79592c5a288591735714b29589dbcfcf9",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
