@@ -1,0 +1,39 @@
+internal/host/sources.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 1-98
+internal/host/host.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 84,94,107,202,209,217,224,233,282
+internal/host/turn.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 122,156
+internal/host/tasks.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 53,67,128-129,132
+internal/host/account.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 300
+internal/host/conversation.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 72,75,83,106,121
+internal/host/state_test.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 56,100,156,192
+internal/host/workspace.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 12-13,23,49-51,53
+internal/host/tasks_test.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 97
+internal/host/sources_test.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 25,35-36,39
+internal/host/cli.go
+  s_44d316d3b4357c::t_a46f6e144c2f11 48,53,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "6a68d06dfe70560412ee8cb4e0d8814fa0595511",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
