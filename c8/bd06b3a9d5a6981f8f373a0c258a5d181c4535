@@ -1,0 +1,32 @@
+skills/kipivo-desktop/references/packaging.md
+  s_44d316d3b4357c::t_9e9ffcc94e6a6f 3,9
+README.md
+  s_44d316d3b4357c::t_9e9ffcc94e6a6f 24-26
+skills/kipivo-desktop/SKILL.md
+  s_44d316d3b4357c::t_9e9ffcc94e6a6f 3,12
+skills/kipivo-workspace/SKILL.md
+  s_44d316d3b4357c::t_9e9ffcc94e6a6f 23,25
+docs/scope.md
+  s_44d316d3b4357c::t_9e9ffcc94e6a6f 75-77,121
+.github/workflows/ci.yml
+  s_44d316d3b4357c::t_6f595dabecced5 20-21,28-45,49-72
+  s_44d316d3b4357c::t_818db1eebd3dee 73
+.github/workflows/release.yml
+  s_44d316d3b4357c::t_6f595dabecced5 1-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "c8bd06b3a9d5a6981f8f373a0c258a5d181c4535",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
