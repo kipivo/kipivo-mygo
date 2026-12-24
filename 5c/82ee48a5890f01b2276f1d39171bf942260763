@@ -1,0 +1,33 @@
+internal/host/platform_windows_test.go
+  s_44d316d3b4357c::t_35bdee980e4563 60,73,88-89,94
+apps/desktop/scripts/lib/desktop-tests.mjs
+  s_44d316d3b4357c::t_d610413bd75961 51,68,79-93
+  s_44d316d3b4357c::t_d40ae015525580 94
+docs/scope.md
+  s_44d316d3b4357c::t_35bdee980e4563 77
+internal/host/terminal_windows.go
+  s_44d316d3b4357c::t_35bdee980e4563 25,50,68,91-92
+README.md
+  s_44d316d3b4357c::t_35bdee980e4563 24
+apps/desktop/scripts/lib/go.mjs
+  s_44d316d3b4357c::t_35bdee980e4563 110
+  s_44d316d3b4357c::t_d610413bd75961 101,111
+apps/desktop/scripts/notices.mjs
+  s_44d316d3b4357c::t_35bdee980e4563 19-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "5c82ee48a5890f01b2276f1d39171bf942260763",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
