@@ -21,7 +21,9 @@ Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs
 
 ## Start here (desktop)
 
-[Desktop Actions](.github/workflows/desktop.yml) builds an unsigned **Windows x64** portable preview by default. Extract the artifact, then extract the versioned ZIP and run **Kipivo MyGo.exe** alongside its Helpers and Resources folders. Use Windows 11 with WebView2. Interactive terminals run `cmd.exe` with AutoRun disabled. ACP sandbox commands and isolated browser automation are unavailable in this preview. Choose `macos-15` for a manual macOS run.
+Regular branch pushes and pull requests run [CI](.github/workflows/ci.yml) without packaging a desktop app. For a preview, open **Actions → Release → Run workflow**. The [release workflow](.github/workflows/release.yml) defaults to an unsigned **Windows x64** portable ZIP. Extract the artifact, then extract the versioned ZIP and run **Kipivo MyGo.exe** alongside its Helpers and Resources folders. Use Windows 11 with WebView2. Interactive terminals run `cmd.exe` with AutoRun disabled. ACP sandbox commands and isolated browser automation are unavailable in this preview. Choose `macos-15` for a manual macOS run.
+
+Pushing a `v*` tag publishes the verified Windows ZIP and its `.release.json` manifest to GitHub Releases. Manual runs never publish a release.
 
 Local builds use the host platform. On macOS, follow these steps.
 

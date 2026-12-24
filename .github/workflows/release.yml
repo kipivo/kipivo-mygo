@@ -1,26 +1,8 @@
-name: Desktop
+name: Release
 
 on:
-  pull_request:
-    branches: [canary, main]
-    paths:
-      - apps/desktop/**
-      - crates/**
-      - internal/**
-      - packages/*/**
-      - scripts/architecture-checks/**
-      - scripts/workspace/**
-      - tests/fixtures/**
-      - .github/actions/setup-workspace/**
-      - .github/workflows/desktop.yml
-      - Cargo.*
-      - go.*
-      - package.json
-      - pnpm-*.yaml
-      - turbo.json
-      - mise.toml
   push:
-    branches: [canary, main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       runner:
@@ -29,7 +11,7 @@ on:
         options: [windows-2025, macos-15]
         default: windows-2025
       package:
-        description: Upload the verified desktop preview archive
+        description: Upload the verified desktop archive
         type: boolean
         default: true
 
@@ -37,11 +19,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ inputs.runner || 'windows-2025' }}-${{ inputs.package || github.event_name }}
-  cancel-in-progress: true
+  group: release-${{ github.event_name }}-${{ github.ref }}-${{ inputs.runner || 'windows-2025' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
-  desktop:
+  build:
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     name: Desktop (${{ inputs.runner || 'windows-2025' }})
     runs-on: ${{ inputs.runner || 'windows-2025' }}
     timeout-minutes: 30
@@ -71,22 +55,20 @@ jobs:
           windows.test.mjs target.test.mjs downloads.test.mjs
           release-manifest.test.mjs release-inputs.test.mjs
       - name: Check Windows profile, locks and terminal
-        id: native
         if: runner.os == 'Windows'
         env:
           CGO_ENABLED: "0"
         run: go test -trimpath -buildvcs=false -count=1 -timeout=60s -run '^TestWindows' ./internal/host
-      - name: Build desktop preview archive
-        # Report packaging failures in the same run. A failed test still blocks upload.
-        if: success() || (!cancelled() && steps.native.outcome == 'failure')
+      - name: Build desktop archive
         env:
           APP_URL: ${{ vars.APP_URL || 'https://mygo.kipivo.com' }}
         run: pnpm build:desktop
-      - name: Verify desktop preview archive
+      - name: Verify desktop archive
         id: verified
         run: pnpm verify:bundle
-      - name: Upload desktop preview archive
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.package)
+      - name: Upload desktop archive
+        id: upload
+        if: github.event_name == 'push' || inputs.package
         uses: actions/upload-artifact@v4
         with:
           name: kipivo-mygo-${{ runner.os == 'Windows' && 'windows' || 'macos' }}-${{ runner.arch }}
@@ -94,3 +76,24 @@ jobs:
             ${{ steps.verified.outputs.zip }}
             ${{ steps.verified.outputs.manifest }}
           if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - name: Attach the verified ZIP and manifest to the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes dist/*.zip dist/*.release.json

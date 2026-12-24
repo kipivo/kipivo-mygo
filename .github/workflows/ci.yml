@@ -17,14 +17,59 @@ concurrency:
 jobs:
   check:
     name: Node 24
+    outputs:
+      desktop: ${{ steps.changes.outputs.desktop }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Detect desktop changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Compare the tested merge with its PR base, or the full range of a push.
+          # Manual runs and new or rewritten branches without a base get all checks.
+          desktop=true
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+            git diff --quiet "$BASE" HEAD -- \
+              apps/desktop/ crates/ internal/ packages/agent/ packages/tsconfig/ \
+              scripts/architecture-checks/ scripts/workspace/ tests/fixtures/ \
+              .github/actions/setup-workspace/ .github/workflows/ \
+              'Cargo.*' 'go.*' package.json 'pnpm-*.yaml' turbo.json mise.toml; then
+            desktop=false
+          fi
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-workspace
       - run: pnpm check
+
+  windows:
+    name: Windows x64 native checks
+    needs: check
+    if: needs.check.outputs.desktop == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compile the Go host without writing an application
+        run: go build -trimpath -buildvcs=false -o NUL ./apps/desktop
+      - name: Test Windows profile, locks and terminal
+        run: go test -trimpath -buildvcs=false -count=1 -timeout=60s -run '^TestWindows' ./internal/host
+      - name: Test the Rust helper in the debug profile
+        run: cargo test --locked -p kipivo-core
 
   browser:
     name: Production browser tests

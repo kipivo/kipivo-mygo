@@ -20,6 +20,6 @@ Start with the root [package.json](../../package.json), [pnpm-workspace.yaml](..
 
 - Check [turbo.json](../../turbo.json) and [scripts/workspace/turbo.mjs](../../scripts/workspace/turbo.mjs) together. Include all inputs that change output, including assets outside the package.
 - Validate hooks with `pnpm exec lefthook validate` and install them with `pnpm exec lefthook install`. Pre-commit checks staged files. Pre-push runs `pnpm check`.
-- When changing scripts or workflows, review [lefthook.yml](../../lefthook.yml), [.github/workflows/ci.yml](../../.github/workflows/ci.yml), and [.github/workflows/desktop.yml](../../.github/workflows/desktop.yml) together. Use the [verification matrix](../../AGENTS.md#verification) for affected consumers.
+- When changing scripts or workflows, review [lefthook.yml](../../lefthook.yml), [.github/workflows/ci.yml](../../.github/workflows/ci.yml), and [.github/workflows/release.yml](../../.github/workflows/release.yml) together. Use the [verification matrix](../../AGENTS.md#verification) for affected consumers.
 
-Keep the public `APP_URL` variable scoped to the packaging step of the desktop workflow. For linker settings, signing and archive verification, follow [kipivo-desktop](../kipivo-desktop/SKILL.md).
+Keep the public `APP_URL` variable scoped to the packaging step of the release workflow. For linker settings, signing and archive verification, follow [kipivo-desktop](../kipivo-desktop/SKILL.md).
