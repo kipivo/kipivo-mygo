@@ -11,10 +11,10 @@ import (
 	"kipivo-mygo/internal/window"
 )
 
-const (
-	appName    = "Kipivo MyGo"
-	appVersion = "0.2.0"
-)
+const appName = "Kipivo MyGo"
+
+// Desktop scripts link the package version. Direct Go builds are unversioned.
+var appVersion = "0.0.0-dev"
 
 var devPort string // Set at link time for one dev server, never supplied by the WebView.
 

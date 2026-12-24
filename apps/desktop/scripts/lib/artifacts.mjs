@@ -2,9 +2,8 @@ import { execFileSync } from "node:child_process";
 import { constants } from "node:fs";
 import { access, lstat } from "node:fs/promises";
 import { basename } from "node:path";
-import { nodeRuntimeVersion } from "../../../../scripts/workspace/node-runtime.mjs";
-import releases from "../tool-releases.json" with { type: "json" };
 import { verifyArchitecture } from "./mach-o.mjs";
+import { helperVersions } from "./release.mjs";
 
 export async function validArtifact(file, { executable = false } = {}) {
   try {
@@ -18,9 +17,9 @@ export async function validArtifact(file, { executable = false } = {}) {
 }
 
 const versionLines = new Map([
-  ["node", "v" + nodeRuntimeVersion],
-  ["rg", "ripgrep " + releases.ripgrep],
-  ["kipivo-core", "kipivo-core 0.1.0"],
+  ["node", "v" + helperVersions.node],
+  ["rg", "ripgrep " + helperVersions.rg],
+  ["kipivo-core", "kipivo-core " + helperVersions["kipivo-core"]],
 ]);
 
 export function assertHelperVersion(name, output) {

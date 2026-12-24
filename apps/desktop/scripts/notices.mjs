@@ -3,6 +3,7 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path";
 import { runCargo } from "../../../scripts/workspace/cargo.mjs";
 import { GoPurpose, planGo, readGoRoot, runGo } from "./lib/go.mjs";
+import { helperNotices } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
 async function notices(dir) {
@@ -96,7 +97,7 @@ async function rustNotices() {
 
 export async function writeNotices(dir, { runtime, host }) {
   await mkdir(dir, { recursive: true });
-  for (const name of ["NODE-LICENSE", "TOOLS-LICENSE"]) {
+  for (const name of Object.values(helperNotices)) {
     await copyFile(join(runtime, name), join(dir, name + ".txt"));
   }
   const entries = [...(await goNotices(host)), ...(await rustNotices()), ...(await jsNotices())];

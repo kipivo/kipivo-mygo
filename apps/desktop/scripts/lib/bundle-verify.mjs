@@ -2,35 +2,34 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import manifest from "../../package.json" with { type: "json" };
 import { validArtifact, verifyHelper } from "./artifacts.mjs";
 import { testPackagedService } from "./desktop-tests.mjs";
 import { assertGoBuildInfo, readGoModVersion } from "./go-build-info.mjs";
 import { readGoBuildInfo } from "./go.mjs";
 import { verifyArchitecture } from "./mach-o.mjs";
-import { DESKTOP_HELPERS, resolveDesktopTarget } from "./target.mjs";
-
-export const APP_EXECUTABLE_NAME = "Kipivo MyGo";
-export const APP_BUNDLE_NAME = APP_EXECUTABLE_NAME + ".app";
+import { checkReleaseArchive, checkReleaseBundle } from "./release-manifest.mjs";
+import {
+  APP_BUNDLE_NAME,
+  APP_EXECUTABLE_NAME,
+  DESKTOP_HELPERS,
+  appVersion,
+  buildNumber,
+  helperNotices,
+  releaseFiles,
+} from "./release.mjs";
+import { resolveDesktopTarget } from "./target.mjs";
 
 // Keep this list explicit so new data or helper files require a release review.
 export const EXPECTED_BUNDLE_FILES = Object.freeze([
-  "Helpers/kipivo-core",
-  "Helpers/node",
-  "Helpers/rg",
+  ...DESKTOP_HELPERS.map((name) => "Helpers/" + name),
   "Info.plist",
-  "MacOS/Kipivo MyGo",
+  "MacOS/" + APP_EXECUTABLE_NAME,
   "Resources/agent.mjs",
   "Resources/icon.icns",
-  "Resources/licenses/NODE-LICENSE.txt",
-  "Resources/licenses/TOOLS-LICENSE.txt",
+  ...Object.values(helperNotices).map((name) => "Resources/licenses/" + name + ".txt"),
   "Resources/licenses/THIRD-PARTY.txt",
   "_CodeSignature/CodeResources",
 ]);
-
-export function bundleZipPath(version, target = resolveDesktopTarget()) {
-  return `dist/Kipivo-MyGo-${version}-${target.zipTag}.zip`;
-}
 
 async function requireOnlyDirectory(parent, name) {
   const entries = await readdir(parent, { withFileTypes: true });
@@ -119,7 +118,7 @@ export async function verifyProductionMode(bin, webOrigin) {
       killSignal: "SIGKILL",
     });
     if (result.error) throw result.error;
-    const expected = `${APP_EXECUTABLE_NAME} ${manifest.version} production`;
+    const expected = `${APP_EXECUTABLE_NAME} ${appVersion} production`;
     if (result.status !== 0 || result.stdout.trim() !== expected) {
       throw new Error(
         "Desktop host did not confirm the expected production mode and version or login origin",
@@ -132,6 +131,7 @@ export async function verifyProductionMode(bin, webOrigin) {
 
 export async function verifyExtractedBundle({
   appDir,
+  expectedBundle,
   webOrigin,
   target = resolveDesktopTarget(),
   goModVersion,
@@ -143,6 +143,23 @@ export async function verifyExtractedBundle({
   });
   await verifyBundleContents(appDir);
   console.log("Verified packaged file list");
+  if (expectedBundle) {
+    await checkReleaseBundle(appDir, target, expectedBundle);
+    console.log("Verified release manifest and packaged file checksums");
+  }
+
+  const info = JSON.parse(
+    execFileSync(
+      "/usr/bin/plutil",
+      ["-convert", "json", "-o", "-", join(appDir, "Contents", "Info.plist")],
+      { encoding: "utf8" },
+    ),
+  );
+  if (
+    info.CFBundleShortVersionString !== appVersion ||
+    info.CFBundleVersion !== String(buildNumber)
+  )
+    throw new Error("Unexpected desktop version or build number in Info.plist");
 
   const bin = join(appDir, "Contents", "MacOS", APP_EXECUTABLE_NAME);
   verifyArchitecture(bin, target);
@@ -162,20 +179,23 @@ export async function verifyExtractedBundle({
 }
 
 export async function extractAndVerifyBundle({
-  zipPath,
+  directory,
   webOrigin,
   exercise,
   target = resolveDesktopTarget(),
   goModVersion,
   baseEnv = process.env,
 }) {
+  const files = releaseFiles(target, directory);
+  const expectedBundle = await checkReleaseArchive(files, target);
   const home = await mkdtemp(join(tmpdir(), "kipivo-verify-bundle-"));
   try {
-    execFileSync("/usr/bin/ditto", ["-x", "-k", zipPath, home], { stdio: "inherit" });
+    execFileSync("/usr/bin/ditto", ["-x", "-k", files.zipPath, home], { stdio: "inherit" });
     await verifyArchiveRoot(home);
     const appDir = join(home, APP_BUNDLE_NAME);
     await verifyExtractedBundle({
       appDir,
+      expectedBundle,
       webOrigin,
       target,
       goModVersion,
@@ -183,6 +203,7 @@ export async function extractAndVerifyBundle({
     });
     testPackagedService({ appDir, target, baseEnv });
     await exercise?.({ appDir, home });
+    return files;
   } finally {
     await rm(home, { recursive: true, force: true });
   }

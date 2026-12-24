@@ -1,9 +1,11 @@
-import manifest from "../package.json" with { type: "json" };
-import { bundleZipPath, extractAndVerifyBundle } from "./lib/bundle-verify.mjs";
-import { resolveDesktopTarget } from "./lib/target.mjs";
+import { appendFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { extractAndVerifyBundle } from "./lib/bundle-verify.mjs";
 
-const target = resolveDesktopTarget();
-await extractAndVerifyBundle({
-  zipPath: bundleZipPath(manifest.version, target),
-  target,
-});
+const files = await extractAndVerifyBundle({});
+if (process.env.GITHUB_OUTPUT) {
+  await appendFile(
+    process.env.GITHUB_OUTPUT,
+    `zip=${resolve(files.zipPath)}\nmanifest=${resolve(files.manifestPath)}\n`,
+  );
+}

@@ -1,26 +1,27 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import manifest from "../package.json" with { type: "json" };
-import {
-  APP_BUNDLE_NAME as appName,
-  APP_EXECUTABLE_NAME as name,
-  bundleZipPath,
-  verifyExtractedBundle,
-  extractAndVerifyBundle,
-} from "./lib/bundle-verify.mjs";
+import { extractAndVerifyBundle, verifyExtractedBundle } from "./lib/bundle-verify.mjs";
 import { planRelease, runGo } from "./lib/go.mjs";
 import { publishOutputs } from "./lib/publish.mjs";
 import { prepareReleaseInputs } from "./lib/release-inputs.mjs";
+import { writeReleaseManifest } from "./lib/release-manifest.mjs";
 import { readReleaseSite } from "./lib/release-site.mjs";
-import { DESKTOP_HELPERS, resolveDesktopTarget } from "./lib/target.mjs";
+import {
+  APP_BUNDLE_NAME as appName,
+  APP_EXECUTABLE_NAME as name,
+  DESKTOP_HELPERS,
+  appVersion,
+  buildNumber,
+  releaseFiles,
+} from "./lib/release.mjs";
+import { resolveDesktopTarget } from "./lib/target.mjs";
 import { writeNotices } from "./notices.mjs";
 
 const target = resolveDesktopTarget();
 const webOrigin = readReleaseSite();
 
 const id = "com.kipivo.mygo";
-const zipName = basename(bundleZipPath(manifest.version, target));
 const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -32,7 +33,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundleDisplayName</key><string>%NAME%</string>
   <key>CFBundleExecutable</key><string>%NAME%</string>
   <key>CFBundleIconFile</key><string>icon.icns</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleVersion</key><string>%BUILD%</string>
   <key>CFBundleShortVersionString</key><string>%VERSION%</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>en</string><string>zh_CN</string></array>
@@ -44,7 +45,8 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 `
   .replaceAll("%ID%", id)
   .replaceAll("%NAME%", name)
-  .replaceAll("%VERSION%", manifest.version);
+  .replaceAll("%BUILD%", String(buildNumber))
+  .replaceAll("%VERSION%", appVersion);
 
 function run(bin, args) {
   execFileSync(bin, args, { stdio: "inherit" });
@@ -67,6 +69,7 @@ const stage = await mkdtemp(resolve("dist/.stage-"));
 try {
   const inputs = await prepareReleaseInputs(stage, target);
   const app = join(stage, appName);
+  const files = releaseFiles(target, stage);
   const root = join(app, "Contents");
   for (const folder of ["MacOS", "Resources", "Helpers"]) {
     await mkdir(join(root, folder), { recursive: true });
@@ -96,11 +99,13 @@ try {
     "--norsrc",
     "--noextattr",
     app,
-    join(stage, zipName),
+    files.zipPath,
   ]);
-  await extractAndVerifyBundle({ zipPath: join(stage, zipName), target, webOrigin });
-  await publishOutputs({ stage, destination: "dist", names: [appName, zipName] });
-  console.log("Built " + appName + " and " + zipName);
+  await writeReleaseManifest(files, app, target);
+  await extractAndVerifyBundle({ directory: stage, target, webOrigin });
+  const names = [appName, basename(files.zipPath), basename(files.manifestPath)];
+  await publishOutputs({ stage, destination: "dist", names });
+  console.log("Built " + names.join(", "));
 } finally {
   await rm(stage, { recursive: true, force: true });
 }

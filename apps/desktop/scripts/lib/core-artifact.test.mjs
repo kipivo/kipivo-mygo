@@ -8,6 +8,7 @@ import { test } from "vitest";
 import { runCargo } from "../../../../scripts/workspace/cargo.mjs";
 import { coreExecutable } from "./core-artifact.mjs";
 import { verifyArchitecture } from "./mach-o.mjs";
+import { helperVersions } from "./release.mjs";
 import { resolveDesktopTarget } from "./target.mjs";
 
 const binary = {
@@ -63,9 +64,12 @@ test.skipIf(process.platform !== "darwin")(
       await writeFile(join(root, "target/release/kipivo-core"), "stale");
       await writeFile(
         join(root, "Cargo.toml"),
-        '[package]\nname = "kipivo-core"\nversion = "0.1.0"\nedition = "2024"\n',
+        `[package]\nname = "kipivo-core"\nversion = "${helperVersions["kipivo-core"]}"\nedition = "2024"\n`,
       );
-      await writeFile(join(root, "src/main.rs"), 'fn main() { println!("kipivo-core 0.1.0"); }\n');
+      await writeFile(
+        join(root, "src/main.rs"),
+        'fn main() { println!("kipivo-core {}", env!("CARGO_PKG_VERSION")); }\n',
+      );
       runCargo(["generate-lockfile"], { cwd: root, env });
       const task = fileURLToPath(new URL("../core.mjs", import.meta.url));
       execFileSync(process.execPath, [task], { cwd, env });

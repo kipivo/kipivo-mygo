@@ -91,6 +91,8 @@ The host binds each [ACP approval](./internal/host/acp_permissions.go), [file re
 
 The [tool frame examples](./tests/fixtures/desktop-tools.json) run through both Go and TypeScript tests. The [packaged service test](./internal/host/packaged_test.go) exercises the signed executable and its own Node, ripgrep and Rust helpers against disposable fixtures.
 
+The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies download pins, helper versions and output names for development, packaging and verification. The [build](./apps/desktop/scripts/bundle.mjs) generates a separate [release manifest](./apps/desktop/scripts/lib/release-manifest.mjs) from the signed app and ZIP. CI uploads the two verified files. See [desktop releases](./docs/scope.md#desktop-releases) for ownership and upgrade steps.
+
 ## Key Invariants
 
 1. **No cross-app imports**: applications in `apps/*` never import one another.

@@ -4,18 +4,13 @@ import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import manifest from "../package.json" with { type: "json" };
-import {
-  APP_EXECUTABLE_NAME,
-  bundleZipPath,
-  extractAndVerifyBundle,
-} from "./lib/bundle-verify.mjs";
+import { extractAndVerifyBundle } from "./lib/bundle-verify.mjs";
 import { testDesktop } from "./lib/desktop-tests.mjs";
 import { GoPurpose, planGo, runGo } from "./lib/go.mjs";
+import { APP_EXECUTABLE_NAME } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
 const target = resolveDesktopTarget();
-const zip = bundleZipPath(manifest.version, target);
 // Check only this process's window geometry. No screen capture or Apple Events.
 function visible(pid) {
   const check = `ObjC.import("CoreGraphics");
@@ -69,7 +64,6 @@ async function launch({ appDir, home }) {
 }
 
 await extractAndVerifyBundle({
-  zipPath: zip,
   target,
   exercise: async ({ appDir, home }) => {
     await launch({ appDir, home });

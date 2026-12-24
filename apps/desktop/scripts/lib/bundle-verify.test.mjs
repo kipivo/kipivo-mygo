@@ -5,12 +5,12 @@ import { dirname, join } from "node:path";
 import { test } from "vitest";
 import manifest from "../../package.json" with { type: "json" };
 import {
-  bundleZipPath,
   EXPECTED_BUNDLE_FILES,
   verifyBundleContents,
   verifyArchiveRoot,
   verifyProductionMode,
 } from "./bundle-verify.mjs";
+import { releaseFiles } from "./release.mjs";
 import { resolveDesktopTarget } from "./target.mjs";
 
 test("the headless probe requires a successful response from the expected production version", async () => {
@@ -51,15 +51,14 @@ exit ${status}
   }
 });
 
-test("bundleZipPath uses the resolved target zip tag", () => {
-  assert.equal(
-    bundleZipPath("0.2.0", resolveDesktopTarget("darwin", "arm64")),
-    "dist/Kipivo-MyGo-0.2.0-macOS-arm64.zip",
-  );
-  assert.equal(
-    bundleZipPath("0.2.0", resolveDesktopTarget("darwin", "x64")),
-    "dist/Kipivo-MyGo-0.2.0-macOS-x64.zip",
-  );
+test("the archive and its release manifest share a versioned target name", () => {
+  for (const arch of ["arm64", "x64"]) {
+    const prefix = `dist/Kipivo-MyGo-${manifest.version}-macOS-${arch}`;
+    assert.deepEqual(releaseFiles(resolveDesktopTarget("darwin", arch)), {
+      zipPath: prefix + ".zip",
+      manifestPath: prefix + ".release.json",
+    });
+  }
 });
 
 test("verifyBundleContents accepts the exact file list and rejects missing, extra, or symlinked entries", async () => {

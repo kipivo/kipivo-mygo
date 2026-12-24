@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
+import manifest from "../../package.json" with { type: "json" };
 import {
   GoPurpose,
   planBindings,
@@ -71,9 +72,11 @@ test("planGo configures trimpath and buildvcs per purpose without leaking host f
     "-trimpath",
     "-buildvcs=false",
     "-ldflags",
-    "-X main.devPort=1234",
+    `-X main.devPort=1234 -X main.appVersion=${manifest.version}`,
     ".",
   ]);
+  const host = planGo({ target: arm64, purpose: GoPurpose.DEV, args: ["run", "."] });
+  assert.ok(host.args.includes(`-X main.appVersion=${manifest.version}`));
   assert.equal(dev.env.MYGO_GENERATE, "");
   assert.equal(dev.env.GOFLAGS, "");
   assert.equal(dev.env.CGO_ENABLED, "0");
@@ -89,7 +92,7 @@ test("planGo configures trimpath and buildvcs per purpose without leaking host f
     "-trimpath",
     "-buildvcs=false",
     "-ldflags",
-    "-s -w -X github.com/egoist/mygo.production=1 -X kipivo-mygo/internal/host.packagedSite=https://mygo.kipivo.com",
+    `-s -w -X github.com/egoist/mygo.production=1 -X main.appVersion=${manifest.version} -X kipivo-mygo/internal/host.packagedSite=https://mygo.kipivo.com`,
     "-o",
     "My App",
     ".",

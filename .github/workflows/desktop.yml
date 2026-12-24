@@ -62,11 +62,14 @@ jobs:
           APP_URL: ${{ vars.APP_URL || 'https://mygo.kipivo.com' }}
         run: pnpm build:desktop
       - name: Verify macOS preview archive
+        id: verified
         run: pnpm verify:bundle
       - name: Upload macOS preview archive
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.package)
         uses: actions/upload-artifact@v4
         with:
           name: kipivo-mygo-macos-${{ runner.arch }}
-          path: apps/desktop/dist/Kipivo-MyGo-*.zip
+          path: |
+            ${{ steps.verified.outputs.zip }}
+            ${{ steps.verified.outputs.manifest }}
           if-no-files-found: error

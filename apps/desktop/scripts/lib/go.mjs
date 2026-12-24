@@ -1,11 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
 import { assertGoCommand, buildToolchainEnv, GoPurpose } from "./environment.mjs";
 import { releaseOrigin } from "./release-site.mjs";
+import { appVersion } from "./release.mjs";
 import { resolveDesktopTarget } from "./target.mjs";
 
 export { GoPurpose } from "./environment.mjs";
 
-const RELEASE_LDFLAGS = "-s -w -X github.com/egoist/mygo.production=1";
+const versionFlag = "-X main.appVersion=" + appVersion;
+const RELEASE_LDFLAGS = "-s -w -X github.com/egoist/mygo.production=1 " + versionFlag;
 
 export function planGo({
   target = resolveDesktopTarget(),
@@ -46,6 +48,13 @@ export function planGo({
       "-ldflags",
       RELEASE_LDFLAGS + " -X kipivo-mygo/internal/host.packagedSite=" + site,
     );
+  }
+
+  if (purpose === GoPurpose.DEV) {
+    // Go uses the last -ldflags value. Preserve the live WebView's port.
+    const flags = rest.indexOf("-ldflags");
+    if (flags === -1) rest.unshift("-ldflags", versionFlag);
+    else rest[flags + 1] += " " + versionFlag;
   }
 
   const env = buildToolchainEnv(target, { purpose, extra: extraEnv, base: baseEnv });

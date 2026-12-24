@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { validArtifact } from "./artifacts.mjs";
-import { DESKTOP_HELPERS } from "./target.mjs";
+import { DESKTOP_HELPERS } from "./release.mjs";
 
 const executables = new Set(DESKTOP_HELPERS.map((name) => ".cache/runtime/" + name));
 

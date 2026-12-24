@@ -1,5 +1,3 @@
-export const DESKTOP_HELPERS = Object.freeze(["node", "rg", "kipivo-core"]);
-
 export class UnsupportedTargetError extends Error {
   constructor(platform, arch) {
     super(`The desktop host requires macOS arm64 or x64 (got ${platform}/${arch})`);

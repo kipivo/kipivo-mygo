@@ -15,7 +15,7 @@ try {
   const overlay = join(temp, "overlay.json");
   await writeFile(overlay, JSON.stringify({ Replace: { [file]: changed } }));
   const timings = [];
-  const title = /^\s*appName\s*=\s*"Kipivo MyGo"/m;
+  const title = /^const\s+appName\s*=\s*"Kipivo MyGo"/m;
   if (!title.test(source)) throw new Error("The desktop title definition has changed");
   const buildPlan = planGo({
     target,

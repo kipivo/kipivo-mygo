@@ -77,7 +77,9 @@ pnpm install --frozen-lockfile
 pnpm dev:desktop
 ```
 
-The first desktop run checks the pinned runtime and tool archives against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. Vite watches `packages/agent/src` and rebuilds the Pi worker separately. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
+The first desktop run checks the [pinned Node and ripgrep archives](./apps/desktop/scripts/release.json) against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. Vite watches `packages/agent/src` and rebuilds the Pi worker separately. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
+
+Keep the versioned ZIP and its matching `.release.json` together for verification. Only the ZIP is needed to install. Rebuild older archives without a manifest before running the new verifier. See [desktop releases](./docs/scope.md#desktop-releases) for version updates and checksums.
 
 Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
 
@@ -96,8 +98,8 @@ Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building th
 | `pnpm test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                        |
 | `pnpm test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB. |
 | `pnpm test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                         |
-| `pnpm build:desktop`      | Build in isolation and verify the signed app and extracted ZIP before publishing both under `apps/desktop/dist/`.                       |
-| `pnpm verify:bundle`      | Verify the archive and run a background task with the packaged host, Pi worker, Rust tools and ripgrep without a window.                |
+| `pnpm build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                           |
+| `pnpm verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                   |
 | `pnpm test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                           |
 
 For optional CLI checks, pass installed executable paths:

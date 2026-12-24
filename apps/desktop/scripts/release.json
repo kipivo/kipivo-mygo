@@ -1,0 +1,42 @@
+{
+  "buildNumber": 2,
+  "node": "24.24.0",
+  "ripgrep": "16.0.0",
+  "targets": {
+    "aarch64-apple-darwin": {
+      "nodePlatform": "darwin-arm64",
+      "node": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+      "rg": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
+    },
+    "x86_64-apple-darwin": {
+      "nodePlatform": "darwin-x64",
+      "node": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
+      "rg": "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"
+    },
+    "aarch64-unknown-linux-gnu": {
+      "nodePlatform": "linux-arm64",
+      "node": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8",
+      "rg": "0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "nodePlatform": "linux-x64",
+      "node": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+      "rg": "165451eaf35f977c0bd6cff1fb93e4fcce0ebd87e90a4b5e976507baf50f4a03"
+    },
+    "x86_64-unknown-linux-musl": {
+      "nodePlatform": "linux-x64-musl",
+      "node": "d1925d6e631a2182b4982b0fd694e4e8a5aedee3dae26c82d5f47b13acc616b6",
+      "rg": "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0"
+    },
+    "aarch64-pc-windows-msvc": {
+      "nodePlatform": "win-arm64",
+      "node": "e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f",
+      "rg": "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a"
+    },
+    "x86_64-pc-windows-msvc": {
+      "nodePlatform": "win-x64",
+      "node": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+      "rg": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931"
+    }
+  }
+}

@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import nodeTypes from "@types/node/package.json" with { type: "json" };
 import { test, vi } from "vitest";
-import workspace from "../../package.json" with { type: "json" };
-import { distribution, verifiedArchive } from "./node-runtime.mjs";
+import workspace from "../../../../package.json" with { type: "json" };
+import { verifiedArchive } from "./downloads.mjs";
+import { toolReleases } from "./release.mjs";
 
-const tools = await readFile(new URL("../../mise.toml", import.meta.url), "utf8");
+const tools = await readFile(new URL("../../../../mise.toml", import.meta.url), "utf8");
 const version = tools.match(/^node = "([^"]+)"/m)[1];
 
 test("the workspace, runtime and Node types follow the pinned Node.js major", () => {
@@ -30,12 +31,17 @@ test("installer runtimes follow the workspace version and target architecture", 
     ["x86_64-pc-windows-gnu", "win-x64.zip"],
   ];
   for (const [target, suffix] of targets) {
-    const { url, hash, windows } = distribution(target);
+    const { node, rg } = toolReleases(target);
+    const { url, hash } = node;
     assert.equal(url, "https://nodejs.org/dist/v" + version + "/node-v" + version + "-" + suffix);
     assert.match(hash, /^[a-f0-9]{64}$/);
-    assert.equal(windows, suffix.endsWith(".zip"));
+    assert.match(rg.hash, /^[a-f0-9]{64}$/);
+    assert.equal(rg.archive.endsWith(".zip"), suffix.endsWith(".zip"));
+    assert.equal(node.binary.endsWith(".exe"), suffix.endsWith(".zip"));
+    assert.equal(rg.binary.endsWith(".exe"), suffix.endsWith(".zip"));
+    assert.ok(rg.archive.includes(target.replace(/-windows-gnu$/, "-windows-msvc")));
   }
-  assert.throws(() => distribution("unlisted-target"), /No pinned Node.js/);
+  assert.throws(() => toolReleases("unlisted-target"), /No pinned desktop tools/);
 });
 
 test("downloaded archives are verified before publication and rechecked offline", async ({
@@ -65,4 +71,12 @@ test("downloaded archives are verified before publication and rechecked offline"
   download.mockResolvedValueOnce(new Response("invalid"));
   await assert.rejects(verifiedArchive(release, cache, staging), /checksum mismatch/);
   await assert.rejects(readFile(file), { code: "ENOENT" });
+});
+
+test("rejects incomplete download pins and path components before fetching", () => {
+  const triple = "aarch64-apple-darwin";
+  const entry = { nodePlatform: "darwin-arm64", node: "a".repeat(64), rg: "b".repeat(64) };
+  for (const invalid of [{ node: "a" }, { rg: undefined }, { nodePlatform: "../other" }]) {
+    assert.throws(() => toolReleases(triple, { [triple]: { ...entry, ...invalid } }), /Invalid/);
+  }
 });

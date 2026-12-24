@@ -59,3 +59,17 @@ test("an active or interrupted publication protects the last backup", async ({
   await checkPair(input.destination, "previous");
   assert.equal(await readFile(join(backup, "sentinel"), "utf8"), "kept");
 });
+
+test("failure publishing the release manifest rolls back the app and ZIP together", async ({
+  onTestFinished,
+}) => {
+  const input = await fixture(onTestFinished);
+  const sidecar = "Preview.release.json";
+  await writeFile(join(input.destination, sidecar), "previous");
+  await assert.rejects(publishOutputs({ ...input, names: [...names, sidecar] }), {
+    code: "ENOENT",
+  });
+  await checkPair(input.destination, "previous");
+  assert.equal(await readFile(join(input.destination, sidecar), "utf8"), "previous");
+  assert.deepEqual((await readdir(input.destination)).sort(), [...names, sidecar].sort());
+});
