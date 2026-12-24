@@ -71,11 +71,14 @@ jobs:
           windows.test.mjs target.test.mjs downloads.test.mjs
           release-manifest.test.mjs release-inputs.test.mjs
       - name: Check Windows profile, locks and terminal
+        id: native
         if: runner.os == 'Windows'
         env:
           CGO_ENABLED: "0"
         run: go test -trimpath -buildvcs=false -count=1 -timeout=60s -run '^TestWindows' ./internal/host
       - name: Build desktop preview archive
+        # Report packaging failures in the same run. A failed test still blocks upload.
+        if: success() || (!cancelled() && steps.native.outcome == 'failure')
         env:
           APP_URL: ${{ vars.APP_URL || 'https://mygo.kipivo.com' }}
         run: pnpm build:desktop
