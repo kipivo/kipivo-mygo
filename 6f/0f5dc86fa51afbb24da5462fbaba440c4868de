@@ -1,0 +1,123 @@
+.github/workflows/desktop.yml
+  s_44d316d3b4357c::t_dd442c01f9620a 26-30,32,40,45-46,62,65,67-78,82,85,89
+apps/desktop/scripts/lib/windows.test.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 1-84
+apps/desktop/scripts/lib/go.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 49-52
+internal/host/changes.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 45
+  s_44d316d3b4357c::t_dd442c01f9620a 165
+  s_44d316d3b4357c::t_6e97870b65956d 104,110,144-149
+apps/desktop/scripts/lib/preflight.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 3
+  s_44d316d3b4357c::t_8b4b6b112ed975 5-7
+apps/desktop/scripts/lib/release-inputs.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 1,6,9,17,21
+  s_44d316d3b4357c::t_8b4b6b112ed975 7-8
+apps/desktop/scripts/core.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 32-33,37
+  s_44d316d3b4357c::t_8b4b6b112ed975 6
+internal/host/packaged_test.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 23,63-64
+internal/host/terminal_darwin.go
+  s_44d316d3b4357c::t_b34c9d032e9eb4 1,20,27-28,32,35-68,72-90
+  s_44d316d3b4357c::t_6e97870b65956d 2-19,21-26,29-31,33-34,69-71
+internal/host/service.go
+  s_44d316d3b4357c::t_ca9ed96b9382db 25
+  s_44d316d3b4357c::t_bb39ff297bcc7d 36-37
+internal/host/storage.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 29
+  s_44d316d3b4357c::t_6e97870b65956d 38,77
+internal/host/acp_test.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 18
+internal/host/terminal.go
+  s_44d316d3b4357c::t_b34c9d032e9eb4 43,82,111,230
+  s_44d316d3b4357c::t_6e97870b65956d 10,13,42,44
+apps/desktop/scripts/lib/release-manifest.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 6,21-22,30,34,61
+apps/desktop/scripts/lib/target.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 3,9-10,16-17
+  s_44d316d3b4357c::t_8b4b6b112ed975 11-15
+internal/host/cli.go
+  s_44d316d3b4357c::t_dd442c01f9620a 6,54-56
+  s_44d316d3b4357c::t_bb39ff297bcc7d 29,57-58
+internal/host/acp.go
+  s_44d316d3b4357c::t_b34c9d032e9eb4 103
+apps/desktop/scripts/bundle.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 79-83,92,97,100,102-121
+  s_44d316d3b4357c::t_8e9e964a1e244a 11,22-23,75-76,84-85,89-91
+apps/desktop/scripts/runtime.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 7,21
+apps/desktop/scripts/lib/release.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 29-38
+crates/core/src/paths.rs
+  s_44d316d3b4357c::t_dd442c01f9620a 7-9,83
+apps/desktop/scripts/lib/core-artifact.test.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 9
+apps/desktop/scripts/notices.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 70
+  s_44d316d3b4357c::t_8b4b6b112ed975 19-20,22-29
+apps/desktop/scripts/lib/bundle-verify.mjs
+  s_44d316d3b4357c::t_8e9e964a1e244a 4,12,24-28,31-32,36-37,58,69,178,182,187,217,219
+  s_44d316d3b4357c::t_8b4b6b112ed975 5,23,29-30,33-35,46-47,50-57,63,117-126,152-158,165-177,179-180,188-189,191-193,210-216,218
+internal/host/runtime.go
+  s_44d316d3b4357c::t_dd442c01f9620a 90,233
+  s_44d316d3b4357c::t_bb39ff297bcc7d 14,59,84-86,95-96,135,142,186
+  s_44d316d3b4357c::t_6e97870b65956d 55-58,92-94,187
+internal/host/platform_windows_test.go
+  s_44d316d3b4357c::t_dd442c01f9620a 1-80
+apps/desktop/scripts/lib/target.test.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 46-47
+internal/host/acp_terminal.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 75,95,173
+internal/host/terminal_windows.go
+  s_44d316d3b4357c::t_6e97870b65956d 1-135
+apps/desktop/main.go
+  s_44d316d3b4357c::t_6e97870b65956d 9,86
+apps/desktop/dialogs.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 39,42,44,50,53,59,62,65,67,73
+  s_44d316d3b4357c::t_101392639e3e53 36,76
+internal/host/platform_windows.go
+  s_44d316d3b4357c::t_6e97870b65956d 4-11,13,16-17,19,21-24,26-31,33-40,42-43,45-54,59-91,94-113,116-118,120-126,128-129,131-140,142-155,157-175,178-192
+  s_44d316d3b4357c::t_ca9ed96b9382db 1-3,12,14-15,18,20,25,32,41,44,55-58,92-93,114-115,119,127,130,156,176-177,193
+  s_44d316d3b4357c::t_b34c9d032e9eb4 141
+apps/desktop/scripts/lib/environment.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 14-22
+apps/desktop/scripts/lib/artifacts.mjs
+  s_44d316d3b4357c::t_8b4b6b112ed975 42-45
+  s_44d316d3b4357c::t_ab658603386ff6 5,33
+apps/desktop/scripts/lib/architecture.mjs
+  s_44d316d3b4357c::t_ab658603386ff6 1-6,9-16,37
+  s_44d316d3b4357c::t_8b4b6b112ed975 7-8,17-36
+internal/host/platform_darwin.go
+  s_44d316d3b4357c::t_bb39ff297bcc7d 1,31,37,39-87
+  s_44d316d3b4357c::t_6e97870b65956d 2-30,32-36,38,88
+AGENTS.md
+  s_44d316d3b4357c::t_f8590876565169 46
+ARCHITECTURE.md
+  s_44d316d3b4357c::t_561aa67652e632 3,12,107-110
+README.md
+  s_44d316d3b4357c::t_bc68686233f298 3,11,24-27,54
+apps/desktop/src/i18n.ts
+  s_44d316d3b4357c::t_df5a3d55a95cea 10,37,54-55,113-114,279,302
+docs/scope.md
+  s_44d316d3b4357c::t_8b81b5ca8c417f 3,65,75-78,83,85,111,119
+skills/kipivo-desktop/references/packaging.md
+  s_44d316d3b4357c::t_7dc91d2d89743a 1-3,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "6f0f5dc86fa51afbb24da5462fbaba440c4868de",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
