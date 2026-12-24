@@ -1,0 +1,22 @@
+internal/host/acp_events_test.go
+  s_44d316d3b4357c::t_342ea898d0a619 1-90
+internal/host/codex_test.go
+  s_44d316d3b4357c::t_13dd201b3d5e67 1-4,7-84,103-104
+  s_44d316d3b4357c::t_22dc556b528021 5-6,85-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "44c07fec12a5c94161fc6e60a51c95ed547df7b4",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
