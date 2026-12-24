@@ -1,0 +1,32 @@
+internal/host/turn.go
+  s_44d316d3b4357c::t_83d658e64cf811 128,156,192,197,200-202,206-208,218,226,236,266-267,269,318
+internal/host/sources.go
+  s_44d316d3b4357c::t_83d658e64cf811 96-121
+internal/host/acp.go
+  s_44d316d3b4357c::t_83d658e64cf811 46,55
+internal/host/events.go
+  s_44d316d3b4357c::t_83d658e64cf811 96-100
+internal/host/codex.go
+  s_44d316d3b4357c::t_83d658e64cf811 18-21
+internal/host/sources_test.go
+  s_44d316d3b4357c::t_10dc6f798ebed2 102-127
+ARCHITECTURE.md
+  s_44d316d3b4357c::t_c7fd5783b3a3c3 42-58,62
+  s_44d316d3b4357c::t_0a5f3f2bfa3398 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ca5c7337be6e75f923aea8f75697356d0e605587",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
