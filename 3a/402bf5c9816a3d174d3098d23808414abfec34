@@ -1,0 +1,22 @@
+internal/host/acp_files.go
+  s_44d316d3b4357c::t_f0685532bfddf4 77
+internal/host/acp_files_test.go
+  s_44d316d3b4357c::t_e3ee5ab4f3ebb4 1-18,20,23-43
+  s_44d316d3b4357c::t_542a3194a14a95 19,21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "3a402bf5c9816a3d174d3098d23808414abfec34",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
