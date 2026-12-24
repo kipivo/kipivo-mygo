@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"github.com/pmezard/go-difflib/difflib"
 )
 
 var (
@@ -116,30 +114,15 @@ func readLocal(root *os.Root, name string) ([]byte, os.FileInfo, error) {
 	}
 	return b, info, nil
 }
-func diffLines(text string) []string {
-	if text == "" {
-		return nil
-	}
-	out := strings.SplitAfter(text, "\n")
-	if out[len(out)-1] == "" {
-		return out[:len(out)-1]
-	}
-	out[len(out)-1] += "\n\\ No newline at end of file\n"
-	return out
-}
+
 func compare(name string, old, new []byte) (Comparison, error) {
 	if !reviewable(name) || !readable(old) || !readable(new) {
 		return Comparison{}, errFile
 	}
 	a, b := string(old), string(new)
-	diff, err := difflib.GetUnifiedDiffString(difflib.UnifiedDiff{
-		A: diffLines(a), B: diffLines(b), FromFile: "a/" + name, ToFile: "b/" + name, Context: 3,
-	})
-	if err != nil {
-		return Comparison{}, errFile
-	}
-	return Comparison{Path: name, Before: a, After: b, Diff: diff}, nil
+	return Comparison{Path: name, Before: a, After: b, Diff: unifiedDiff(name, a, b)}, nil
 }
+
 func gitRead(ctx context.Context, dir string, limit int, args ...string) ([]byte, error) {
 	git := gitPath()
 	if git == "" {

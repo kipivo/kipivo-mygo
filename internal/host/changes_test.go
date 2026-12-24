@@ -139,7 +139,7 @@ func TestReviewOnce(t *testing.T) {
 			h.space.current.messages = []Exchange{{Answer: answer, Proposals: props}}
 			req := PatchRequest{}
 			v, err := h.Preview(h.space.version, req)
-			if err != nil || v.After != "approved\n" {
+			if err != nil || v.After != "approved\n" || v.Diff != sampleDiff || v.Patch != sampleDiff {
 				t.Fatal("preview failed", err)
 			}
 			req.Text = strings.Replace(v.Patch, "approved", "edited", 1)

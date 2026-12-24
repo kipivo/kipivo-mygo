@@ -15,7 +15,6 @@ require (
 	github.com/coder/acp-go-sdk v0.20.0
 	github.com/creack/pty v1.1.24
 	github.com/egoist/mygo v1.0.0-beta.15
-	github.com/pmezard/go-difflib v1.0.0
 	golang.org/x/sys v0.51.0
 )
 
