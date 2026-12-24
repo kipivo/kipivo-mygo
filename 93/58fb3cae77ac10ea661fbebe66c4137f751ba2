@@ -1,0 +1,38 @@
+.agents/skills/kipivo-desktop/SKILL.md
+  s_44d316d3b4357c::t_0fd0e8f396cd20 17
+docs/scope.md
+  s_44d316d3b4357c::t_0fd0e8f396cd20 32
+internal/host/tools_test.go
+  s_44d316d3b4357c::t_fc22ef88e7a0c8 112
+ARCHITECTURE.md
+  s_44d316d3b4357c::t_fc22ef88e7a0c8 23,75
+  s_44d316d3b4357c::t_0866cd4d430989 84
+README.md
+  s_44d316d3b4357c::t_0fd0e8f396cd20 20
+docs/agent-runtime.md
+  s_44d316d3b4357c::t_0fd0e8f396cd20 69
+.github/workflows/desktop.yml
+  s_44d316d3b4357c::t_fc22ef88e7a0c8 13
+scripts/architecture-checks/sensitive-paths.test.mjs
+  s_44d316d3b4357c::t_fc22ef88e7a0c8 5
+packages/agent/src/native-tools.test.ts
+  s_44d316d3b4357c::t_0fd0e8f396cd20 204
+AGENTS.md
+  s_44d316d3b4357c::t_fc22ef88e7a0c8 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "9358fb3cae77ac10ea661fbebe66c4137f751ba2",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
