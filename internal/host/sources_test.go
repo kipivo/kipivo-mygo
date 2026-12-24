@@ -49,7 +49,7 @@ func sourceHost(t *testing.T) *Host {
 	}
 	h := New(r, Dialogs{})
 	t.Cleanup(h.Close)
-	h.fresh(h.space.sources.defaultID())
+	h.space.startChat(h.space.sources.defaultID())
 	return h
 }
 
@@ -82,7 +82,7 @@ func TestSourceFallbackOrderAndPublishedNames(t *testing.T) {
 func TestSourceReplacementDetachesOnlyAffectedChats(t *testing.T) {
 	h := sourceHost(t)
 	h.space.current.messages = []Exchange{{Answer: "old"}}
-	h.fresh("pi")
+	h.space.startChat("pi")
 	h.space.current.messages = []Exchange{{Answer: "other"}}
 	h.space.permissions.write = true
 	h.space.externalApproved = true
@@ -109,7 +109,7 @@ func TestSourceApprovalUsesOnlySelectedExecutable(t *testing.T) {
 		t.Run(tc.id, func(t *testing.T) {
 			h := sourceHost(t)
 			h.space.folder = reviewHost(t).space.folder
-			h.fresh(tc.id)
+			h.space.startChat(tc.id)
 			calls := 0
 			h.dialogs.Confirm = func(_ context.Context, kind, _, folder, path string) bool {
 				calls++
@@ -123,5 +123,18 @@ func TestSourceApprovalUsesOnlySelectedExecutable(t *testing.T) {
 				t.Fatal("denial did not stop the turn before execution")
 			}
 		})
+	}
+}
+
+func TestEmptyProviderSaveKeepsSelection(t *testing.T) {
+	h := sourceHost(t)
+	h.space.sources.profiles = modelProfiles{{ID: "model", Name: "Built-in"}}
+	h.space.startChat("model")
+	before := h.space.current
+	if err := h.space.applyProfiles(ProviderInput{Type: "save"}, nil); err != errConfig {
+		t.Fatal("expected missing model error")
+	}
+	if h.space.current != before || h.space.sources.label("model") == "" {
+		t.Fatal("failed save discarded the current profile")
 	}
 }

@@ -21,20 +21,16 @@ func (h *Host) pickProgram(ctx context.Context, locale string, invalid error) (i
 	return agent, nil
 }
 
-func (h *Host) setCLI(source string, next identity) {
-	old := h.space.sources.programs[source]
+func (w *workspace) setCLI(source string, next identity) {
+	old := w.sources.programs[source]
 	if next.path == old.path && (next.path == "" || old.trusted()) {
 		return
 	}
-	h.replaceProgram(source, next)
+	w.replaceProgram(source, next)
 }
 
 // Never forward a conversation to a different external executable.
-func (h *Host) replaceProgram(source string, next identity) {
-	w := &h.space
-	if w.current.Source == source {
-		h.release()
-	}
+func (w *workspace) replaceProgram(source string, next identity) {
 	for _, c := range w.chats {
 		if c.Source == source {
 			c.Source = sourceDetached
@@ -43,9 +39,9 @@ func (h *Host) replaceProgram(source string, next identity) {
 	w.sources.programs[source] = next
 }
 
-func (h *Host) selectFallback() {
-	if source := h.space.current.Source; source == "" || source == sourceDetached {
-		h.fresh(h.space.sources.defaultID())
+func (w *workspace) selectFallback() {
+	if source := w.current.Source; source == "" || source == sourceDetached {
+		w.startChat(w.sources.defaultID())
 	}
 }
 
@@ -53,20 +49,20 @@ func (h *Host) ConfigureTools(ctx context.Context, rev int, action, locale strin
 	return h.change(rev, func() error {
 		switch action {
 		case "discover":
-			h.setCLI(sourceCodex, findTool(sourceCodex, h.runtime.Codex))
-			h.setCLI(sourcePiCLI, findTool(sourcePiCLI, h.runtime.Pi))
+			h.space.setCLI(sourceCodex, findTool(sourceCodex, h.runtime.Codex))
+			h.space.setCLI(sourcePiCLI, findTool(sourcePiCLI, h.runtime.Pi))
 		case sourceCodex, sourcePiCLI:
 			next, err := h.pickProgram(ctx, locale, errCLI)
 			if err != nil || next.path == "" {
 				return err
 			}
-			h.setCLI(action, next)
+			h.space.setCLI(action, next)
 		case "remove-codex", "remove-pi":
-			h.setCLI(strings.TrimPrefix(action, "remove-"), identity{})
+			h.space.setCLI(strings.TrimPrefix(action, "remove-"), identity{})
 		default:
 			return errInvalid
 		}
-		h.selectFallback()
+		h.space.selectFallback()
 		return nil
 	})
 }
@@ -81,13 +77,13 @@ func (h *Host) External(ctx context.Context, rev int, locale string, remove bool
 				return err
 			}
 		}
-		h.replaceProgram(sourceACP, next)
+		h.space.replaceProgram(sourceACP, next)
 		if remove {
 			clearACP(h.runtime)
 		} else {
 			saveACP(h.runtime, next)
 		}
-		h.selectFallback()
+		h.space.selectFallback()
 		return nil
 	})
 }
@@ -101,17 +97,20 @@ func (h *Host) Provider(ctx context.Context, rev int, req ProviderInput) (State,
 		if err != nil {
 			return err
 		}
-		h.space.sources.profiles = profiles
-		if req.Type == "save" {
-			// The worker rotates provider IDs on edit. Reusing the current conversation
-			// with a different model endpoint could disclose its previous transcript.
-			if len(profiles) == 0 {
-				return errConfig
-			}
-			h.fresh(profiles[0].ID)
-		} else if req.ID == h.space.current.Source {
-			h.fresh(h.space.sources.defaultID())
-		}
-		return nil
+		return h.space.applyProfiles(req, profiles)
 	})
+}
+
+func (w *workspace) applyProfiles(req ProviderInput, profiles modelProfiles) error {
+	if req.Type == "save" && len(profiles) == 0 {
+		return errConfig
+	}
+	w.sources.profiles = profiles
+	// Editing a model rotates its ID. Do not send an earlier transcript to a new endpoint.
+	if req.Type == "save" {
+		w.startChat(profiles[0].ID)
+	} else if req.ID == w.current.Source {
+		w.startChat(w.sources.defaultID())
+	}
+	return nil
 }

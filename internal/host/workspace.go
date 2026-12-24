@@ -64,11 +64,6 @@ func (w *workspace) snapshot(account AccountInfo) State {
 	return s
 }
 
-func (h *Host) activateProject(folder identity) {
-	h.release()
-	h.space.activate(folder)
-}
-
 func (w *workspace) activate(folder identity) {
 	source := w.preferredSource()
 	w.chats = nil

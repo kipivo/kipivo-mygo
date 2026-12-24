@@ -136,7 +136,7 @@ func prepareShell(folder identity, r TerminalRequest) (shellSpec, error) {
 	return spec, nil
 }
 
-func (h *Host) newShell(ctx context.Context, r TerminalRequest) (reply TerminalReply, err error) {
+func (h *Host) newShell(ctx context.Context, r TerminalRequest) (TerminalReply, error) {
 	folder, err := h.projectAt(r.Revision)
 	if err != nil {
 		return TerminalReply{}, err
@@ -148,21 +148,26 @@ func (h *Host) newShell(ctx context.Context, r TerminalRequest) (reply TerminalR
 	if err != nil {
 		return TerminalReply{}, err
 	}
-	defer func() {
-		if err != nil && spec.scratch != "" {
-			_ = os.Remove(spec.scratch)
-		}
-	}()
+	var reply TerminalReply
 	if !h.dialogs.Confirm(ctx, "shell", r.Locale, spec.dir, spec.program) {
-		return TerminalReply{}, errAccess
+		err = errAccess
+	} else {
+		reply, err = h.startShell(ctx, r.Revision, spec)
 	}
-	if ctx.Err() != nil || (spec.scratch == "" && !folder.valid()) {
-		return TerminalReply{}, errGone
+	if err != nil && spec.scratch != "" {
+		_ = os.Remove(spec.scratch)
 	}
-	if err := h.lockRevision(r.Revision); err != nil {
+	return reply, err
+}
+
+func (h *Host) startShell(ctx context.Context, rev int, spec shellSpec) (TerminalReply, error) {
+	if err := h.lockRevision(rev); err != nil {
 		return TerminalReply{}, err
 	}
 	defer h.mu.Unlock()
+	if ctx.Err() != nil || (spec.scratch == "" && !h.space.folder.valid()) {
+		return TerminalReply{}, errGone
+	}
 	return h.terminals.start(spec)
 }
 
@@ -185,10 +190,25 @@ func (hub *terminalManager) start(spec shellSpec) (TerminalReply, error) {
 	if hub.full() {
 		return TerminalReply{}, errLimit
 	}
+	s, err := spec.launch()
+	if err != nil {
+		return TerminalReply{}, err
+	}
+	id := randomID()
+	hub.mu.Lock()
+	if hub.tabs == nil {
+		hub.tabs = make(map[string]*shell)
+	}
+	hub.tabs[id] = s
+	hub.mu.Unlock()
+	return TerminalReply{ID: id, Title: filepath.Base(spec.program) + " · " + filepath.Base(spec.dir)}, nil
+}
+
+func (spec shellSpec) launch() (*shell, error) {
 	cmd := spec.command()
 	pt, err := pty.StartWithSize(cmd, spec.size)
 	if err != nil {
-		return TerminalReply{}, errTerminal
+		return nil, errTerminal
 	}
 	// Use the Go poller so closing the master unblocks an idle read or a slow write.
 	fd, err := syscall.Dup(int(pt.Fd()))
@@ -203,19 +223,12 @@ func (hub *terminalManager) start(spec shellSpec) (TerminalReply, error) {
 		}
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
-		return TerminalReply{}, errTerminal
+		return nil, errTerminal
 	}
 	s := &shell{pt: os.NewFile(uintptr(fd), "pty"), cmd: cmd, scratch: spec.scratch, data: make(chan []byte, 32), closed: make(chan struct{}), done: make(chan struct{})}
 	go s.read()
 	go func() { _ = cmd.Wait(); close(s.done) }()
-	id := randomID()
-	hub.mu.Lock()
-	if hub.tabs == nil {
-		hub.tabs = make(map[string]*shell)
-	}
-	hub.tabs[id] = s
-	hub.mu.Unlock()
-	return TerminalReply{ID: id, Title: filepath.Base(spec.program) + " · " + filepath.Base(spec.dir)}, nil
+	return s, nil
 }
 
 // Terminal handles are issued exclusively to the UI, never to an agent.
@@ -232,50 +245,61 @@ func (hub *terminalManager) handle(ctx context.Context, r TerminalRequest) (Term
 		delete(hub.tabs, r.ID)
 	}
 	hub.mu.Unlock()
-	var reply TerminalReply
 	if s == nil {
-		return reply, errGone
+		return TerminalReply{}, errGone
 	}
 	switch r.Action {
 	case "read":
-		select {
-		case <-ctx.Done():
-			return reply, errGone
-		case <-time.After(time.Second):
-		case <-s.closed:
-			reply.Ended = true
-		case b, ok := <-s.data:
-			reply.Ended = !ok
-			if ok {
-				reply.Data = base64.StdEncoding.EncodeToString(b)
-			}
-		}
+		return s.poll(ctx)
 	case "write":
-		if len(r.Data) > 65536 {
-			return reply, errLimit
-		}
-		s.writes.Lock()
-		defer s.writes.Unlock()
-		if _, err := s.pt.WriteString(r.Data); err != nil {
-			return reply, errTerminal
-		}
+		return TerminalReply{}, s.write(r.Data)
 	case "resize":
-		// Use SyscallConn instead of Fd so the master stays nonblocking.
-		raw, err := s.pt.SyscallConn()
-		if err != nil {
-			return reply, errTerminal
-		}
-		size := r.size()
-		var resizeErr error
-		if err = raw.Control(func(fd uintptr) {
-			resizeErr = unix.IoctlSetWinsize(int(fd), unix.TIOCSWINSZ, &unix.Winsize{Col: size.Cols, Row: size.Rows})
-		}); err != nil || resizeErr != nil {
-			return reply, errTerminal
-		}
+		return TerminalReply{}, s.resize(r.size())
 	case "close":
 		s.close()
+		return TerminalReply{}, nil
 	default:
-		return reply, errInvalid
+		return TerminalReply{}, errInvalid
 	}
-	return reply, nil
+}
+
+func (s *shell) poll(ctx context.Context) (TerminalReply, error) {
+	select {
+	case <-ctx.Done():
+		return TerminalReply{}, errGone
+	case <-time.After(time.Second):
+		return TerminalReply{}, nil
+	case <-s.closed:
+		return TerminalReply{Ended: true}, nil
+	case b, ok := <-s.data:
+		return TerminalReply{Ended: !ok, Data: base64.StdEncoding.EncodeToString(b)}, nil
+	}
+}
+
+func (s *shell) write(data string) error {
+	if len(data) > 65536 {
+		return errLimit
+	}
+	s.writes.Lock()
+	defer s.writes.Unlock()
+	if _, err := s.pt.WriteString(data); err != nil {
+		return errTerminal
+	}
+	return nil
+}
+
+func (s *shell) resize(size *pty.Winsize) error {
+	// Use SyscallConn instead of Fd so the master stays nonblocking.
+	raw, err := s.pt.SyscallConn()
+	if err != nil {
+		return errTerminal
+	}
+	var resizeErr error
+	err = raw.Control(func(fd uintptr) {
+		resizeErr = unix.IoctlSetWinsize(int(fd), unix.TIOCSWINSZ, &unix.Winsize{Col: size.Cols, Row: size.Rows})
+	})
+	if err != nil || resizeErr != nil {
+		return errTerminal
+	}
+	return nil
 }

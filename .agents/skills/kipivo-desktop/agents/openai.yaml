@@ -1,4 +1,0 @@
-interface:
-  display_name: "Kipivo MyGo Desktop"
-  short_description: "Trace the Go host, agent streams and macOS packaging"
-  default_prompt: "Use $kipivo-desktop to trace a turn from the MyGo WebView to its agent and verify cancellation in a disposable workspace."

@@ -7,7 +7,7 @@ import (
 
 func TestConversationBudget(t *testing.T) {
 	h := New(Runtime{}, Dialogs{})
-	h.fresh("")
+	h.space.startChat("")
 	h.space.current.messages = make([]Exchange, maxTurns-1)
 	if err := h.space.room(); err != nil {
 		t.Fatal(err)
@@ -16,7 +16,7 @@ func TestConversationBudget(t *testing.T) {
 	if err := h.space.room(); err == nil || err.Error() != "CHAT_LIMIT" {
 		t.Fatal("accepted turn past chat limit")
 	}
-	h.fresh("")
+	h.space.startChat("")
 	h.space.current.size = chatBudget
 	if err := h.space.room(); err == nil || err.Error() != "CHAT_LIMIT" {
 		t.Fatal("accepted oversized transcript")
@@ -35,7 +35,7 @@ func TestConversationBudget(t *testing.T) {
 			t.Fatal("history filled too early")
 		}
 		h.space.current.messages = []Exchange{{Answer: "ok"}}
-		h.fresh("")
+		h.space.startChat("")
 	}
 	if h.space.room() == nil {
 		t.Fatal("accepted too many chats")

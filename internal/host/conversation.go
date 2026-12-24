@@ -3,9 +3,16 @@ package host
 import (
 	"errors"
 	"slices"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
+
+type ChatRequest struct {
+	Action string `json:"action"`
+	ID     int    `json:"id"`
+	Source string `json:"source"`
+}
 
 type Chat struct {
 	Updated int64  `json:"updated"`
@@ -74,6 +81,18 @@ func (w *workspace) preferredSource() string {
 		return source
 	}
 	return w.sources.defaultID()
+}
+
+func (h *Host) Chat(rev int, req ChatRequest) (State, error) {
+	return h.change(rev, func() error {
+		if err := h.space.changeChat(req); err != nil {
+			return err
+		}
+		if req.Action == "delete" {
+			h.remember()
+		}
+		return nil
+	})
 }
 
 func (w *workspace) changeChat(req ChatRequest) error {
@@ -157,4 +176,19 @@ func withHistory(history []Exchange, text string) string {
 		return text
 	}
 	return start + body + end + text
+}
+
+func (c *conversation) record(tr *turnResult) {
+	if tr.exchange.Error == "" {
+		c.usage = tr.usage
+	}
+	if len(c.messages) == 0 {
+		title := strings.Join(strings.Fields(tr.exchange.Question), " ")
+		if runes := []rune(title); len(runes) > 62 {
+			title = string(runes[:62]) + "…"
+		}
+		c.Title = title
+	}
+	c.size += tr.exchange.memory()
+	c.messages = append(c.messages, tr.exchange)
 }

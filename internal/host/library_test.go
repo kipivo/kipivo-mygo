@@ -27,7 +27,9 @@ func TestLibrarySelectionAndRestoration(t *testing.T) {
 	h.space.history.enabled = true
 	h.space.permissions = access{write: true, browser: "localhost"}
 	h.space.externalApproved = true
-	h.activateProject(folder)
+	if _, err := h.change(h.space.version, func() error { return h.space.enterProject(t.Context(), folder) }); err != nil {
+		t.Fatal(err)
+	}
 	s := h.snapshot()
 	if len(s.Recent) != 100 || s.Recent[0].Name != "project-0" || s.Recent[99].ID != "99" || s.Recent[0].Count != 1 {
 		t.Fatal("recent projects must omit the active key and preserve order")
@@ -71,7 +73,7 @@ func TestHistoryRetryChecksVersionAfterConsent(t *testing.T) {
 	second := New(first.runtime, first.dialogs)
 	t.Cleanup(second.Close)
 	second.loadLibrary()
-	second.fresh("pi")
+	second.space.startChat("pi")
 	second.space.folder = first.space.folder
 	record := func(h *Host, title string) {
 		h.space.current.Title = title
@@ -91,7 +93,7 @@ func TestHistoryRetryChecksVersionAfterConsent(t *testing.T) {
 		}
 		consents++
 		if consents == 2 {
-			first.fresh("codex")
+			first.space.startChat("codex")
 			record(first, "newer")
 		}
 		return consents != 1

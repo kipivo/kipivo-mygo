@@ -1,0 +1,8 @@
+# Desktop runtime and approval boundaries
+
+- **Streams**. Put isolated CLI frame decoding and reply assembly in [internal/agent](../../../internal/agent/). Test with synthetic frames. Preserve the [run ID protocol](../../../docs/design/run-identity.md) for early stops and stale callbacks.
+- **Processes and consent**. Keep identity checks and ACP callbacks in [internal/host](../../../internal/host/). Use the [turn manager](../../../internal/host/turn_manager.go) for cancellation, [grants](../../../internal/host/grants.go) for permission policy and [Host.change](../../../internal/host/host.go) for session invalidation. The [Pi transport](../../../internal/host/line_worker.go) orders prompts, tool replies and aborts. Keep MyGo imports in [internal/window](../../../internal/window/).
+- **Terminals**. Keep [PTY handles](../../../internal/host/terminal.go) private to the UI. Recheck the workspace revision and directory after native consent and before launching a shell.
+- **Tools**. The [Node worker](../../../packages/agent/src/kernel.ts) calls the host through framed stdio. The [Rust helper](../../../crates/core/src/main.rs) runs in a subprocess with CGo disabled. Update [shared fixtures](../../../tests/fixtures/) when wire formats or sensitive paths change.
+
+Use the [runtime walkthrough](../../../docs/agent-runtime.md) to trace one turn and the [scope guide](../../../docs/scope.md#persistence-and-isolation) for local data ownership. When changing chat or program selection, check [session scope tests](../../../internal/host/session_scope_test.go). Replacing the active program must drop its session and grants. Editing another program must leave the active session intact.

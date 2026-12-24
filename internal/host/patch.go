@@ -40,30 +40,9 @@ func parsePatch(text string) (*gitdiff.File, error) {
 	if !strings.HasSuffix(text, "\n") {
 		text += "\n"
 	}
-	if !strings.HasPrefix(text, "--- a/") && !strings.HasPrefix(text, "diff --git a/") {
-		return nil, errPatch
-	}
-	// Check the original names before the parser strips or normalizes prefixes.
-	lines := strings.SplitN(text, "\n", 6)
-	idx := 0
-	if strings.HasPrefix(lines[0], "diff --git ") {
-		idx++
-		if len(lines) > 1 && strings.HasPrefix(lines[1], "index ") {
-			idx++
-		}
-	}
-	if len(lines) <= idx+2 || !strings.HasPrefix(lines[idx], "--- a/") || !strings.HasPrefix(lines[idx+2], "@@ ") {
-		return nil, errPatch
-	}
-	name := strings.TrimPrefix(lines[idx], "--- a/")
-	if !reviewable(name) || lines[idx+1] != "+++ b/"+name {
-		return nil, errPatch
-	}
-	header := "diff --git a/" + name + " b/" + name
-	if idx == 0 {
-		text = header + "\n" + text
-	} else if lines[0] != header {
-		return nil, errPatch
+	name, text, err := patchHeader(text)
+	if err != nil {
+		return nil, err
 	}
 	files, extra, err := gitdiff.Parse(strings.NewReader(text))
 	if err != nil || len(files) != 1 || strings.TrimSpace(extra) != "" {
@@ -80,6 +59,36 @@ func parsePatch(text string) (*gitdiff.File, error) {
 	}
 	return f, nil
 }
+
+func patchHeader(text string) (string, string, error) {
+	if !strings.HasPrefix(text, "--- a/") && !strings.HasPrefix(text, "diff --git a/") {
+		return "", "", errPatch
+	}
+	// Check the original names before the parser strips or normalizes prefixes.
+	lines := strings.SplitN(text, "\n", 6)
+	idx := 0
+	if strings.HasPrefix(lines[0], "diff --git ") {
+		idx++
+		if len(lines) > 1 && strings.HasPrefix(lines[1], "index ") {
+			idx++
+		}
+	}
+	if len(lines) <= idx+2 || !strings.HasPrefix(lines[idx], "--- a/") || !strings.HasPrefix(lines[idx+2], "@@ ") {
+		return "", "", errPatch
+	}
+	name := strings.TrimPrefix(lines[idx], "--- a/")
+	if !reviewable(name) || lines[idx+1] != "+++ b/"+name {
+		return "", "", errPatch
+	}
+	header := "diff --git a/" + name + " b/" + name
+	if idx == 0 {
+		text = header + "\n" + text
+	} else if lines[0] != header {
+		return "", "", errPatch
+	}
+	return name, text, nil
+}
+
 func proposals(answer string) ([]Proposal, []string) {
 	var meta []Proposal
 	var bodies []string
@@ -104,30 +113,36 @@ func (c *conversation) setProposalStatus(req PatchRequest, status string) {
 	c.messages = messages
 }
 
-func (h *Host) proposal(req PatchRequest) (Proposal, string, error) {
-	if h.space.current == nil || req.Message < 0 || req.Message >= len(h.space.current.messages) || req.Proposal < 0 || !h.space.folder.valid() {
-		return Proposal{}, "", errGone
+type patchReview struct {
+	folder     identity
+	path, text string
+}
+
+func (w *workspace) proposal(req PatchRequest) (patchReview, error) {
+	if w.current == nil || req.Message < 0 || req.Message >= len(w.current.messages) || req.Proposal < 0 || !w.folder.valid() {
+		return patchReview{}, errGone
 	}
-	msg := &h.space.current.messages[req.Message]
+	msg := &w.current.messages[req.Message]
 	if msg.Error != "" || req.Proposal >= len(msg.Proposals) {
-		return Proposal{}, "", errPatch
+		return patchReview{}, errPatch
 	}
 	p := msg.Proposals[req.Proposal]
 	if p.Status != "pending" {
-		return Proposal{}, "", errGone
+		return patchReview{}, errGone
 	}
 	_, bodies := proposals(msg.Answer)
 	if req.Proposal >= len(bodies) {
-		return Proposal{}, "", errPatch
+		return patchReview{}, errPatch
 	}
 	text := req.Text
 	if text == "" {
 		text = bodies[req.Proposal]
 	}
-	return p, text, nil
+	return patchReview{folder: w.folder, path: p.Path, text: text}, nil
 }
 
-func makePreview(folder identity, name, patch string) (Comparison, error) {
+func (review patchReview) preview() (Comparison, error) {
+	folder, name, patch := review.folder, review.path, review.text
 	f, err := parsePatch(patch)
 	if err != nil || f.NewName != name {
 		return Comparison{}, errPatch
@@ -159,11 +174,11 @@ func (h *Host) Preview(rev int, req PatchRequest) (Comparison, error) {
 		return Comparison{}, err
 	}
 	defer h.mu.Unlock()
-	p, patch, err := h.proposal(req)
+	review, err := h.space.proposal(req)
 	if err != nil {
 		return Comparison{}, err
 	}
-	return makePreview(h.space.folder, p.Path, patch)
+	return review.preview()
 }
 
 func replaceReviewed(folder identity, view Comparison) error {
@@ -176,25 +191,11 @@ func replaceReviewed(folder identity, view Comparison) error {
 	if err != nil || string(before) != view.Before {
 		return errConflict
 	}
-	var key [12]byte
-	if _, err := rand.Read(key[:]); err != nil {
-		return errFile
-	}
-	temp := ".kipivo-review-" + hex.EncodeToString(key[:])
-	out, err := parent.OpenFile(temp, os.O_EXCL|os.O_WRONLY|os.O_CREATE, 0600)
+	temp, err := writeReviewed(parent, view.After, info.Mode().Perm())
 	if err != nil {
-		return errFile
+		return err
 	}
 	defer parent.Remove(temp)
-	if _, err = out.WriteString(view.After); err == nil {
-		err = out.Chmod(info.Mode().Perm())
-	}
-	if err == nil {
-		err = out.Sync()
-	}
-	if closeErr := out.Close(); err != nil || closeErr != nil {
-		return errFile
-	}
 	latest, last, err := readLocal(parent, view.Path)
 	if err != nil || !folder.valid() || !os.SameFile(info, last) || !bytes.Equal(latest, before) {
 		return errConflict
@@ -204,32 +205,66 @@ func replaceReviewed(folder identity, view Comparison) error {
 	}
 	return nil
 }
+
 func (h *Host) Decide(ctx context.Context, rev int, req PatchRequest) (State, error) {
 	return h.change(rev, func() error {
-		p, patch, err := h.proposal(req)
+		review, err := h.space.proposal(req)
 		if err != nil {
 			return err
 		}
-		if req.Reject {
-			h.space.current.setProposalStatus(req, "rejected")
-			h.remember()
-			return nil
+		status := "rejected"
+		if !req.Reject {
+			approved, err := review.apply(ctx, req, h.dialogs)
+			if err != nil || !approved {
+				return err
+			}
+			status = "applied"
 		}
-		view, err := makePreview(h.space.folder, p.Path, patch)
-		if err != nil || req.Stamp == "" || req.Stamp != view.Stamp {
-			return errConflict
-		}
-		if !h.dialogs.Confirm(ctx, "apply", req.Locale, filepath.Join(h.space.folder.path, p.Path), fmt.Sprintf("%d → %d bytes", len(view.Before), len(view.After))) {
-			return nil
-		}
-		if ctx.Err() != nil || !h.space.folder.valid() {
-			return errGone
-		}
-		if err := replaceReviewed(h.space.folder, view); err != nil {
-			return err
-		}
-		h.space.current.setProposalStatus(req, "applied")
+		h.space.current.setProposalStatus(req, status)
 		h.remember()
 		return nil
 	})
+}
+
+func (review patchReview) apply(ctx context.Context, req PatchRequest, dialogs Dialogs) (bool, error) {
+	view, err := review.preview()
+	if err != nil || req.Stamp == "" || req.Stamp != view.Stamp {
+		return false, errConflict
+	}
+	detail := fmt.Sprintf("%d → %d bytes", len(view.Before), len(view.After))
+	if !dialogs.Confirm(ctx, "apply", req.Locale, filepath.Join(review.folder.path, review.path), detail) {
+		return false, nil
+	}
+	if ctx.Err() != nil || !review.folder.valid() {
+		return false, errGone
+	}
+	if err := replaceReviewed(review.folder, view); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Transfer cleanup to the caller only after the replacement has been flushed.
+func writeReviewed(parent *os.Root, after string, mode os.FileMode) (string, error) {
+	var key [12]byte
+	if _, err := rand.Read(key[:]); err != nil {
+		return "", errFile
+	}
+	temp := ".kipivo-review-" + hex.EncodeToString(key[:])
+	out, err := parent.OpenFile(temp, os.O_EXCL|os.O_WRONLY|os.O_CREATE, 0600)
+	if err != nil {
+		return "", errFile
+	}
+
+	if _, err = out.WriteString(after); err == nil {
+		err = out.Chmod(mode)
+	}
+	if err == nil {
+		err = out.Sync()
+	}
+	if closeErr := out.Close(); err != nil || closeErr != nil {
+		_ = parent.Remove(temp)
+		return "", errFile
+	}
+	return temp, nil
 }

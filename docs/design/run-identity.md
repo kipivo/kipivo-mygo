@@ -17,7 +17,7 @@ The old `Stop(revision)` interface could cancel B in step 3. The [regression tes
 
 ## Foreground channel
 
-The [turn manager](../../internal/host/turn.go) checks the revision, captures the job and reserves a fresh random ID. It publishes `started` on the existing [turn channel](../../apps/desktop/main.go) before requesting consent or launching a child. A failed send releases the reservation and leaves the draft uncommitted.
+[Turn admission](../../internal/host/turn.go) checks the revision and captures the job. The [turn manager](../../internal/host/turn_manager.go) reserves a fresh random ID. The host publishes `started` on the existing [turn channel](../../apps/desktop/main.go) before requesting consent or launching a child. A failed send releases the reservation and leaves the draft uncommitted.
 
 Each message below is a separate [`TurnEvent`](../../internal/host/events.go). The example uses a shortened ID.
 

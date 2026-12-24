@@ -78,6 +78,20 @@ func (site issuer) request(ctx context.Context, route, token string, input map[s
 	if site == "" {
 		return deviceResult{}
 	}
+	req, err := site.newRequest(ctx, route, token, input)
+	if err != nil {
+		return deviceResult{}
+	}
+	client := http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
+	if err != nil {
+		return deviceResult{}
+	}
+	defer resp.Body.Close()
+	return readDeviceResult(resp)
+}
+
+func (site issuer) newRequest(ctx context.Context, route, token string, input map[string]string) (*http.Request, error) {
 	var body io.Reader
 	method := "GET"
 	if input != nil {
@@ -87,7 +101,7 @@ func (site issuer) request(ctx context.Context, route, token string, input map[s
 	}
 	req, err := http.NewRequestWithContext(ctx, method, string(site)+"/api/auth/"+route, body)
 	if err != nil {
-		return deviceResult{}
+		return nil, errAccount
 	}
 	// Existing Kipivo desktop-client origin, checked by the API on precisely
 	// these four routes. Device approval is exclusively a browser operation.
@@ -99,16 +113,14 @@ func (site issuer) request(ctx context.Context, route, token string, input map[s
 	}
 	if token != "" {
 		if len(token) > 4096 || !tokenFormat.MatchString(token) {
-			return deviceResult{}
+			return nil, errAccount
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	client := http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	resp, err := client.Do(req)
-	if err != nil {
-		return deviceResult{}
-	}
-	defer resp.Body.Close()
+	return req, nil
+}
+
+func readDeviceResult(resp *http.Response) deviceResult {
 	result := deviceResult{status: resp.StatusCode}
 	for _, field := range []string{"Retry-After", "X-Retry-After"} {
 		if seconds, err := strconv.Atoi(resp.Header.Get(field)); err == nil && seconds > 0 {

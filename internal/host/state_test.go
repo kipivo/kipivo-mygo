@@ -54,7 +54,7 @@ func TestStopDuringFirstApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.space.sources.programs[sourceACP] = external(exe)
-	h.fresh("acp")
+	h.space.startChat("acp")
 	rev := h.space.version
 	var runID string
 	var wrong, stopped bool
@@ -91,7 +91,7 @@ func TestStopDuringFirstApproval(t *testing.T) {
 func TestDeniedRunCannotStopRetry(t *testing.T) {
 	h := reviewHost(t)
 	h.space.sources.programs[sourceACP] = external("/usr/bin/true")
-	h.fresh(sourceACP)
+	h.space.startChat(sourceACP)
 	rev := h.space.version
 	var ids []string
 	started := func(e TurnEvent) error {
@@ -119,7 +119,7 @@ func TestDeniedRunCannotStopRetry(t *testing.T) {
 func TestRunStartBeforeApproval(t *testing.T) {
 	h := reviewHost(t)
 	h.space.sources.programs[sourceACP] = external("/usr/bin/true")
-	h.fresh(sourceACP)
+	h.space.startChat(sourceACP)
 	rev := h.space.version
 	h.dialogs.Confirm = func(context.Context, string, string, string, string) bool {
 		t.Error("opened a dialog after a failed or cancelled start")
@@ -180,7 +180,7 @@ func TestTurnReservation(t *testing.T) {
 		t.Run(action, func(t *testing.T) {
 			h := reviewHost(t)
 			h.space.sources.profiles = []Profile{{ID: "fixture", Name: "Local"}}
-			h.fresh("fixture")
+			h.space.startChat("fixture")
 			rev := h.space.version
 			worker := &waitingSession{started: make(chan struct{})}
 			h.turns.worker = worker
@@ -281,7 +281,7 @@ func TestCloseDuringModalApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.space.sources.programs[sourceACP] = external(exe)
-	h.fresh("acp")
+	h.space.startChat("acp")
 	rev := h.space.version
 	entered, release, exited := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	h.dialogs.Confirm = func(context.Context, string, string, string, string) bool {

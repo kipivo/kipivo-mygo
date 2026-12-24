@@ -51,28 +51,35 @@ The [agent runtime guide](./docs/agent-runtime.md) traces a complete tool call a
 
 The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [Node.js worker](./packages/agent/src/kernel.ts) runs the built-in model loop. The [desktop build](./apps/desktop/scripts/agent.config.ts) resolves the Node-only `@kipivo/agent/worker` entry and bundles it as `agent.mjs`. Go launches that file with the bundled Node.js runtime.
 
-| Component                                             | Owns                                                                             |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Workspace](./internal/host/workspace.go)             | Project identity, revisions, published snapshots and grants                      |
-| [Agent sources](./internal/host/sources.go)           | Source selection, provider lookup and per-agent launch and approval policy       |
-| [Source settings](./internal/host/source_settings.go) | Program selection, revoking access on replacement and provider edits             |
-| [Agent transcript](./internal/agent/transcript.go)    | Event limits, assistant text, merged tool steps and token usage                  |
-| [Turn manager](./internal/host/turn.go)               | One active prompt, cancellable approval, the reusable session and result handoff |
-| [Device account](./internal/host/account.go)          | Login flow, session token, account identity and epoch                            |
-| [Conversation](./internal/host/conversation.go)       | Chat selection, draft lifetime, turn order and memory budgets                    |
-| [History](./internal/host/history.go)                 | Per-window opt-in, retry, confirmation and conflict state                        |
-| [Library](./internal/host/library.go)                 | Saved projects, recent list, chat restoration and merge identity                 |
-| [History store](./internal/host/history_store.go)     | Account-specific files, locking and version checks on replacement or deletion    |
-| [Task service](./internal/host/tasks.go)              | Account snapshot, task approval, revision checks and owner-specific responses    |
-| [Task queue](./internal/host/task_queue.go)           | Scheduling order, owner limits, transitions and result precedence                |
-| [Task store](./internal/host/task_store.go)           | Queue transactions, process locks and individual answer files                    |
-| [Task worker](./internal/host/task_worker.go)         | Exclusive service lifetime, task claims, cancellation polling and execution      |
-| [Terminal manager](./internal/host/terminal.go)       | Terminal handles, PTYs and process cleanup                                       |
-| [Native tools](./internal/host/tools.go)              | Per-turn browser, ripgrep and structure requests from Pi                         |
+| Component                                             | Owns                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Host](./internal/host/host.go)                       | Workspace locking, session invalidation and revision publication              |
+| [Projects](./internal/host/projects.go)               | Directory selection, reopening and identity checks after confirmation         |
+| [Grants](./internal/host/grants.go)                   | Source-specific access rules, native consent and permission updates           |
+| [Workspace](./internal/host/workspace.go)             | Project identity, revisions, published snapshots and grants                   |
+| [Agent sources](./internal/host/sources.go)           | Source selection, provider lookup and per-agent launch and approval policy    |
+| [Source settings](./internal/host/source_settings.go) | Program selection, conversation detachment and provider edits                 |
+| [Agent transcript](./internal/agent/transcript.go)    | Event limits, assistant text, merged tool steps and token usage               |
+| [Turn](./internal/host/turn.go)                       | Prompt validation, job capture, streamed replies and single result commit     |
+| [Turn manager](./internal/host/turn_manager.go)       | Run IDs, cancellation, program approval and the reusable session              |
+| [Account store](./internal/host/account_store.go)     | Per-issuer token files and locked compare-and-replace                         |
+| [Device account](./internal/host/account.go)          | Login flow, session token, account identity and epoch                         |
+| [Conversation](./internal/host/conversation.go)       | Chat selection, draft lifetime, turn order and memory budgets                 |
+| [History](./internal/host/history.go)                 | Per-window opt-in, retry, confirmation and conflict state                     |
+| [Library](./internal/host/library.go)                 | Saved projects, recent list, chat restoration and merge identity              |
+| [History store](./internal/host/history_store.go)     | Account-specific files, locking and version checks on replacement or deletion |
+| [Task service](./internal/host/tasks.go)              | Account snapshot, task approval, revision checks and owner-specific responses |
+| [Task queue](./internal/host/task_queue.go)           | Scheduling order, owner limits, transitions and result precedence             |
+| [Task store](./internal/host/task_store.go)           | Queue transactions, process locks and individual answer files                 |
+| [Task worker](./internal/host/task_worker.go)         | Exclusive service lifetime, task claims, cancellation polling and execution   |
+| [Terminal manager](./internal/host/terminal.go)       | Terminal handles, PTYs and process cleanup                                    |
+| [Native tools](./internal/host/tools.go)              | Per-turn browser, ripgrep and structure requests from Pi                      |
+
+`Host.change` serializes foreground edits. Switching conversations drops the session and all grants. Changing permissions invalidates the worker and its executable approval while keeping the new grants. A canceled picker or an edit to an unrelated program leaves the active session intact. [Session scope tests](./internal/host/session_scope_test.go) cover these transitions. Each successful edit publishes one revision.
 
 The host checks the workspace revision and reserves a fresh run ID before requesting consent. It sends `started` and all subsequent updates as [`TurnEvent`](./internal/host/events.go) values with the same `runId`. The [WebView stream](./apps/desktop/src/turn-stream.ts) scopes Stop and its acknowledgement to that submission. The host keeps run IDs out of saved exchanges. Execution runs outside the workspace mutex and commits once. Workspace changes reject competing mutations. Task lists and Git reads remain available during inference. Git reads discard results if the workspace revision or directory identity changes. New tasks and shells recheck their revision after native consent. The bridge can encode an earlier snapshot while the next revision is being prepared, so edits use copy-on-write for published proposals.
 
-The foreground job captures only the executable selected for that turn. The same driver supplies its identity check, consent prompt and session factory. Replacing a program detaches its conversations. Replacing the active program also drops its session and grants before selecting a new draft. Detached tasks use built-in model profiles and a separate read-only Pi worker.
+The foreground job captures only the executable selected for that turn. The same driver supplies its identity check, consent prompt and session factory. Replacing a program detaches its conversations. Replacing the active program selects a new draft, triggering the same cleanup as a chat switch. Detached tasks use built-in model profiles and a separate read-only Pi worker.
 
 The [line worker](./internal/host/line_worker.go) serializes prompts, tool results and aborts for the bundled worker and Pi CLI. It joins each cancellation watcher before the next prompt. The [Pi CLI reader](./internal/agent/pi_cli.go) requires both a matching acknowledgement and settlement. The process owns the scanner, so a completed prompt leaves later frames available to its successor.
 

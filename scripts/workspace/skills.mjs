@@ -1,34 +1,37 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, globSync, lstatSync, readFileSync, readlinkSync } from "node:fs";
+import { readdirSync, globSync, lstatSync, readFileSync, readlinkSync } from "node:fs";
 import path from "node:path";
+import { checkSkillLinks } from "./skill-links.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const { version, skills } = JSON.parse(readFileSync(path.join(root, "skills-lock.json"), "utf8"));
-// Project skills are real directories. pnpm also installs untracked symlinks.
-const project = readdirSync(path.join(root, ".agents/skills"), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && entry.name.startsWith("kipivo-"))
+// Project sources live separately from pinned imports and pnpm-managed aliases.
+const project = readdirSync(path.join(root, "skills"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
 const guide = readFileSync(path.join(root, "AGENTS.md"), "utf8");
 const listed = Array.from(
-  guide.matchAll(/\.\/\.agents\/skills\/(kipivo-[a-z0-9-]+)\/SKILL\.md/g),
+  guide.matchAll(/\.\/skills\/(kipivo-[a-z0-9-]+)\/SKILL\.md/g),
   (match) => match[1],
 );
 assert.deepEqual(
   project,
   listed.sort(),
-  "Keep project skill entries in AGENTS.md in sync with .agents/skills",
+  "Keep project skill entries in AGENTS.md in sync with skills/",
 );
 
-function checkLocalReferences(dir, source) {
-  for (const [, link] of source.matchAll(/\]\((\.{1,2}\/[^)]+)\)/g)) {
-    const [file] = link.split("#");
-    assert(
-      existsSync(path.resolve(dir, file)),
-      `${path.basename(dir)}/SKILL.md links to missing ${file}`,
-    );
-  }
+// Only the kipivo- namespace belongs to this project. Ignore dependency aliases.
+for (const directory of [".agents/skills", ".claude/skills"]) {
+  const aliases = readdirSync(path.join(root, directory)).filter((name) =>
+    name.startsWith("kipivo-"),
+  );
+  assert.deepEqual(
+    aliases.sort(),
+    project,
+    `Keep project aliases in ${directory} in sync with skills/`,
+  );
 }
 
 function checkLink(file, target) {
@@ -66,7 +69,8 @@ checkLink(".cursor/skills", "../.agents/skills");
 // Only check repository skills. pnpm installs additional dependency skills on supported systems.
 for (const name of [...project, ...Object.keys(skills)]) {
   assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-  const dir = path.join(root, ".agents/skills", name);
+  const local = project.includes(name);
+  const dir = path.join(root, local ? "skills" : ".agents/skills", name);
   const source = readFileSync(path.join(dir, "SKILL.md"), "utf8").replaceAll("\r\n", "\n");
   const header = source.match(/^---\n([\s\S]+?)\n---\n/)?.[1] ?? "";
   assert.equal(
@@ -77,8 +81,9 @@ for (const name of [...project, ...Object.keys(skills)]) {
   assert.match(header, /^description: \S/m, `Describe when to use ${name}`);
   checkLink(`.claude/skills/${name}`, `../../.agents/skills/${name}`);
 
-  if (project.includes(name)) {
-    checkLocalReferences(dir, source);
+  if (local) {
+    checkLink(`.agents/skills/${name}`, `../../skills/${name}`);
+    checkSkillLinks(dir);
     assert(!skills[name], `Track ${name} directly in Git`);
     const metadata = readFileSync(path.join(dir, "agents/openai.yaml"), "utf8");
     assert(metadata.includes(`$${name}`), `Use $${name} in the skill's default prompt`);

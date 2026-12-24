@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kipivo Workspace"
+  short_description: "Maintain pnpm, project skills, checks and CI"
+  default_prompt: "Use $kipivo-workspace to diagnose a failed workspace check and verify the fix."

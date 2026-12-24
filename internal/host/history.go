@@ -72,14 +72,18 @@ func (h *Host) SaveHistory(ctx context.Context, rev int, enabled bool, locale st
 		if enabled {
 			return h.enableHistory(ctx, locale, store)
 		}
-		if !h.dialogs.Confirm(ctx, "forget", locale, filepath.Dir(store.path), "") {
-			return nil
-		}
-		if ctx.Err() != nil {
-			return errGone
-		}
-		return current.forget(store)
+		return current.confirmForget(ctx, store, locale, h.dialogs)
 	})
+}
+
+func (current *history) confirmForget(ctx context.Context, store historyStore, locale string, dialogs Dialogs) error {
+	if !dialogs.Confirm(ctx, "forget", locale, filepath.Dir(store.path), "") {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return errGone
+	}
+	return current.forget(store)
 }
 
 // Only an explicit retry may adopt a newer file. Its version is checked again
@@ -97,47 +101,23 @@ func (h *Host) enableHistory(ctx context.Context, locale string, store historySt
 	if err != nil {
 		return err
 	}
-	switch {
-	case !next.enabled:
-		if !h.dialogs.Confirm(ctx, "history", locale, filepath.Dir(store.path), "") {
-			return nil
-		}
-	case next.version != w.history.version && w.folder.path != "":
-		if !h.dialogs.Confirm(ctx, "merge", locale, w.folder.path, "") {
-			return nil
-		}
-		if !w.folder.valid() || ctx.Err() != nil {
-			return errGone
-		}
+	merge := next.enabled && next.version != w.history.version && w.folder.path != ""
+	if !next.enabled && !h.dialogs.Confirm(ctx, "history", locale, filepath.Dir(store.path), "") {
+		return nil
+	}
+	if merge && !h.dialogs.Confirm(ctx, "merge", locale, w.folder.path, "") {
+		return nil
+	}
+	if ctx.Err() != nil || (merge && !w.folder.valid()) {
+		return errGone
+	}
+	if merge {
 		if err := w.merge(next.library); err != nil {
 			return err
 		}
-	}
-	if ctx.Err() != nil {
-		return errGone
 	}
 	next.enabled = true
 	w.history = next
 	h.remember()
 	return nil
-}
-
-func (h *Host) Reopen(ctx context.Context, rev int, id, locale string) (State, error) {
-	return h.change(rev, func() error {
-		folder, err := h.space.history.resolve(id, h.runtime.Profile)
-		if err != nil {
-			return err
-		}
-		if !h.dialogs.Confirm(ctx, "reopen", locale, folder.path, "") {
-			return nil
-		}
-		if !folder.valid() || ctx.Err() != nil {
-			return errProject
-		}
-		if h.space.history.failed {
-			return errStore
-		}
-		h.activateProject(folder)
-		return nil
-	})
 }

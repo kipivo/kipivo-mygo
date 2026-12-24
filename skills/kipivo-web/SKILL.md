@@ -1,6 +1,6 @@
 ---
 name: kipivo-web
-description: Work on Kipivo's TanStack Start web app, routes, account views, same-origin API forwarding, and shared Voidmix React UI. Use when diagnosing hydration, browser session, theme, or routing problems.
+description: Work on Kipivo's TanStack Start web app, routes, account views, same-origin API forwarding, and shared Voidmix React UI. Use for hydration, browser sessions, themes, web translations and server locale selection.
 ---
 
 # Kipivo web
@@ -9,15 +9,16 @@ description: Work on Kipivo's TanStack Start web app, routes, account views, sam
 
 - Start both services with `pnpm dev:web`. Keep route definitions under `apps/web/src/routes` and router creation in `apps/web/src/router.tsx`. After moving routes, run `pnpm --filter web generate`. Treat `src/routeTree.gen.ts` as generated output.
 - Keep request data scoped to each server render. Access browser storage and media queries only on the client. Check a hard reload for hydration failures before testing client-side navigation.
-- Reuse [shared UI exports](../../../packages/ui/src/index.tsx) and [theme tokens](../../../packages/ui/src/theme.css). Check the web consumers of shared components. MyGo uses its own [WebView](../../../apps/desktop/src/) and styles. Use the public `@kipivo/ui/vite` entry in Vite configuration.
+- Reuse [shared UI exports](../../packages/ui/src/index.tsx) and [theme tokens](../../packages/ui/src/theme.css). Check the web consumers of shared components. MyGo uses its own [WebView](../../apps/desktop/src/) and styles. Use the public `@kipivo/ui/vite` entry in Vite configuration.
+- For language changes, read [web localization](./references/i18n.md) to check translations, ICU placeholders and request-scoped locale selection.
 
 ## Accounts and sessions
 
 - Use `@kipivo/auth/client` for sign-up, sign-in, and sign-out. Read the current viewer through the typed `@kipivo/contract/api` client. Distinguish a signed-out response from a failed request.
-- Keep browser requests on the same origin under `/api`. The [server-side proxy](../../../apps/web/src/server/api-proxy.server.ts) uses `API_UPSTREAM_URL`. The web app defaults to port 3100 and the API to 3101. Preserve request method, body, origin, cookies, and independent `Set-Cookie` headers. Avoid forwarding client-provided host overrides or exposing server configuration to the browser.
+- Keep browser requests on the same origin under `/api`. The [server-side proxy](../../apps/web/src/server/api-proxy.server.ts) uses `API_UPSTREAM_URL`. The web app defaults to port 3100 and the API to 3101. Preserve request method, body, origin, cookies, and independent `Set-Cookie` headers. Avoid forwarding client-provided host overrides or exposing server configuration to the browser.
 - For a session problem, trace the sign-in response, next RPC request, and sign-out in order. Check cookie attributes and the configured origin without copying cookie values or credentials into issue reports.
 
-For [console](../../../apps/web/src/routes/console.tsx) changes, check the section and account tab after a reload. Keep device approval separate from sign-in. Follow [kipivo-api](../kipivo-api/SKILL.md) for server policy and [kipivo-i18n](../kipivo-i18n/SKILL.md) for locale resolution.
+For [console](../../apps/web/src/routes/console.tsx) changes, check the section and account tab after a reload. Keep device approval separate from sign-in. Follow [kipivo-api](../kipivo-api/SKILL.md) for server policy.
 
 ## Check the visible result
 

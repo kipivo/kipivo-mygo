@@ -25,7 +25,7 @@ func reviewHost(t *testing.T) *Host {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.fresh("")
+	h.space.startChat("")
 	t.Cleanup(h.Close)
 	return h
 }

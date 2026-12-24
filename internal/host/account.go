@@ -2,8 +2,6 @@ package host
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"sync/atomic"
 	"time"
 )
@@ -49,6 +47,12 @@ func (h *Host) CancelLogin(code string) bool {
 	return code != "" && flow != nil && flow.code == code && h.auth.flow.CompareAndSwap(flow, nil)
 }
 
+func (a *deviceAccount) reset() {
+	a.token = ""
+	a.accountID = ""
+	a.info = AccountInfo{Epoch: a.info.Epoch + 1}
+}
+
 func (a *deviceAccount) owner() string {
 	if a.accountID != "" {
 		return a.accountID
@@ -56,52 +60,6 @@ func (a *deviceAccount) owner() string {
 	return "guest"
 }
 
-func (a *deviceAccount) tokenPath() (string, error) {
-	dir, err := a.runtime.privateDir("sessions")
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, fingerprint([]byte(a.site))+".token"), nil
-}
-func (a *deviceAccount) readToken() (string, error) {
-	path, err := a.tokenPath()
-	if err != nil {
-		return "", err
-	}
-	data, err := loadPrivate(path, 4096)
-	if err != nil || data != nil && !tokenFormat.Match(data) {
-		return "", errStore
-	}
-	return string(data), nil
-}
-
-// Compare the value under a process lock. A second desktop may have
-// established a different session while the first one was waiting on HTTP.
-func (a *deviceAccount) replaceToken(previous, next string) error {
-	path, err := a.tokenPath()
-	if err != nil {
-		return err
-	}
-	unlock, err := fileLock(path+".lock", true)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	current, err := a.readToken()
-	if err != nil || current != previous {
-		return errStore
-	}
-	if next == "" {
-		if os.Remove(path) != nil {
-			return errStore
-		}
-		return nil
-	}
-	if len(next) > 4096 || !tokenFormat.MatchString(next) {
-		return errStore
-	}
-	return atomicFile(path, []byte(next))
-}
 func (a *deviceAccount) offline() bool { return a.info.Status == "offline" }
 func (a *deviceAccount) installViewer(v viewer, status, token, note string) {
 	epoch := a.info.Epoch
@@ -132,6 +90,11 @@ func (a *deviceAccount) refresh(ctx context.Context) {
 		a.installViewer(viewer{}, "guest", "", "revoked")
 		return
 	}
+	a.applyVerification(token, v, err)
+}
+
+// Ignore an HTTP response for a token another window has already replaced.
+func (a *deviceAccount) applyVerification(token string, v viewer, err error) {
 	latest, readErr := a.readToken()
 	if readErr != nil || latest != token {
 		a.installViewer(viewer{}, "offline", "", "storage")
@@ -164,14 +127,7 @@ func (a *deviceAccount) pollLogin(ctx context.Context, flow *deviceFlow) {
 		return
 	}
 	token, note := a.site.exchange(flow)
-	if a.flow.Load() != flow || ctx.Err() != nil || time.Now().After(flow.expires) {
-		a.flow.CompareAndSwap(flow, nil)
-		if token != "" {
-			a.site.revoke(token)
-		}
-		if time.Now().After(flow.expires) {
-			a.info.Note = "expired"
-		}
+	if !a.acceptExchange(ctx, flow, token) {
 		return
 	}
 	a.info.Note = note
@@ -181,6 +137,26 @@ func (a *deviceAccount) pollLogin(ctx context.Context, flow *deviceFlow) {
 		}
 		return
 	}
+	a.finishLogin(ctx, flow, token)
+}
+
+// Exchange runs to completion even if the user cancels. Never leave a
+// late token active at the issuer.
+func (a *deviceAccount) acceptExchange(ctx context.Context, flow *deviceFlow, token string) bool {
+	if a.flow.Load() != flow || ctx.Err() != nil || time.Now().After(flow.expires) {
+		a.flow.CompareAndSwap(flow, nil)
+		if token != "" {
+			a.site.revoke(token)
+		}
+		if time.Now().After(flow.expires) {
+			a.info.Note = "expired"
+		}
+		return false
+	}
+	return true
+}
+
+func (a *deviceAccount) finishLogin(ctx context.Context, flow *deviceFlow, token string) {
 	v, err := a.site.verify(ctx, token)
 	if !a.flow.CompareAndSwap(flow, nil) || ctx.Err() != nil {
 		a.site.revoke(token)
@@ -241,6 +217,10 @@ func (a *deviceAccount) begin(ctx context.Context, locale string) error {
 	if !a.dialogs.Confirm(ctx, "signin", locale, string(a.site), "") || ctx.Err() != nil {
 		return nil
 	}
+	return a.issueCode(ctx, pending)
+}
+
+func (a *deviceAccount) issueCode(ctx context.Context, pending *deviceFlow) error {
 	if a.flow.Load() != pending {
 		return errGone
 	}

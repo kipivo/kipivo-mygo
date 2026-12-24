@@ -40,12 +40,11 @@ Report what passed and explain the impact of anything left unverified.
 
 ## Project skills
 
-Each local skill has one directory under `.agents/skills/kipivo-*`. Register it here and keep file links relative to the skill. `pnpm check:skills` verifies the index, local links, editor metadata and third-party pins.
+Edit project skills in `skills/kipivo-*/` and register them here. Put task-specific guides in each skill’s `references/` directory and link them from `SKILL.md`. Resolve relative links from the document that contains them. `pnpm check:skills` verifies the index, local links, editor metadata and third-party pins.
 
-- Use [kipivo-node-tooling](./.agents/skills/kipivo-node-tooling/SKILL.md) for pnpm, TypeScript, Turborepo, Lefthook, CI, and troubleshooting failed checks.
-- Use [kipivo-desktop](./.agents/skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (Seatbelt sandbox & Tree-sitter), ACP, Pi worker, and macOS packaging.
-- Use [kipivo-web](./.agents/skills/kipivo-web/SKILL.md) for routes, browser sessions, and shared React views.
-- Use [kipivo-i18n](./.agents/skills/kipivo-i18n/SKILL.md) for translations, locale preferences, and server-rendered language selection.
-- Use [kipivo-api](./.agents/skills/kipivo-api/SKILL.md) for Hono, oRPC, Better Auth, and database work.
+- Use [kipivo-workspace](./skills/kipivo-workspace/SKILL.md) for pnpm, TypeScript, Turborepo, Lefthook, CI, skill discovery, and troubleshooting failed checks.
+- Use [kipivo-desktop](./skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (Seatbelt sandbox & Tree-sitter), ACP, Pi worker, macOS packaging, WebView translations, and native dialog languages.
+- Use [kipivo-web](./skills/kipivo-web/SKILL.md) for routes, browser sessions, shared React views, web translations, and server locale selection.
+- Use [kipivo-api](./skills/kipivo-api/SKILL.md) for Hono, oRPC, Better Auth, and database work.
 - Consult the pinned [oRPC](./.agents/skills/orpc/SKILL.md), [contract design](./.agents/skills/orpc-contract/SKILL.md), [Turborepo](./.agents/skills/turborepo/SKILL.md), [React](./.agents/skills/vercel-react-best-practices/SKILL.md), and [PostgreSQL](./.agents/skills/supabase-postgres-best-practices/SKILL.md) references as needed.
-- Keep shared skill sources in `.agents/skills/` and relative symlinks in `.claude/skills/` and `.cursor/skills`. Pin vendored skills in `skills-lock.json` and track project-authored skills directly in Git. Run `pnpm check:skills` after changes.
+- Link each project skill from `.agents/skills/<name>` to `../../skills/<name>`. Claude and Cursor use the same discovery directory through relative links. Keep pinned third-party skills in `.agents/skills/` with `skills-lock.json` and leave dependency-generated links untracked. Run `pnpm check:skills` after changes.

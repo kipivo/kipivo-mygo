@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -45,5 +46,48 @@ func TestCloseDuringDeviceCodeRequest(t *testing.T) {
 	<-closed
 	if ctx.Err() != nil || err != errGone || visited || h.auth.flow.Load() != nil {
 		t.Fatalf("late login survived close: error=%v visited=%t", err, visited)
+	}
+}
+
+func TestCanceledLoginRevokesLateToken(t *testing.T) {
+	for _, stage := range []string{"/api/auth/device/token", "/api/auth/get-session"} {
+		t.Run(stage, func(t *testing.T) {
+			h := reviewHost(t)
+			flow := &deviceFlow{id: "fixture", code: "ABCDEFG2", expires: time.Now().Add(time.Minute)}
+			h.auth.flow.Store(flow)
+			var revoked atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == stage && !h.CancelLogin(flow.code) {
+					t.Error("login was no longer cancellable")
+				}
+				switch r.URL.Path {
+				case "/api/auth/device/token":
+					io.WriteString(w, `{"access_token":"synthetic"}`)
+				case "/api/auth/get-session":
+					if stage != r.URL.Path {
+						t.Error("verified a token after cancellation")
+					}
+					io.WriteString(w, `{"user":{"id":"fixture","name":"test","email":"test@example.test"}}`)
+				case "/api/auth/sign-out":
+					if r.Header.Get("Authorization") != "Bearer synthetic" {
+						t.Error("revoked the wrong session")
+					}
+					revoked.Add(1)
+					io.WriteString(w, `{"success":true}`)
+				default:
+					t.Error("unexpected request")
+					w.WriteHeader(http.StatusNotFound)
+				}
+			}))
+			defer server.Close()
+			h.auth.site = issuer(server.URL)
+			if _, err := h.Account(t.Context(), h.space.version, "poll", "en"); err != nil {
+				t.Fatal(err)
+			}
+			token, err := h.auth.readToken()
+			if err != nil || token != "" || h.auth.public().Status != "guest" || h.auth.flow.Load() != nil || revoked.Load() != 1 {
+				t.Fatal("a canceled login must discard and revoke its token exactly once")
+			}
+		})
 	}
 }
