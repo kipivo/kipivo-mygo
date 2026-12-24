@@ -57,7 +57,7 @@ func TestWindowsTerminal(t *testing.T) {
 	defer cancel()
 	var output bytes.Buffer
 	// Act like xterm. A headless client must answer terminal probes before
-	// PowerShell will accept a command. Do not assume a particular prompt.
+	// the first command.
 	queries := []struct {
 		request, reply string
 		seen           int
@@ -70,7 +70,7 @@ func TestWindowsTerminal(t *testing.T) {
 	for {
 		reply, err := s.poll(ctx)
 		if err != nil || reply.Ended {
-			t.Fatalf("PowerShell failed (input sent %t, %d bytes, ended %t): %v, first control bytes %q", sent, output.Len(), reply.Ended, err, output.Bytes()[:min(32, output.Len())])
+			t.Fatalf("cmd.exe failed (input sent %t, %d bytes, ended %t): %v, last bytes %q", sent, output.Len(), reply.Ended, err, output.Bytes()[max(0, output.Len()-128):])
 		}
 		data, err := base64.StdEncoding.DecodeString(reply.Data)
 		if err != nil {
@@ -85,13 +85,13 @@ func TestWindowsTerminal(t *testing.T) {
 				}
 			}
 		}
-		if !sent && (bytes.Contains(output.Bytes(), []byte(">")) || len(data) == 0) {
-			if err := s.write("Write-Output ('kipivo-' + 'terminal')\r"); err != nil {
+		if !sent && bytes.Contains(output.Bytes(), []byte(">")) {
+			if err := s.write("set /a 6172*2\r"); err != nil {
 				t.Fatal(err)
 			}
 			sent = true
 		}
-		if bytes.Contains(output.Bytes(), []byte("kipivo-terminal")) {
+		if bytes.Contains(output.Bytes(), []byte("12344")) {
 			return
 		}
 	}

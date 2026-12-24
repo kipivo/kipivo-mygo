@@ -98,7 +98,7 @@ export function planRelease({ target, output, webOrigin }) {
   });
 }
 
-export function runGo(plan, { cwd, capture = false } = {}) {
+export function runGo(plan, { cwd, capture = false, failureDetail } = {}) {
   const result = spawnSync(plan.file, plan.args, {
     cwd,
     env: plan.env,
@@ -107,7 +107,8 @@ export function runGo(plan, { cwd, capture = false } = {}) {
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    const detail = capture && result.stderr?.trim() ? `: ${result.stderr.trim()}` : "";
+    let detail = capture && result.stderr?.trim() ? `: ${result.stderr.trim()}` : "";
+    if (capture && failureDetail) detail += failureDetail(result.stdout);
     throw new Error(`go ${plan.args[0]} failed (${result.signal ?? result.status})${detail}`);
   }
   return capture ? result.stdout : undefined;

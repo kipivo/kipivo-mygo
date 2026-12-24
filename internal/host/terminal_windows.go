@@ -22,7 +22,7 @@ func defaultShell() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(dir, "WindowsPowerShell", "v1.0", "powershell.exe")
+	return filepath.Join(dir, "cmd.exe")
 }
 
 func dimensions(size *pty.Winsize) windows.Coord {
@@ -47,7 +47,7 @@ func (spec shellSpec) launch() (*shell, error) {
 		reader.Close()
 		return nil, errTerminal
 	}
-	proc, err := spec.startPowerShell(console)
+	proc, err := spec.startConsoleProcess(console)
 	if err != nil {
 		writer.Close()
 		reader.Close()
@@ -65,7 +65,7 @@ func (spec shellSpec) launch() (*shell, error) {
 	return s, nil
 }
 
-func (spec shellSpec) startPowerShell(console windows.Handle) (windows.Handle, error) {
+func (spec shellSpec) startConsoleProcess(console windows.Handle) (windows.Handle, error) {
 	attrs, err := windows.NewProcThreadAttributeList(1)
 	if err != nil {
 		return 0, err
@@ -88,7 +88,8 @@ func (spec shellSpec) startPowerShell(console windows.Handle) (windows.Handle, e
 	if err != nil {
 		return 0, err
 	}
-	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine([]string{spec.program, "-NoLogo", "-NoProfile"}))
+	// Disable registry AutoRun commands for the new terminal.
+	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine([]string{spec.program, "/D"}))
 	if err != nil {
 		return 0, err
 	}

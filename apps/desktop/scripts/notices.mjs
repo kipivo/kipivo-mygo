@@ -16,8 +16,8 @@ async function notices(dir) {
 
 async function jsNotices() {
   // Include the worker's production dependencies through the workspace link.
-  const launcher =
-    process.platform === "win32" ? [process.execPath, process.env.npm_execpath] : ["pnpm"];
+  const pnpm = process.env.npm_execpath ?? "pnpm";
+  const launcher = /\.[cm]?js$/i.test(pnpm) ? [process.execPath, pnpm] : [pnpm];
   const list = JSON.parse(
     execFileSync(
       launcher[0],

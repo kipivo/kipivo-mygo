@@ -48,7 +48,7 @@ export function testDesktop(options = {}) {
 }
 
 // The test harness prepares a disposable profile and a loopback model. Only the
-// signed executable taken from the ZIP runs the background task and its tools.
+// released executable taken from the ZIP runs the background task and its tools.
 export function testPackagedService({ appDir, target, baseEnv }) {
   const plan = planGo({
     target,
@@ -65,7 +65,7 @@ export function testPackagedService({ appDir, target, baseEnv }) {
     ],
     extraEnv: { KIPIVO_TEST_BUNDLE: appDir },
   });
-  const output = runGo(plan, { capture: true });
+  const output = runGo(plan, { capture: true, failureDetail: packagedFailure });
   const passed = output
     .trim()
     .split("\n")
@@ -75,4 +75,20 @@ export function testPackagedService({ appDir, target, baseEnv }) {
     });
   if (!passed) throw new Error("The packaged service workflow did not run");
   console.log("Verified packaged background task with Pi, kipivo-core and ripgrep");
+}
+
+// Go writes test failures to stdout. Only surface assertions from the isolated probe.
+function packagedFailure(stdout) {
+  const lines = [];
+  for (const line of stdout.trim().split("\n")) {
+    if (!line.startsWith("{")) continue;
+    const event = JSON.parse(line);
+    if (
+      event.Test === "TestPackagedService" &&
+      event.Action === "output" &&
+      event.Output?.includes("packaged_test.go:")
+    )
+      lines.push(event.Output.trim());
+  }
+  return lines.length ? "\n" + lines.join("\n") : "";
 }

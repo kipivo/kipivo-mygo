@@ -74,7 +74,7 @@ Both `pnpm dev:desktop` and `pnpm build:desktop` build `kipivo-core` for the sel
 
 The default GitHub runner is `windows-2025`. Select `macos-15` in a manual run for Apple silicon. Local builds follow the current machine. Windows produces an unsigned portable ZIP containing `Kipivo MyGo/Kipivo MyGo.exe`, `Helpers/*.exe` and `Resources/`. The verifier checks x64 PE headers, the host GUI subsystem, versions and file hashes. The background test exercises the released executable without opening WebView2. Full window smoke tests run locally on macOS.
 
-Windows uses a protected profile ACL, file locks and ConPTY for user-approved PowerShell sessions. Only native executable files are discovered for CLI integration. The host disables ACP terminals because the Seatbelt helper requires macOS. Headless browser automation is unavailable on Windows.
+Windows uses a protected profile ACL, file locks and ConPTY for user-approved `cmd.exe` sessions. Only native executable files are discovered for CLI integration. The host disables ACP terminals because the Seatbelt helper requires macOS. Headless browser automation is unavailable on Windows.
 
 The [release catalog](../apps/desktop/scripts/release.json) pins the macOS build number, Node and ripgrep versions and per-target SHA-256 values. When updating a tool, update its hashes together using the Node distribution’s `SHASUMS256.txt` or ripgrep release asset digests. Keep the Node version aligned with `mise.toml`. Download records for other platforms do not enable desktop builds there.
 
