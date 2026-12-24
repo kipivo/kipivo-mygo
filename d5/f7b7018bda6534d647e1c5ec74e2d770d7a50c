@@ -1,0 +1,32 @@
+packages/i18n/src/react.test.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 14-17
+  s_44d316d3b4357c::t_85a3f3cb7e0724 22
+apps/desktop/src/use-preferences.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 1-19
+  s_44d316d3b4357c::t_26649fdad21a5f 20
+apps/desktop/src/i18n.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 532-535
+apps/desktop/src/controller.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 13,15,44
+packages/i18n/src/i18n.test.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 8,10
+apps/desktop/src/i18n.test.ts
+  s_44d316d3b4357c::t_6d4fda218e1c74 1-25
+  s_44d316d3b4357c::t_9234ea27f0c6bf 26-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "d5f7b7018bda6534d647e1c5ec74e2d770d7a50c",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
