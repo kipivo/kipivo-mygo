@@ -1,0 +1,25 @@
+internal/host/library.go
+  s_44d316d3b4357c::t_93c5c9e59b8e8f 25-27,30-33,36-40,44-46,50-51,53,57,74-78,145,207
+internal/host/history_store.go
+  s_44d316d3b4357c::t_93c5c9e59b8e8f 1-66
+internal/host/workspace.go
+  s_44d316d3b4357c::t_93c5c9e59b8e8f 18,231
+internal/host/history_store_test.go
+  s_44d316d3b4357c::t_58c26a75085aab 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "7ca8869673b61eb95b8f43d15c34ece8c690e4d3",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
