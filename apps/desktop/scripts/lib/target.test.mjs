@@ -38,11 +38,18 @@ test("resolveDesktopTarget maps macOS arm64 and x64 consistently", () => {
   assert.equal(Object.isFrozen(x64.go), true);
 });
 
+test("Linux is CLI only on every architecture", () => {
+  for (const arch of ["x64", "arm64", "arm"]) {
+    assert.throws(
+      () => resolveDesktopTarget("linux", arch),
+      (error) => error instanceof UnsupportedTargetError && /Kipivo CLI only/.test(error.message),
+    );
+  }
+});
+
 test("resolveDesktopTarget rejects unsupported platforms and architectures", () => {
   for (const [platform, arch] of [
     ["darwin", "ia32"],
-    ["linux", "x64"],
-    ["linux", "arm64"],
     ["win32", "arm64"],
     ["win32", "ia32"],
   ]) {

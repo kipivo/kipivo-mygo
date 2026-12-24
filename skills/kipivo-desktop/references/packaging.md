@@ -1,5 +1,7 @@
 # Desktop builds and archive verification
 
+Desktop targets are macOS arm64/x64 and Windows x64. Linux is CLI-only. Keep Linux targets out of desktop runtime downloads and releases.
+
 Branch pushes and pull requests use [CI](../../../.github/workflows/ci.yml) for native checks without packaging. Manually run Release to build a Windows x64 or macOS preview. Only a `v*` tag push publishes the verified Windows ZIP and manifest to GitHub Releases. Local packaging follows the host. Verify PE headers and Windows profile, locking and ConPTY tests for the unsigned portable ZIP. Keep the macOS signature, Mach-O and visible WebView checks on a Mac.
 
 For version or checksum changes, follow [desktop releases](../../../docs/scope.md#desktop-releases). Edit [download pins](../../../apps/desktop/scripts/release.json) for upstream archives. Generate the matching `.release.json` with `pnpm build:desktop` and verify the pair before uploading.

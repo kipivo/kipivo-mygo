@@ -41,9 +41,7 @@ export async function verifiedArchive(release, directory, temp) {
 export async function extractTool(release, directory, temp) {
   const file = await verifiedArchive(release, directory, temp);
   const files = [release.binary, release.license];
-  // Windows ships libarchive's tar, which can read zip archives too.
-  if (release.archive.endsWith(".zip") && process.platform === "linux")
-    execFileSync("unzip", ["-q", file, ...files, "-d", temp]);
-  else execFileSync("tar", ["-xf", file, "-C", temp, ...files]);
+  // Both desktop platforms ship libarchive's tar, including ZIP support.
+  execFileSync("tar", ["-xf", file, "-C", temp, ...files]);
   return { binary: join(temp, release.binary), license: join(temp, release.license) };
 }

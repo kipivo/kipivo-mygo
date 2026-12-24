@@ -332,7 +332,7 @@ export function BoundaryBand() {
               })}
             </div>
 
-            {/* Center gatekeeper: Rust Native Host */}
+            {/* Desktop host */}
             <div className="specular-frame rounded-2xl border border-ink/15 bg-canvas p-5 shadow-[0_20px_54px_-22px_rgba(15,17,21,0.32)] dark:border-white/15 dark:bg-[#0c0e13] dark:shadow-[0_26px_70px_-20px_rgba(0,0,0,0.92)]">
               <div className="flex items-center justify-between gap-2 border-b border-line pb-3.5">
                 <div>

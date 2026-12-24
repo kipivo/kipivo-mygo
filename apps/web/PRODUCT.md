@@ -8,22 +8,22 @@ web
 
 ## Users
 
-Software engineers working daily on real, private, multi-package repositories across macOS, Windows, and Linux who want the speed of a local coding agent without handing blind write or shell permissions to a cloud wrapper.
+Software engineers working on private repositories use the MyGo desktop app on macOS and Windows. Linux users work in the standalone Kipivo CLI.
 
 ## Product Purpose
 
 Kipivo's web app (`apps/web`) serves two roles on one cohesive surface:
 
-1. **Public introduction (`/`)**: Explain and prove Kipivo's local-first, Rust-bounded coding workspace—built-in bundled Node.js agent, Codex CLI, Pi, and external ACP agents, read-only defaults, per-file diff approval, local PTYs, and background CLI daemon—without requiring sign-in or calling account APIs.
+1. **Public introduction (`/`)**: Explain and prove Kipivo's local coding workspace—built-in bundled Node.js agent, Codex CLI, Pi, and external ACP agents, read-only defaults, per-file diff approval, local PTYs, and background CLI daemon—without requiring sign-in or calling account APIs.
 2. **Sign-in, account & device portal (`/login`, `/device`, `/reset-password`)**: Let desktop and CLI users optionally create an account, manage linked sign-in methods, rotate passwords, revoke active desktop sessions, and explicitly approve or deny browser device-code sign-in requests.
 
 ## Positioning
 
-Every boundary in Kipivo is enforced in native Rust rather than prompt wording: the WebView sees only visible transcripts and opaque project handles; chats start read-only by default; single-file proposals require native preview and confirmation; local history is opt-in and stored in private sharded files per account (`0o600`/`0o700`); and model traffic goes directly from the user's machine to their chosen provider, separate from the optional account API.
+The Go host owns desktop permissions, project handles and per-file approval. The bundled Rust helper reads Git status and HEAD for change previews, provides code structure tools and runs sandboxed commands on macOS. Chats start read-only. Model traffic goes directly to the chosen provider.
 
 ## Operating Context
 
-- Engineers inspect Kipivo in desktop and mobile browsers before installing the Tauri desktop app or CLI, and return in the system browser when approving a desktop device code (`/device?user_code=...`) or managing sessions (`/login`).
+- Engineers inspect Kipivo in desktop and mobile browsers before installing the MyGo desktop app or standalone CLI, and return in the system browser when approving a desktop device code (`/device?user_code=...`) or managing sessions (`/login`).
 - Full English (`en`) and Simplified Chinese (`zh-CN`) localization with SSR cookie/header negotiation and instant cross-tab switching without losing form state.
 - Supports Light, System, and Dark appearance preferences persisted via `@kipivo/ui` `ThemeProvider`.
 
@@ -43,13 +43,13 @@ Every boundary in Kipivo is enforced in native Rust rather than prompt wording: 
 
 ## Evidence on Hand
 
-- Real architecture and runtime facts documented in `README.md`, `ARCHITECTURE.md`, `docs/desktop.md`, `docs/cli.md`, and `docs/local-runtime.md`.
+- Real architecture and runtime facts documented in `README.md`, `ARCHITECTURE.md`, `docs/scope.md` and the [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux) guide.
 - Real working account, device-code approval, and password reset flows backed by Better Auth and oRPC.
 - No customer logos, third-party press quotes, or pricing plans exist; never fabricate them.
 
 ## Product Principles
 
-1. **Boundaries are architectural, not decorative**: Make the separation between transcript UI, Rust host, local runtimes, and model providers immediately legible.
+1. **Boundaries are architectural, not decorative**: Make the separation between transcript UI, Go host, Rust helper, local runtimes and model providers immediately legible.
 2. **Local first, account optional**: Never gate understanding or local usage behind sign-in; position `/login` and `/device` as clean control surfaces for optional desktop authorization.
 3. **Prove by mechanism**: Show concrete controls—source switching, read-only locks, single-file diff approval, CLI commands—instead of abstract slogans.
 4. **Bilingual and theme-native from first paint**: Both `en` and `zh-CN`, light and dark, desktop and narrow mobile viewports must feel first-class.

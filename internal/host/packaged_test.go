@@ -50,6 +50,15 @@ func TestPackagedService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	emptyRepository(t, folder)
+	list, err := r.gitRead(ctx, dir, "")
+	if err != nil || string(list) != "?? demo.ts\x00" {
+		t.Fatalf("packaged Git status failed: %v", err)
+	}
+	head, err := r.gitRead(ctx, dir, "demo.ts")
+	if err != nil || string(head) != "worktree\x00" {
+		t.Fatalf("packaged Git inspection failed: %v", err)
+	}
 	store, err := r.taskStore()
 	if err != nil {
 		t.Fatal(err)

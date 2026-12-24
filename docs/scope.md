@@ -1,6 +1,6 @@
 # Architecture and scope
 
-Kipivo MyGo 0.2.0 runs on macOS and has a Windows x64 portable preview. It adapts the local agent from [Kipivo at 5050ac5](https://github.com/kipivo/kipivo/tree/5050ac59dc92ce3a49e2f452b9b76d5c74ae66e8) in an independent checkout. Its profile, executable and release archive are separate from the Tauri app.
+Kipivo MyGo 0.2.0 runs on macOS and has a Windows x64 portable preview. It adapts the local agent from [Kipivo at 5050ac5](https://github.com/kipivo/kipivo/tree/5050ac59dc92ce3a49e2f452b9b76d5c74ae66e8) in an independent checkout. Its profile, executable and release archive are separate from the Tauri app. Linux is CLI-only. Install the standalone [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux) on Linux.
 
 ## Ownership
 
@@ -18,6 +18,7 @@ Go + MyGo
     │   └── ACP v1 over stdio
     ├── xterm.js ↔ up to four native PTYs
     ├── Local history, Git comparisons and one-off patch decisions
+    │   └── kipivo-core reads Git status and HEAD over a private pipe
     ├── Device authorization ↔ browser + Kipivo API
     └── Detached copy of this host ↔ private task queue
         └── Separate read-only Node worker per task
@@ -48,7 +49,11 @@ Go + MyGo
 
 ## Git and one-time changes
 
-[Git status](../internal/host/changes.go) uses the selected root and compares HEAD with the current working copy. It includes staged, unstaged and untracked names, with renames shown as delete/add. The app filters hidden, generated and sensitive paths and caps the list at 300 files. A text preview accepts up to 256 KiB and 3,500 lines per side. Staging, committing and browsing arbitrary revisions are outside this panel.
+The [Rust helper](../crates/core/src/git.rs) opens the selected working tree directly, including a linked worktree, without searching parent directories or launching a system Git executable. It reads local status and HEAD via `git2` with vendored libgit2. It disables index updates and ambient Git configuration. Tracked changes precede untracked names. Renames appear as delete/add. A staged deletion and a new file at the same path share a single `D?` row.
+
+Sparse checkouts with a full index are supported. The reader respects `skip-worktree` for absent paths. The bundled libgit2 cannot read a compact sparse index (`sdir`) or a split index (`link`). The panel reports that changes are unavailable and leaves the index untouched.
+
+The [Go host](../internal/host/changes.go) starts one helper for the list and one for each requested preview. The list excludes hidden, generated, linked and sensitive paths. The host keeps only the first 300 eligible names until refresh, reset or a revision change. It checks the selection against that list before the helper rechecks the exact path and reads its current HEAD text. A direct preview request without a list first loads one. The host bounds subprocess output and checks the workspace revision and directory identity again at completion. It reads the current copy under a pinned directory and compares it with HEAD using the Go diff engine. A text preview accepts up to 256 KiB and 3,500 newline characters per side. The panel cannot stage, commit, fetch missing objects or browse arbitrary revisions.
 
 [Patch review](../internal/host/patch.go) accepts up to 16 fenced diffs per reply, 128 KiB and 128 hunks per patch. Each targets one existing regular project file. Renames, creation, deletion, mode changes and links are excluded. Preview computes the proposed text in memory. The decision checks the chat revision and a stamp over the project identity, path, contents and patch. After native confirmation it checks the target again and renames a temporary file in the same directory. A rejected or applied proposal cannot be replayed. File grants remain unchanged. These checks reduce unintended edits but do not provide an OS-level sandbox against concurrent local processes.
 
@@ -90,7 +95,7 @@ The [release manifest](../apps/desktop/scripts/lib/release-manifest.mjs) is gene
 
 Vite serves the UI on loopback only in development. Fast Refresh retains React state when possible. The agent watcher publishes a complete module by rename. Go verifies the worker artifact before the next prompt. A failed rebuild leaves the previous module available. The signed bundle ignores the Vite startup URL.
 
-Bundled ripgrep is a prebuilt Rust tool, and [kipivo-core](../crates/core/src/main.rs) is a bundled Rust helper binary (`Contents/Helpers/kipivo-core`) providing two OS/AST capabilities over subprocess boundaries without CGo: a macOS Seatbelt command sandbox (`exec`, used by ACP `terminal/create`) and Tree-sitter code structure tools (`outline` and `map`, exposed to the built-in agent). The browser needs no bundled binary. Line-change summaries use a bounded Go longest-common-subsequence counter; files over 1,200 lines per side or beyond the worker text budget are reported without counts. Run `pnpm test:rust` for the Rust workspace test suite.
+Bundled ripgrep handles search. The [kipivo-core](../crates/core/src/main.rs) subprocess handles Git reads (`git-status`, `git-inspect`), the macOS Seatbelt sandbox (`exec` for ACP terminals) and Tree-sitter tools (`outline`, `map` for the built-in agent). Native Git libraries are linked only into the Rust executable. Go builds keep CGo disabled. The browser needs no bundled binary. Line-change summaries use a bounded Go longest-common-subsequence counter. Files over 1,200 lines per side or beyond the worker text budget are reported without counts. Run `pnpm test:rust` for the Rust workspace test suite.
 
 On this Apple M5 Pro, [the benchmark](../apps/desktop/scripts/bench-host.mjs) measured a **661 ms median** across nine warm edits and links for 0.2.0 with Go 1.27.3 under the unified `-trimpath -buildvcs=false` and `CGO_ENABLED=0` flags. The title changes through a Go build overlay and the full UI stays embedded. The timing excludes UI builds, startup and packaging. Earlier runs without `-trimpath`/`-buildvcs=false` measured 774 ms on 0.2.0 and 613 ms on 0.1.0. Ambient load varies between runs.
 
@@ -110,7 +115,7 @@ The [Tauri registry](https://github.com/kipivo/kipivo/blob/5050ac59dc92ce3a49e2f
 | `background_tasks`                                                                      | Read-only local tasks, scheduling, results, cancellation and service controls.                                                                         |
 | `open_terminal`, `read_terminal`, `write_terminal`, `resize_terminal`, `close_terminal` | Independent PTY tabs and xterm.js.                                                                                                                     |
 
-Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted agent shell mode, attachments, a foreground workflow queue, automatic updates and Linux bundles remain outside this preview.
+Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted agent shell mode, attachments, a foreground workflow queue, and automatic updates remain outside this preview.
 
 ## Verification
 
@@ -118,4 +123,4 @@ Link, Relay, bots, remote control, cloud sync, native GPUI views, unrestricted a
 
 The [bundle verifier](../apps/desktop/scripts/lib/bundle-verify.mjs) checks the signed staged app and the app extracted from the archive. It requires a single app in the archive, an exact contents list, readable nonempty files, executable helpers and host, pinned helper versions and matching architectures, the Go version, module, entry point and exact release settings, stripped host symbols, and Node-API exports. During packaging, the verifier compares the embedded sign-in origin in both copies against the build input. The host's `--verify-production` command checks the actual MyGo mode with its environment override removed, rejects a linked development port, and reports the app version before opening any window or reading a profile.
 
-The release workflow uploads only the ZIP and manifest paths returned by verification. [The packaged service test](../internal/host/packaged_test.go) launches the extracted executable in a disposable home with a local model endpoint. The extracted host runs the queued task, requests a file outline, repository map and search, then saves the final answer. This runs without a window. [Smoke verification](../apps/desktop/scripts/smoke.mjs) also checks that the signed app opens a visible WebView on an unlocked Mac. The remaining Go and WebView integration suites compile a test host from the checkout and use helpers from the extracted app. Tests use disposable accounts and model fixtures.
+The release workflow uploads only the ZIP and manifest paths returned by verification. [The packaged service test](../internal/host/packaged_test.go) checks the extracted Git helper against an unborn repository before launching the packaged executable in a disposable home with a local model endpoint. The extracted host runs the queued task, requests a file outline, repository map and search, then saves the final answer. This runs without a window. [Smoke verification](../apps/desktop/scripts/smoke.mjs) also checks that the signed app opens a visible WebView on an unlocked Mac. The remaining Go and WebView integration suites compile a test host from the checkout and use helpers from the extracted app. Tests use disposable accounts and model fixtures.

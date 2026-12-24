@@ -74,7 +74,7 @@ export function testPackagedService({ appDir, target, baseEnv }) {
       return result.Test === "TestPackagedService" && result.Action === "pass";
     });
   if (!passed) throw new Error("The packaged service workflow did not run");
-  console.log("Verified packaged background task with Pi, kipivo-core and ripgrep");
+  console.log("Verified packaged Git reads and background task with Pi, kipivo-core and ripgrep");
 }
 
 // Go writes test failures to stdout. Only surface assertions from the isolated probe.

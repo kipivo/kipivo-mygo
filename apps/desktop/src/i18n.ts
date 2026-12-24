@@ -243,7 +243,8 @@ export const en = {
     CHAT_LIMIT: "This chat is full. Start a new chat to continue.",
     HISTORY_LIMIT: "Chat memory is full. Delete an earlier chat to continue.",
     STORE_FAILED: "Unable to update private storage. Check permissions and disk space.",
-    GIT_UNAVAILABLE: "Open the root of a Git project and make sure Git is installed.",
+    GIT_UNAVAILABLE:
+      "Cannot read Git changes. Open the working tree root. Split and sparse indexes are unsupported.",
     FILE_UNAVAILABLE: "Cannot preview this file. It may be private, linked, binary or too large.",
     PATCH_INVALID: "Check the patch path, line numbers and original text.",
     PATCH_CHANGED: "The file or patch changed. Refresh the preview before applying.",
@@ -496,7 +497,7 @@ export const zh: typeof en = {
     CHAT_LIMIT: "当前对话已达上限，请新建对话继续。",
     HISTORY_LIMIT: "对话内存已满，请删除一条历史对话后继续。",
     STORE_FAILED: "无法更新本地存储，请检查权限和磁盘空间。",
-    GIT_UNAVAILABLE: "请打开 Git 仓库的根目录，并确认已安装 Git。",
+    GIT_UNAVAILABLE: "无法读取 Git 变更。请打开工作区根目录，当前不支持拆分索引和紧凑稀疏索引。",
     FILE_UNAVAILABLE: "无法预览，文件可能是私密文件、链接、二进制文件或过大。",
     PATCH_INVALID: "请检查补丁的路径、行号和原始内容。",
     PATCH_CHANGED: "文件或补丁已变化，请重新预览。",

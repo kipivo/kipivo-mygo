@@ -4,20 +4,24 @@ Kipivo MyGo is a full-stack monorepo pairing the Go/MyGo desktop assistant with 
 
 Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs/agent-runtime.md) from the WebView through Go, Pi and the Rust helper.
 
+## Client platforms
+
+The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux is CLI-only. Use the standalone [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux) archive for glibc x64 or ARM64, extract the full directory and run the included `kipivo --help`. The CLI ships from the Kipivo repository and uses its own profile. This checkout builds the MyGo desktop app and services.
+
 ## Workspace layout
 
-| Path                                                    | Role                                                                                                |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)              |
-| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                                 |
-| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                |
-| `internal/{window,host,browser}`                        | Root Go module packages for windowing, desktop host, and isolated Chrome browser                    |
-| `apps/web`                                              | TanStack Start web application and account views                                                    |
-| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                              |
-| `apps/relay`                                            | WebSocket relay server                                                                              |
-| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                  |
-| `crates/core`                                           | Bundled Rust helper (`kipivo-core`): macOS Seatbelt command sandbox and Tree-sitter `outline`/`map` |
-| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions                            |
+| Path                                                    | Role                                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`) |
+| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                    |
+| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks   |
+| `internal/{window,host,browser}`                        | Root Go module packages for windowing, desktop host, and isolated Chrome browser       |
+| `apps/web`                                              | TanStack Start web application and account views                                       |
+| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                 |
+| `apps/relay`                                            | WebSocket relay server                                                                 |
+| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                     |
+| `crates/core`                                           | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter  |
+| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions               |
 
 ## Start here (desktop)
 
@@ -38,7 +42,7 @@ The desktop runs locally without signing in. It has its own application ID and p
 ## Use the workspace
 
 - **History** is off by default. Enable it in the sidebar to save visible chats by account and project. Reopen a recent project and select a saved chat to continue. Grants always start fresh. Restored external conversations remain readable and disconnected. Disabling history deletes the saved copy for this owner after confirmation. On a conflict, select **Retry** to review combining the two copies.
-- **Changes** shows the first 300 eligible files from Git status. Switch between the diff, HEAD and the working copy. Staged, unstaged and untracked files are included. The comparison uses the complete working copy, so index-only differences may cancel out. Pick the repository root. Hidden paths, links, binary files and large files have limited or no previews.
+- **Changes** shows the first 300 eligible files from Git status. The bundled Rust helper reads the local repository without a system Git installation. Switch between the diff, HEAD and the working copy. Staged, unstaged and untracked files are included. The comparison uses the complete working copy, so index-only differences may cancel out. Pick the repository root. Hidden paths, links, binary files and large files have limited or no previews.
 - **Request a patch** is available in read-only chats with a built-in model, Codex or Pi. Ask for one fenced unified diff per existing text file. Review it, edit and refresh the preview, reject it or choose **Apply once…**. The native confirmation shows the exact path. If the file changed, review it again. This leaves the chat read-only. A broad write grant permits edits without individual approval.
 - **Terminal** (Ctrl + backtick) opens a real interactive shell after confirmation. Up to four tabs may run at once. Existing shells keep their directories across project changes. Without a project, a new shell starts in a temporary directory. Hide, maximize or close the panel, use Ctrl+C, or choose **Restart shell** after exit. Reloading, quitting or changing accounts closes the tabs. Shell traffic stays out of chat. Shells can modify files with your macOS permissions and maintain their own history.
 - **Background tasks** runs a standalone read-only request with a saved built-in model. Open a project, enter a title and goal and optionally choose a future local time. Work continues after switching chats, signing out or quitting the UI. The Mac must be awake and able to reach the endpoint. Inspect the result, cancel, run again or delete a task in the same panel. A new run may incur another charge. The worker receives no chat, browser or terminal context. Stopping the service interrupts running work and keeps queued tasks paused. Start it again to resume the queue. No login item is installed.

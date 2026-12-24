@@ -1,7 +1,10 @@
 package host
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -63,22 +66,30 @@ func TestProjectReadDiscardsStaleResults(t *testing.T) {
 
 func TestInspectChanges(t *testing.T) {
 	h := reviewHost(t)
+	h.runtime.Core = testCore(t)
+	gitBin, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("Git is required to prepare the fixture")
+	}
 	write := func(name, text string) {
 		if os.WriteFile(filepath.Join(h.space.folder.path, name), []byte(text), 0600) != nil {
 			t.Fatal("fixture write")
 		}
 	}
 	git := func(args ...string) {
-		c := exec.Command("/usr/bin/git", args...)
-		c.Env = []string{"HOME=" + t.TempDir(), "GIT_CONFIG_NOSYSTEM=1", "PATH=/usr/bin:/bin"}
+		c := exec.Command(gitBin, args...)
+		c.Env = []string{"HOME=" + t.TempDir(), "GIT_CONFIG_NOSYSTEM=1", "PATH=" + filepath.Dir(gitBin)}
 		c.Dir = h.space.folder.path
 		if c.Run() != nil {
 			t.Fatal("fixture git " + args[0])
 		}
 	}
 	git("init", "-q")
+	git("config", "core.autocrlf", "false")
 	write("data.txt", "one\n")
 	write("deleted", "gone\n")
+	write("clean", "same\n")
+	write(".gitignore", "ignored\n")
 	git("add", "--all")
 	git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "fixture")
 	write("data.txt", "staged\n")
@@ -87,9 +98,18 @@ func TestInspectChanges(t *testing.T) {
 	write("new file", "new\n")
 	write(".env", "skip\n")
 	write("file.key", "skip\n")
+	write("ignored", "skip\n")
 	if os.Remove(filepath.Join(h.space.folder.path, "deleted")) != nil {
 		t.Fatal("fixture remove")
 	}
+	index := filepath.Join(h.space.folder.path, ".git", "index")
+	original, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The host must not look up Git or honor ambient repository overrides.
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("GIT_DIR", t.TempDir())
 	list, err := h.Changes(t.Context(), h.space.version)
 	if err != nil || len(list.Files) != 3 {
 		t.Fatalf("changes count %d, %v", len(list.Files), err)
@@ -116,10 +136,177 @@ func TestInspectChanges(t *testing.T) {
 			t.Fatal("private path included")
 		}
 	}
-	if _, err := h.Inspect(t.Context(), h.space.version, ".env"); err == nil {
-		t.Fatal("private file exposed")
+	for _, name := range []string{".env", "clean", "ignored", "file.key", "missing", "data.*", "../data.txt", ""} {
+		if _, err := h.Inspect(t.Context(), h.space.version, name); err != errFile {
+			t.Fatal("unlisted file exposed", err)
+		}
+	}
+	if current, err := os.ReadFile(index); err != nil || !bytes.Equal(current, original) {
+		t.Fatal("Git reads changed the index")
+	}
+	// The page authorizes names only. Recheck the changed path and HEAD on
+	// every selection, even when the workspace revision has not advanced.
+	write("new file", "changed again\n")
+	if d, err := h.Inspect(t.Context(), h.space.version, "new file"); err != nil || d.After != "changed again\n" {
+		t.Fatal("stale working copy", err)
+	}
+	git("add", "data.txt")
+	git("-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "next")
+	if _, err := h.Inspect(t.Context(), h.space.version, "data.txt"); err != errFile {
+		t.Fatal("clean file remained visible", err)
+	}
+	write("data.txt", "further edits\n")
+	if d, err := h.Inspect(t.Context(), h.space.version, "data.txt"); err != nil || d.Before != "after\n" {
+		t.Fatal("stale HEAD", err)
+	}
+	git("mv", "clean", "renamed")
+	git("rm", "--cached", "data.txt")
+	git("add", "-N", "new file")
+	if _, err := h.Inspect(t.Context(), h.space.version, "renamed"); err != errFile {
+		t.Fatal("path was never shown", err)
+	}
+	list, err = h.Changes(t.Context(), h.space.version)
+	if err != nil || len(list.Files) != 5 {
+		t.Fatal("unexpected refresh", err)
+	}
+	want := map[string]string{"clean": "D ", "renamed": "A ", "data.txt": "D?", "new file": " A", "deleted": " D"}
+	for _, file := range list.Files {
+		if want[file.Path] != file.Index+file.Work {
+			t.Fatal("incorrect staged or working status")
+		}
+		delete(want, file.Path)
+	}
+	if d, err := h.Inspect(t.Context(), h.space.version, "data.txt"); err != nil || d.Before != "after\n" || d.After != "further edits\n" {
+		t.Fatal("recreated file lost one side", err)
 	}
 }
+
+func TestGitPageIsScopedToTheProject(t *testing.T) {
+	h := reviewHost(t)
+	h.runtime.Core = testCore(t)
+	rev := h.space.version
+	emptyRepository(t, h.space.folder.path)
+	if err := os.WriteFile(filepath.Join(h.space.folder.path, "one"), []byte("one"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if d, err := h.Inspect(t.Context(), rev, "one"); err != nil || d.After != "one" {
+		t.Fatal("direct preview did not check the list", err)
+	}
+	next := t.TempDir()
+	emptyRepository(t, next)
+	if err := os.WriteFile(filepath.Join(next, "two"), []byte("two"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	h.dialogs.Pick = func(context.Context, bool, string) (string, error) { return next, nil }
+	state, err := h.Choose(t.Context(), rev, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.Inspect(t.Context(), rev, "one"); err != errGone {
+		t.Fatal("stale selection accepted", err)
+	}
+	if d, err := h.Inspect(t.Context(), state.Revision, "two"); err != nil || d.After != "two" {
+		t.Fatal("previous project list retained", err)
+	}
+}
+
+func TestChangesLimitAndCancellation(t *testing.T) {
+	h := reviewHost(t)
+	h.runtime.Core = testCore(t)
+	rev := h.space.version
+	if _, err := h.Changes(t.Context(), rev); err != errGit {
+		t.Fatal("non-repository opened", err)
+	}
+	emptyRepository(t, h.space.folder.path)
+	for i := 0; i < maxChanges; i++ {
+		name := filepath.Join(h.space.folder.path, fmt.Sprintf("item-%03d", i))
+		if err := os.WriteFile(name, []byte("test"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, err := h.Changes(t.Context(), rev)
+	if err != nil || list.More || len(list.Files) != maxChanges {
+		t.Fatal("unexpected full page", err)
+	}
+	if err := os.WriteFile(filepath.Join(h.space.folder.path, "last"), []byte("extra"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	list, err = h.Changes(t.Context(), rev)
+	if err != nil || !list.More || len(list.Files) != maxChanges {
+		t.Fatal("unexpected truncated page", err)
+	}
+	if _, err := h.Inspect(t.Context(), rev, "last"); err != errFile {
+		t.Fatal("preview outside visible changes", err)
+	}
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := h.Changes(cancelled, rev); err == nil {
+		t.Fatal("ignored cancellation")
+	}
+	h.runtime.Core = ""
+	if _, err := h.Changes(t.Context(), rev); err != errRuntime {
+		t.Fatal("missing helper did not fail closed", err)
+	}
+}
+
+// An unborn repository needs no Git installation in the packaged smoke test.
+func emptyRepository(t *testing.T, root string) {
+	t.Helper()
+	for _, name := range []string{"objects", "refs/heads"} {
+		if err := os.MkdirAll(filepath.Join(root, ".git", name), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("ref: refs/heads/main\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestParseChanges(t *testing.T) {
+	for _, data := range []string{
+		"\x00", " M test", "bad\x00", "   \x00", " M .env\x00", "?? ../file\x00", " M test\x00?? \xff\x00",
+		"!! ignored\x00", "   clean\x00", "M? broken\x00", "U  invalid\x00",
+	} {
+		if got, err := parseChanges([]byte(data)); err != errGit || len(got.Files) != 0 {
+			t.Fatal("invalid or partial change list accepted")
+		}
+	}
+}
+
+func TestGitPathContract(t *testing.T) {
+	h := reviewHost(t)
+	h.runtime.Core = testCore(t)
+	folder := h.space.folder
+	emptyRepository(t, folder.path)
+	fixture, err := os.ReadFile("../../tests/fixtures/sensitive-paths.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var policy struct {
+		BlockedNames, BlockedEnvExamples, BlockedExtensions []string
+	}
+	if err := json.Unmarshal(fixture, &policy); err != nil {
+		t.Fatal(err)
+	}
+	names := append(policy.BlockedNames, policy.BlockedEnvExamples...)
+	for _, ext := range policy.BlockedExtensions {
+		names = append(names, "sample."+ext)
+	}
+	for _, name := range names {
+		if reviewable(name) || reviewable("src/"+name) {
+			t.Fatal("sensitive Git path allowed by host")
+		}
+		if name != ".git" {
+			if err := os.WriteFile(filepath.Join(folder.path, name), []byte("fixture"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if data, err := h.runtime.gitRead(t.Context(), folder, ""); err != nil || len(data) != 0 {
+		t.Fatal("sensitive path reached the Git pipe", err)
+	}
+}
+
 func TestReviewOnce(t *testing.T) {
 	for _, kind := range []string{"apply", "changed", "race", "reject", "deny", "linked"} {
 		t.Run(kind, func(t *testing.T) {

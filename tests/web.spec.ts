@@ -38,6 +38,7 @@ test("server localizes the first document and varies the response by locale inpu
   expect(landingHtml).toMatch(/<html\b[^>]*lang="zh-CN"/);
   expect(landingHtml).toContain("<title>Kipivo — 本地编程智能体</title>");
   expect(landingHtml).toContain("始终由你掌控的本地编程智能体。");
+  expect(landingHtml).toContain("Linux 仅支持独立的 Kipivo CLI。");
 
   const account = await request.get("/login", {
     headers: { "accept-language": "zh-CN,en;q=0.7" },
@@ -88,8 +89,11 @@ test("landing page renders localized content, interactive workbench, navigates t
   await page.getByRole("button", { name: "Reset preview" }).click();
   await expect(page.getByText("Awaiting confirmation")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Command line" }).click();
-  await expect(page.getByText("git diff HEAD~1 | pnpm dev chat --project .")).toBeVisible();
+  await expect(page.getByText(/On Linux, use the standalone Kipivo CLI/)).toBeVisible();
+  await page.getByRole("tab", { name: "Command line" }).press("Enter");
+  await expect(page.getByText("git diff HEAD~1 | kipivo chat --project .")).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText(/Linux supports the CLI only/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("tab", { name: "Background daemon" }).click();
   await expect(page.getByText("Audit workspace security boundaries")).toBeVisible();
 
@@ -102,6 +106,8 @@ test("landing page renders localized content, interactive workbench, navigates t
   await expect(page.getByText(/Inspected 2 files in read-only mode/)).toBeVisible();
 
   await changeLanguage(page, "zh-CN", "landing");
+  await page.reload();
+  await expect(page.getByText(/Linux 仅支持独立的 Kipivo CLI/)).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "始终由你掌控的本地编程智能体。" }),
   ).toBeVisible();

@@ -4,23 +4,23 @@ Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with a
 
 ## Workspace Units
 
-| Unit                | Role                                                                                                  | Allowed internal dependencies                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/api`          | Hono + Nitro + oRPC API and Better Auth server                                                        | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol` |
-| `apps/web`          | TanStack Start web app and account views                                                              | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/ui` |
-| `apps/relay`        | WebSocket relay service                                                                               | `@kipivo/protocol`                                                                                    |
-| `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                                               | `@kipivo/agent/worker` in the desktop build only                                                      |
-| `internal/`         | Go packages for the window, host, agent events and isolated browser                                   | Imported by `apps/desktop` under root `go.mod`                                                        |
-| `packages/agent`    | Node.js Pi worker, model profiles, context and project tools                                          | None                                                                                                  |
-| `packages/auth`     | Better Auth server/client/proxy adapters                                                              | `@kipivo/db`                                                                                          |
-| `packages/contract` | Shared oRPC API contract                                                                              | None                                                                                                  |
-| `packages/db`       | Drizzle schema, migrations, and PGlite test harness                                                   | None                                                                                                  |
-| `packages/i18n`     | Web catalogs, request locales and browser preference helpers                                          | None                                                                                                  |
-| `packages/protocol` | Shared Zod schemas for relay and task payloads                                                        | None                                                                                                  |
-| `packages/tsconfig` | Shared strict TypeScript compiler presets                                                             | None                                                                                                  |
-| `packages/ui`       | Shared Voidmix UI components and theme tokens                                                         | None                                                                                                  |
-| `crates/core`       | Bundled Rust helper (`kipivo-core`): macOS Seatbelt sandbox (`exec`) + Tree-sitter (`outline`, `map`) | Standalone Rust binary invoked by `apps/desktop` over subprocess boundary                             |
-| `tests/fixtures/`   | Shared test data for desktop tool messages and sensitive-path exclusions                              | Verified by automated tests across Go, Rust, and TypeScript                                           |
+| Unit                | Role                                                                              | Allowed internal dependencies                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/api`          | Hono + Nitro + oRPC API and Better Auth server                                    | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol` |
+| `apps/web`          | TanStack Start web app and account views                                          | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/ui` |
+| `apps/relay`        | WebSocket relay service                                                           | `@kipivo/protocol`                                                                                    |
+| `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                           | `@kipivo/agent/worker` in the desktop build only                                                      |
+| `internal/`         | Go packages for the window, host, agent events and isolated browser               | Imported by `apps/desktop` under root `go.mod`                                                        |
+| `packages/agent`    | Node.js Pi worker, model profiles, context and project tools                      | None                                                                                                  |
+| `packages/auth`     | Better Auth server/client/proxy adapters                                          | `@kipivo/db`                                                                                          |
+| `packages/contract` | Shared oRPC API contract                                                          | None                                                                                                  |
+| `packages/db`       | Drizzle schema, migrations, and PGlite test harness                               | None                                                                                                  |
+| `packages/i18n`     | Web catalogs, request locales and browser preference helpers                      | None                                                                                                  |
+| `packages/protocol` | Shared Zod schemas for relay and task payloads                                    | None                                                                                                  |
+| `packages/tsconfig` | Shared strict TypeScript compiler presets                                         | None                                                                                                  |
+| `packages/ui`       | Shared Voidmix UI components and theme tokens                                     | None                                                                                                  |
+| `crates/core`       | Bundled Rust helper for Git status and HEAD reads, macOS Seatbelt and Tree-sitter | Standalone Rust binary invoked by `apps/desktop` over subprocess boundary                             |
+| `tests/fixtures/`   | Shared test data for desktop tool messages and sensitive-path exclusions          | Verified by automated tests across Go, Rust, and TypeScript                                           |
 
 ## Desktop Host Layering (`apps/desktop`)
 
@@ -29,12 +29,12 @@ React WebView UI (apps/desktop/src/)
     │ typed MyGo IPC bindings (apps/desktop/src/bindings.gen.ts)
 internal/window (replaceable window/runtime/dialog interface; sole importer of egoist/mygo)
     │
-internal/host (Go control plane: permissions, sessions, PTYs, Git/patch, device auth, ACP, tasks)
+internal/host (Go control plane: permissions, sessions, PTYs, diff/patch, device auth, ACP, tasks)
     ├── internal/agent (CLI frames, public events and bounded replies)
     ├── internal/browser (chromedp + single-host allowlist proxy + ephemeral Chrome profiles)
     ├── Contents/Helpers/node + Resources/agent.mjs (Pi Agent Core over framed stdio)
     ├── Contents/Helpers/rg (ripgrep search)
-    └── Contents/Helpers/kipivo-core (Rust: Seatbelt command sandbox + Tree-sitter outline/map)
+    └── Contents/Helpers/kipivo-core (Rust: Git reads + Seatbelt sandbox + Tree-sitter)
 ```
 
 ## WebView state
@@ -73,11 +73,19 @@ The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/hos
 | [Task store](./internal/host/task_store.go)           | Queue transactions, process locks and individual answer files                 |
 | [Task worker](./internal/host/task_worker.go)         | Exclusive service lifetime, task claims, cancellation polling and execution   |
 | [Terminal manager](./internal/host/terminal.go)       | Terminal handles, PTYs and process cleanup                                    |
+| [Changes](./internal/host/changes.go)                 | Working-copy reads, bounded diff generation and patch previews                |
+| [Git reader](./crates/core/src/git.rs)                | Repository root verification, filtered status and HEAD blobs                  |
 | [Native tools](./internal/host/tools.go)              | Per-turn browser, ripgrep and structure requests from Pi                      |
 
 `Host.change` serializes foreground edits. Switching conversations drops the session and all grants. Changing permissions invalidates the worker and its executable approval while keeping the new grants. A canceled picker or an edit to an unrelated program leaves the active session intact. [Session scope tests](./internal/host/session_scope_test.go) cover these transitions. Each successful edit publishes one revision.
 
 The host checks the workspace revision and reserves a fresh run ID before requesting consent. It sends `started` and all subsequent updates as [`TurnEvent`](./internal/host/events.go) values with the same `runId`. The [WebView stream](./apps/desktop/src/turn-stream.ts) scopes Stop and its acknowledgement to that submission. The host keeps run IDs out of saved exchanges. Execution runs outside the workspace mutex and commits once. Workspace changes reject competing mutations. Task lists and Git reads remain available during inference. Git reads discard results if the workspace revision or directory identity changes. New tasks and shells recheck their revision after native consent. The bridge can encode an earlier snapshot while the next revision is being prepared, so edits use copy-on-write for published proposals.
+
+The Changes panel uses one `kipivo-core` subprocess to list files and one per file selection. The Rust helper uses vendored libgit2 without SSH or HTTPS support. It never contacts remotes or updates the index. `git-status --root <dir>` emits up to 300 NUL-terminated records of the form `XY path`. A final empty record signals more entries. Go remembers only those paths for the current workspace revision and clears them on a revision change or reset.
+
+For large worktrees the [parallel reader](./crates/core/src/git/parallel.rs) may divide the scan among three threads. It derives names from HEAD, the index and the working directory so that removed directories and index-only paths remain visible. If one directory contains most tracked files, the reader can divide it by its immediate children. It merges the ordered results before applying the page limit. It falls back to a single scan for conflicts, ambiguous partitions or a detected change to the index or HEAD tree.
+
+A direct preview with no page yet first loads the same bounded list. After the host validates membership, `git-inspect --root <dir> <relative-file>` rechecks status for that exact path and returns `worktree` or `deleted`, a NUL and the bounded HEAD text. The host validates the reply, reads the current file under a pinned directory when needed and generates the unified diff. The WebView cannot request an arbitrary revision or blob. Patch approval and writes remain in Go.
 
 The foreground job captures only the executable selected for that turn. The same driver supplies its identity check, consent prompt and session factory. Replacing a program detaches its conversations. Replacing the active program selects a new draft, triggering the same cleanup as a chat switch. Detached tasks use built-in model profiles and a separate read-only Pi worker.
 
@@ -106,5 +114,7 @@ The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies 
 See [docs/scope.md](./docs/scope.md) for detailed desktop threat model, limits, and verification details, and [docs/database.md](./docs/database.md) for PostgreSQL setup and migrations.
 
 ## Desktop platforms
+
+The supported desktop targets are macOS arm64/x64 and Windows x64. On Linux the client is the standalone [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux). Linux service deployments and CI remain supported.
 
 [Desktop release metadata](apps/desktop/scripts/lib/release.mjs) defines both the macOS app layout and the portable Windows x64 directory. Build, manifest and extraction checks consume the same layout. The Go host resolves helpers next to the installed application. Platform files own process control, private file checks, locking and terminal transport. Windows uses WebView2 and ConPTY. The host only advertises ACP terminal execution where the native sandbox is available. See [desktop releases](docs/scope.md#desktop-releases).

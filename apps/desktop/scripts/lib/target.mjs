@@ -1,6 +1,10 @@
 export class UnsupportedTargetError extends Error {
   constructor(platform, arch) {
-    super(`The desktop host requires macOS arm64/x64 or Windows x64 (got ${platform}/${arch})`);
+    super(
+      platform === "linux"
+        ? "Linux supports the Kipivo CLI only. Desktop builds require macOS or Windows."
+        : `The desktop host requires macOS arm64/x64 or Windows x64 (got ${platform}/${arch})`,
+    );
     this.name = "UnsupportedTargetError";
   }
 }

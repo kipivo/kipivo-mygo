@@ -19,7 +19,8 @@
 
 - Share reusable web views and theme tokens through `@kipivo/ui`. Pass data and actions as props. Preserve TanStack Start's route filenames and regenerate `routeTree.gen.ts` with `pnpm --filter web generate`.
 - Keep native desktop permissions, process lifetimes, device credentials, and browser isolation in the Go host (`internal/host`). Keep MyGo runtime calls strictly inside `internal/window`. Refresh WebView bindings with `pnpm generate:desktop`.
-- Keep Go-to-Rust integration on subprocess boundaries without CGo. Build OS-level sandboxing and AST/indexing capabilities into the single `kipivo-core` helper (`crates/core`), packaged under `Contents/Helpers/kipivo-core`.
+- Keep the Go host on `CGO_ENABLED=0`. Run Git status and HEAD reads, OS-level sandboxing and AST/indexing in the single bundled `kipivo-core` subprocess (`crates/core`). Keep working-copy access, diff generation and patch approvals in Go.
+- Support desktop builds only on macOS and Windows. Linux is CLI-only. Keep Linux web, API, relay and CI jobs independent of desktop packaging.
 - Keep sensitive-path exclusions aligned with `tests/fixtures/sensitive-paths.json` across Go, Rust, and TypeScript.
 - The web app uses `@kipivo/auth/client` and `@kipivo/contract/api`. Authentication policy and Drizzle access stay on the server. Preserve session verification, origin checks, and CSRF protection. Review migration SQL and snapshots together. Apply migrations only to an explicitly selected database.
 
@@ -43,7 +44,7 @@ Report what passed and explain the impact of anything left unverified.
 Edit project skills in `skills/kipivo-*/` and register them here. Put task-specific guides in each skill’s `references/` directory and link them from `SKILL.md`. Resolve relative links from the document that contains them. `pnpm check:skills` verifies the index, local links, editor metadata and third-party pins.
 
 - Use [kipivo-workspace](./skills/kipivo-workspace/SKILL.md) for pnpm, TypeScript, Turborepo, Lefthook, CI, skill discovery, and troubleshooting failed checks.
-- Use [kipivo-desktop](./skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (Seatbelt sandbox & Tree-sitter), ACP, Pi worker, macOS and Windows packaging, WebView translations, and native dialog languages.
+- Use [kipivo-desktop](./skills/kipivo-desktop/SKILL.md) for MyGo, the Go host, `kipivo-core` (read-only Git, Seatbelt sandbox and Tree-sitter), ACP, Pi worker, macOS and Windows packaging, WebView translations, and native dialog languages.
 - Use [kipivo-web](./skills/kipivo-web/SKILL.md) for routes, browser sessions, shared React views, web translations, and server locale selection.
 - Use [kipivo-api](./skills/kipivo-api/SKILL.md) for Hono, oRPC, Better Auth, and database work.
 - Consult the pinned [oRPC](./.agents/skills/orpc/SKILL.md), [contract design](./.agents/skills/orpc-contract/SKILL.md), [Turborepo](./.agents/skills/turborepo/SKILL.md), [React](./.agents/skills/vercel-react-best-practices/SKILL.md), and [PostgreSQL](./.agents/skills/supabase-postgres-best-practices/SKILL.md) references as needed.

@@ -30,15 +30,6 @@ func executable(path string) bool {
 	info, err := os.Lstat(path)
 	return err == nil && info.Mode().IsRegular()
 }
-func gitPath() string {
-	for _, key := range []string{"ProgramFiles", "ProgramFiles(x86)"} {
-		p := filepath.Join(os.Getenv(key), "Git", "cmd", "git.exe")
-		if executable(p) {
-			return p
-		}
-	}
-	return ""
-}
 func groupProcess(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_NO_WINDOW}
 }

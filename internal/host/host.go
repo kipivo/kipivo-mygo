@@ -22,6 +22,7 @@ type Host struct {
 	terminals terminalManager
 	runtime   Runtime
 	dialogs   Dialogs
+	gitPaths  []string // Visible Git paths for this revision, replaced as a unit.
 }
 
 func New(r Runtime, d Dialogs) *Host {
@@ -36,6 +37,7 @@ func (h *Host) snapshot() State { return h.space.snapshot(h.auth.public()) }
 
 // Every successful operation publishes exactly one new revision.
 func (h *Host) publish() State {
+	h.gitPaths = nil
 	h.space.version++
 	return h.snapshot()
 }
@@ -51,6 +53,7 @@ func (h *Host) beginReset() func() {
 	h.auth.flow.Store(nil)
 	resume := h.turns.drain()
 	h.mu.Lock()
+	h.gitPaths = nil
 	h.auth.flow.Store(nil)
 	h.release()
 	h.terminals.reset()

@@ -7,3 +7,7 @@ opt-level = "z"
 lto = "thin"
 strip = true
 panic = "abort"
+
+# Keep the helper small while optimizing libgit2's index and worktree scans.
+[profile.release.package.libgit2-sys]
+opt-level = 3

@@ -48,10 +48,7 @@ export function toolReleases(target, targets = pins.targets) {
   const triple = target.replace(/-pc-windows-(gnu|gnullvm)$/, "-pc-windows-msvc");
   const entry = Object.hasOwn(targets, triple) && targets[triple];
   if (!entry) throw new Error("No pinned desktop tools for " + target);
-  if (
-    !/^[a-z0-9_-]+$/.test(triple) ||
-    !/^(darwin|linux|win)-(arm64|x64)(-musl)?$/.test(entry.nodePlatform)
-  )
+  if (!/^[a-z0-9_-]+$/.test(triple) || !/^(darwin|win)-(arm64|x64)$/.test(entry.nodePlatform))
     throw new Error("Invalid download platform for " + triple);
   for (const name of ["node", "rg"]) {
     if (!/^[a-f0-9]{64}$/.test(entry[name]))

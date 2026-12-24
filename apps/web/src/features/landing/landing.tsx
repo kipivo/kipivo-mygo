@@ -121,7 +121,7 @@ export function Landing() {
       {/* Panoramic Swiss Alps workflow stage + auto-advancing hairline tabs */}
       <SurfacesShowcase />
 
-      {/* Interactive glowing Rust boundary node-graph */}
+      {/* Interactive desktop permissions graph */}
       <BoundaryBand />
 
       {/* Interactive CLI & runtime streaming playground */}

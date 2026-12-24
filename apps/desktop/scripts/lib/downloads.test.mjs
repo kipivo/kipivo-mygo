@@ -23,9 +23,6 @@ test("installer runtimes follow the workspace version and target architecture", 
   const targets = [
     ["aarch64-apple-darwin", "darwin-arm64.tar.gz"],
     ["x86_64-apple-darwin", "darwin-x64.tar.gz"],
-    ["aarch64-unknown-linux-gnu", "linux-arm64.tar.gz"],
-    ["x86_64-unknown-linux-gnu", "linux-x64.tar.gz"],
-    ["x86_64-unknown-linux-musl", "linux-x64-musl.tar.gz"],
     ["aarch64-pc-windows-msvc", "win-arm64.zip"],
     ["x86_64-pc-windows-msvc", "win-x64.zip"],
     ["x86_64-pc-windows-gnu", "win-x64.zip"],
@@ -41,7 +38,14 @@ test("installer runtimes follow the workspace version and target architecture", 
     assert.equal(rg.binary.endsWith(".exe"), suffix.endsWith(".zip"));
     assert.ok(rg.archive.includes(target.replace(/-windows-gnu$/, "-windows-msvc")));
   }
-  assert.throws(() => toolReleases("unlisted-target"), /No pinned desktop tools/);
+  for (const target of [
+    "unlisted-target",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-unknown-linux-musl",
+  ]) {
+    assert.throws(() => toolReleases(target), /No pinned desktop tools/);
+  }
 });
 
 test("downloaded archives are verified before publication and rechecked offline", async ({

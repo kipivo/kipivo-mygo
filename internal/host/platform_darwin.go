@@ -35,7 +35,6 @@ func hostBinary(dir string) string { return filepath.Join(dir, "Contents", "MacO
 func serviceEnv(root string) []string {
 	return []string{"HOME=" + root, "PATH=/usr/bin:/bin", "CFFIXED_USER_HOME=" + root}
 }
-func gitPath() string { return "/usr/bin/git" }
 func ensureProfile(path string) error {
 	if !filepath.IsAbs(path) {
 		return errConfig

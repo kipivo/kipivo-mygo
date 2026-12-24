@@ -94,6 +94,16 @@ async function rustNotices() {
       body = "Copyright (c) " + owner + "\n\nPermission is hereby granted" + mitTerms;
     }
     if (!body) throw new Error("License text missing for Rust crate " + pkg.name);
+    // The bindings' licenses do not cover their bundled native sources.
+    if (pkg.name === "libgit2-sys") {
+      sections.push("libgit2\n\n" + (await readFile(join(dir, "libgit2/COPYING"), "utf8")));
+      sections.push(
+        "reftable\n\n" + (await readFile(join(dir, "libgit2/deps/reftable/LICENSE"), "utf8")),
+      );
+    }
+    if (pkg.name === "libz-sys") {
+      sections.push("zlib\n\n" + (await readFile(join(dir, "src/zlib/LICENSE"), "utf8")));
+    }
     sections.push(
       [pkg.name + " " + pkg.version + " (" + (pkg.license ?? "unknown") + ")", body].join("\n\n"),
     );

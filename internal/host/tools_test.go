@@ -63,14 +63,23 @@ func TestStoppedWorker(t *testing.T) {
 	finish()
 }
 
-func TestCoreOutlineAndMap(t *testing.T) {
-	core, err := filepath.Abs("../../apps/desktop/.cache/runtime/kipivo-core")
+func testCore(t *testing.T) string {
+	t.Helper()
+	if bundle := os.Getenv("KIPIVO_TEST_BUNDLE"); bundle != "" {
+		return Bundle(bundle).Core
+	}
+	core, err := filepath.Abs("../../apps/desktop/.cache/runtime/kipivo-core" + exeSuffix)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !executable(core) {
 		t.Skip("kipivo-core helper not built yet")
 	}
+	return core
+}
+
+func TestCoreOutlineAndMap(t *testing.T) {
+	core := testCore(t)
 	root := t.TempDir()
 	real, err := filepath.EvalSymlinks(root)
 	if err != nil {

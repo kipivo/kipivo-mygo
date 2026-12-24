@@ -4,8 +4,8 @@ import alpinePeaksUrl from "../../assets/images/alpine-peaks.webp";
 
 type SurfaceTab = "desktop" | "cli" | "background";
 
-const cliSnippet = `pnpm dev models
-git diff HEAD~1 | pnpm dev chat --project .`;
+const cliModels = "kipivo models";
+const cliReview = "git diff HEAD~1 | kipivo chat --project .";
 
 const tabOrder: readonly SurfaceTab[] = ["desktop", "cli", "background"];
 
@@ -71,7 +71,7 @@ export function SurfacesShowcase() {
   async function copyCli() {
     setAutoPlay(false);
     try {
-      await navigator.clipboard.writeText(cliSnippet);
+      await navigator.clipboard.writeText(`${cliModels}\n${cliReview}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -189,12 +189,10 @@ export function SurfacesShowcase() {
                 <pre className="overflow-x-auto">
                   <code>
                     <span className="text-[#64748b]">$ </span>
-                    <span className="text-white">pnpm dev models</span>
+                    <span className="text-white">{cliModels}</span>
                     {"\n"}
                     <span className="text-[#64748b]">$ </span>
-                    <span className="text-[#38bdf8]">
-                      git diff HEAD~1 | pnpm dev chat --project .
-                    </span>
+                    <span className="text-[#38bdf8]">{cliReview}</span>
                     {"\n"}
                     <span className="text-emerald-400">
                       {"  "}✓ read-only session · 0 direct writes
@@ -213,14 +211,14 @@ export function SurfacesShowcase() {
             <div className="grid gap-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-mono text-[11px] text-[#647082]">kipivo-daemon · sqlite</p>
+                  <p className="font-mono text-[11px] text-[#647082]">kipivo tasks list</p>
                   <p className="mt-0.5 text-base font-semibold tracking-tight text-[#0f1115]">
                     {t("landing.surfaces.backgroundTitle")}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-700">
                   <span className="size-1.5 animate-pulse rounded-full bg-sky-500" />
-                  SQLite
+                  CLI
                 </span>
               </div>
 

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -19,7 +20,11 @@ var (
 	errConflict = errors.New("PATCH_CHANGED")
 )
 
-const maxView = 256 << 10
+const (
+	maxView       = 256 << 10
+	maxChanges    = 300
+	maxReviewPath = 1024
+)
 
 type Change struct {
 	Path  string `json:"path"`
@@ -40,7 +45,7 @@ type Comparison struct {
 }
 
 func reviewable(name string) bool {
-	if !utf8.ValidString(name) || len(name) > 1024 || !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != name || strings.ContainsAny(name, "\\:\r\n\t\x00") {
+	if !utf8.ValidString(name) || len(name) > maxReviewPath || !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != name || strings.ContainsAny(name, "\\:\r\n\t\x00") {
 		return false
 	}
 	for _, part := range strings.Split(strings.ToLower(name), "/") {
@@ -123,50 +128,55 @@ func compare(name string, old, new []byte) (Comparison, error) {
 	return Comparison{Path: name, Before: a, After: b, Diff: unifiedDiff(name, a, b)}, nil
 }
 
-func gitRead(ctx context.Context, dir string, limit int, args ...string) ([]byte, error) {
-	git := gitPath()
-	if git == "" {
-		return nil, errGit
+// Run one bundled helper per request, with no inherited Git environment.
+// The host retains directory identity, cancellation and output limits.
+func (r Runtime) gitRead(ctx context.Context, folder identity, name string) ([]byte, error) {
+	if !executable(r.Core) {
+		return nil, errRuntime
 	}
-	argv := []string{"--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull, "-c", "submodule.recurse=false"}
-	cmd := command(ctx, dir, []string{"PATH=" + filepath.Dir(git), "HOME=/var/empty", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_TERMINAL_PROMPT=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C"}, git, append(argv, args...)...)
+	args := []string{"git-status", "--root", folder.path}
+	limit := maxChanges*(maxReviewPath+4) + 1
+	failure := errGit
+	if name != "" {
+		args = []string{"git-inspect", "--root", folder.path, name}
+		limit = len("worktree\x00") + maxView
+		failure = errFile
+	}
+	cmd := command(ctx, folder.path, []string{}, r.Core, args...)
 	data, overflow, err := output(cmd, nil, limit)
-	if overflow {
-		return nil, errFile
-	}
-	if err != nil {
-		return nil, errGit
+	if err != nil || overflow {
+		return nil, failure
 	}
 	return data, nil
 }
-func changedFiles(ctx context.Context, folder identity) (Changes, error) {
-	var list = Changes{Files: []Change{}}
-	if !folder.valid() {
-		return list, errProject
-	}
-	root, err := gitRead(ctx, folder.path, 8192, "rev-parse", "--show-toplevel")
-	if err != nil || filepath.FromSlash(strings.TrimSpace(string(root))) != folder.path {
-		return list, errGit
-	}
-	data, err := gitRead(ctx, folder.path, 4<<20, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=all")
-	if err != nil {
-		return list, err
-	}
-	for _, entry := range bytes.Split(data, []byte{0}) {
-		if len(entry) < 4 || entry[2] != ' ' {
-			continue
-		}
-		name := string(entry[3:])
-		if !reviewable(name) {
-			continue
-		}
-		if len(list.Files) >= 300 {
+
+// Each record is XY, a space, the UTF-8 path and a NUL. A final empty
+// record after a full page indicates at least one more eligible change.
+func parseChanges(data []byte) (Changes, error) {
+	list := Changes{Files: []Change{}}
+	for len(data) != 0 {
+		entry, rest, ok := bytes.Cut(data, []byte{0})
+		if len(list.Files) == maxChanges && ok && len(entry) == 0 && len(rest) == 0 {
 			list.More = true
 			break
 		}
-		list.Files = append(list.Files, Change{name, string(entry[0]), string(entry[1])})
+		if !ok || len(list.Files) == maxChanges || len(entry) < 4 || entry[2] != ' ' ||
+			!validStatus(entry[0], entry[1]) || !reviewable(string(entry[3:])) {
+			return Changes{}, errGit
+		}
+		list.Files = append(list.Files, Change{string(entry[3:]), string(entry[0]), string(entry[1])})
+		data = rest
 	}
 	return list, nil
+}
+
+func validStatus(index, work byte) bool {
+	switch string([]byte{index, work}) {
+	case "??", "D?", " A", "DD", "AU", "UD", "UA", "DU", "AA", "UU":
+		return true
+	}
+	return (index != ' ' || work != ' ') &&
+		strings.ContainsRune(" AMDT", rune(index)) && strings.ContainsRune(" MDT", rune(work))
 }
 
 // Git and diff generation may outlive a project switch. Discard the result
@@ -176,6 +186,9 @@ func readProject[T any](h *Host, rev int, read func(identity) (T, error)) (T, er
 	folder, err := h.projectAt(rev)
 	if err != nil {
 		return zero, err
+	}
+	if !folder.valid() {
+		return zero, errProject
 	}
 	result, err := read(folder)
 	if err != nil {
@@ -193,47 +206,86 @@ func readProject[T any](h *Host, rev int, read func(identity) (T, error)) (T, er
 func (h *Host) Changes(ctx context.Context, rev int) (Changes, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	return readProject(h, rev, func(folder identity) (Changes, error) {
-		return changedFiles(ctx, folder)
+	list, err := readProject(h, rev, func(folder identity) (Changes, error) {
+		data, err := h.runtime.gitRead(ctx, folder, "")
+		if err != nil {
+			return Changes{}, err
+		}
+		return parseChanges(data)
 	})
+	if err != nil {
+		return Changes{}, err
+	}
+	paths := make([]string, len(list.Files))
+	for i, file := range list.Files {
+		paths[i] = file.Path
+	}
+	if err := h.lockRevision(rev); err != nil {
+		return Changes{}, err
+	}
+	h.gitPaths = paths
+	h.mu.Unlock()
+	return list, nil
+}
+
+// A preview must belong to the last bounded page for this workspace. A
+// direct request before the panel opens must pass the same listing check.
+func (h *Host) checkListed(ctx context.Context, rev int, name string) error {
+	if err := h.lockRevision(rev); err != nil {
+		return err
+	}
+	paths := h.gitPaths
+	h.mu.Unlock()
+	if paths == nil {
+		list, err := h.Changes(ctx, rev)
+		if err != nil {
+			return err
+		}
+		for _, file := range list.Files {
+			if file.Path == name {
+				return nil
+			}
+		}
+	} else if slices.Contains(paths, name) {
+		return nil
+	}
+	return errFile
 }
 
 func (h *Host) Inspect(ctx context.Context, rev int, name string) (Comparison, error) {
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
-	return readProject(h, rev, func(folder identity) (Comparison, error) {
-		return inspectFile(ctx, folder, name)
-	})
-}
-
-func inspectFile(ctx context.Context, folder identity, name string) (Comparison, error) {
-	list, err := changedFiles(ctx, folder)
-	if err != nil {
+	if !reviewable(name) {
+		return Comparison{}, errFile
+	}
+	if err := h.checkListed(ctx, rev, name); err != nil {
 		return Comparison{}, err
 	}
-	for _, c := range list.Files {
-		if c.Path != name {
-			continue
+	return readProject(h, rev, func(folder identity) (Comparison, error) {
+		data, err := h.runtime.gitRead(ctx, folder, name)
+		if err != nil {
+			return Comparison{}, err
 		}
-		var old, new []byte
-		if c.Index != "?" && c.Index != "A" {
-			old, err = gitRead(ctx, folder.path, maxView, "cat-file", "blob", "HEAD:"+name)
-			if err != nil {
-				return Comparison{}, errFile
-			}
+		source, old, ok := bytes.Cut(data, []byte{0})
+		if !ok {
+			return Comparison{}, errFile
 		}
-		if c.Work != "D" && c.Index != "D" {
+		switch string(source) {
+		case "deleted":
+			return compare(name, old, nil)
+		case "worktree":
 			root, err := openParent(folder, name)
 			if err != nil {
 				return Comparison{}, err
 			}
 			defer root.Close()
-			new, _, err = readLocal(root, name)
+			current, _, err := readLocal(root, name)
 			if err != nil {
 				return Comparison{}, err
 			}
+			return compare(name, old, current)
+		default:
+			return Comparison{}, errFile
 		}
-		return compare(name, old, new)
-	}
-	return Comparison{}, errFile
+	})
 }
