@@ -1,0 +1,39 @@
+internal/host/storage_test.go
+  s_44d316d3b4357c::t_be69b16208158c 1-22
+internal/host/service_test.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 72
+internal/host/library.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 21-22,57,62,67,82,99,107,114
+internal/host/workspace.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 128
+internal/host/storage.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 81,90-107
+internal/host/packaged_test.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 58
+internal/host/tasks.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 99,125
+internal/host/tasks_test.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 100
+internal/host/service.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 75
+internal/host/library_test.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 16-17,21,45
+internal/host/task_queue.go
+  s_44d316d3b4357c::t_0aa6b583ac49b2 26-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "d093d9a594605a3af9661a61919f36c3b1bc6c70",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
