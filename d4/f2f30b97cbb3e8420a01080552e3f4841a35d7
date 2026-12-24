@@ -1,0 +1,25 @@
+internal/host/task_store.go
+  s_44d316d3b4357c::t_c859fa2cfedc8d 1-115
+internal/host/service.go
+  s_44d316d3b4357c::t_c859fa2cfedc8d 51-52,64,123-125,157
+internal/host/task_store_test.go
+  s_44d316d3b4357c::t_d1b92b67413ef6 1-51
+internal/host/tasks.go
+  s_44d316d3b4357c::t_c859fa2cfedc8d 25,37,99,103-107,152-153,179-181,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "d4f2f30b97cbb3e8420a01080552e3f4841a35d7",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
