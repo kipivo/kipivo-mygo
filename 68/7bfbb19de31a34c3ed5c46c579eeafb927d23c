@@ -1,0 +1,28 @@
+internal/host/task_queue_test.go
+  s_44d316d3b4357c::t_b7cd6d31faf3b0 1-37
+internal/host/task_queue.go
+  s_44d316d3b4357c::t_6d3bd710c82f04 1-169
+internal/host/service.go
+  s_44d316d3b4357c::t_6d3bd710c82f04 52,78,84-85,90,103,126,147-150,152,155,162,165
+internal/host/tasks_test.go
+  s_44d316d3b4357c::t_517320c75e3906 16
+  s_44d316d3b4357c::t_cf19c7d6960353 4,9-15
+internal/host/tasks.go
+  s_44d316d3b4357c::t_6d3bd710c82f04 175,198,243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "687bfbb19de31a34c3ed5c46c579eeafb927d23c",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": null
+    }
+  }
+}
