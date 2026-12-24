@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kipivo Localization"
+  short_description: "Localize the web app, MyGo WebView and native dialogs"
+  default_prompt: "Use $kipivo-i18n to update the affected translations and test locale selection in both languages."

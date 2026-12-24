@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "vitest";
+import { assertHostArtifacts, checkHostArtifacts, REQUIRED_HOST_ARTIFACTS } from "./preflight.mjs";
+
+test("preflight reports missing artifacts and passes once all prepared files exist", async () => {
+  const root = await mkdtemp(join(tmpdir(), "kipivo-preflight-"));
+  try {
+    assert.deepEqual(await checkHostArtifacts(root), [...REQUIRED_HOST_ARTIFACTS]);
+    await assert.rejects(() => assertHostArtifacts(root), /pnpm prepare:host/);
+
+    for (const relative of REQUIRED_HOST_ARTIFACTS) {
+      const target = join(root, relative);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, "ok", {
+        mode: relative.startsWith(".cache/runtime/") ? 0o755 : 0o644,
+      });
+    }
+
+    assert.deepEqual(await checkHostArtifacts(root), []);
+    await assertHostArtifacts(root);
+
+    await chmod(join(root, ".cache/runtime/kipivo-core"), 0o644);
+    await rm(join(root, ".cache/runtime/rg"));
+    await symlink("node", join(root, ".cache/runtime/rg"));
+    await rm(join(root, "embed/app/index.html"));
+    await mkdir(join(root, "embed/app/index.html"));
+    await writeFile(join(root, ".cache/worker/agent.mjs"), "");
+    assert.deepEqual(await checkHostArtifacts(root), [
+      "embed/app/index.html",
+      ".cache/runtime/rg",
+      ".cache/runtime/kipivo-core",
+      ".cache/worker/agent.mjs",
+    ]);
+    await assert.rejects(
+      () => assertHostArtifacts(root),
+      /invalid.*kipivo-core.*pnpm prepare:host/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

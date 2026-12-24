@@ -1,0 +1,29 @@
+export function isDesktopSession(userAgent: string | null) {
+  const cleaned = userAgent?.trim();
+  if (!cleaned) return false;
+  return /^Kipivo-Desktop\/\S+$/i.test(cleaned);
+}
+
+export function summarizeClient(userAgent: string | null) {
+  const cleaned = userAgent?.trim();
+  if (!cleaned) return null;
+  if (isDesktopSession(cleaned)) return "Kipivo Desktop";
+  return cleaned.length > 64 ? cleaned.slice(0, 61) + "…" : cleaned;
+}
+
+export function normalizeDeviceCode(value: string) {
+  return value.replace(/[\s-]/g, "").toUpperCase();
+}
+
+export function isValidDeviceCode(code: string) {
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(code);
+}
+
+export function userInitials(name: string, email: string) {
+  const source = name.trim() || email.trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}

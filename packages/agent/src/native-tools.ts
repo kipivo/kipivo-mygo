@@ -1,0 +1,121 @@
+// Private framed requests between the desktop worker and the Go host.
+const prefix = "\x1e";
+
+type Result = { text: string; truncated: boolean };
+type Call = {
+  operation: "search" | "outline" | "map" | "browser" | "close" | "change";
+  option: string;
+  input: string;
+};
+
+export function nativeTools(
+  send: (frame: string) => void,
+  options: { browserHost?: string; diff?: boolean } = {},
+) {
+  let sequence = 0;
+  let disconnected = false;
+  let pending: { id: number; resolve: (result: Result) => void; reject: () => void } | undefined;
+  let host: string | undefined;
+
+  async function request({ operation, option, input }: Call, signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    if (disconnected || pending || ["\r", "\n", "\0", prefix].some((c) => input.includes(c)))
+      throw new Error("Invalid tool request");
+    const id = ++sequence;
+    const { promise, resolve, reject } = Promise.withResolvers<Result>();
+    pending = { id, resolve, reject: () => reject(new Error("Native tool unavailable")) };
+    const cancel = () => send(prefix + id + "\tcancel");
+    try {
+      signal?.addEventListener("abort", cancel, { once: true });
+      send([prefix + id, operation, option, input].join("\t"));
+      const result = await promise;
+      signal?.throwIfAborted();
+      return result;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+      pending = undefined;
+    }
+  }
+
+  async function close() {
+    if (!host) return;
+    host = undefined;
+    await request({ operation: "close", option: "", input: "" });
+  }
+
+  return {
+    browserHost: options.browserHost,
+    async saved(path: string, before: string | undefined, after: string) {
+      const counts = options.diff && before !== undefined ? diffLines(before, after) : undefined;
+      // A missing summary must never turn a successful write into a failed tool call.
+      await request({
+        operation: "change",
+        option: "",
+        input: JSON.stringify({ path, ...counts }),
+      }).catch(() => {});
+    },
+    receive(line: string) {
+      if (!line.startsWith(prefix)) return false;
+      // Only the first two tabs delimit fields. Results may contain tabs.
+      const idEnd = line.indexOf("\t", 1);
+      if (!pending || idEnd < 0 || line.slice(1, idEnd) !== String(pending.id))
+        throw new Error("Unexpected tool reply");
+      const statusEnd = line.indexOf("\t", idEnd + 1);
+      const status = line.slice(idEnd + 1, statusEnd);
+      if (statusEnd >= 0 && (status === "ok" || status === "truncated")) {
+        const text = line.slice(statusEnd + 1).replaceAll(prefix, "\n");
+        pending.resolve({ text, truncated: status === "truncated" });
+      } else pending.reject();
+      return true;
+    },
+    disconnect() {
+      disconnected = true;
+      host = undefined;
+      pending?.reject();
+    },
+    search(pattern: string, mode: string, signal?: AbortSignal) {
+      return request({ operation: "search", option: mode, input: pattern }, signal);
+    },
+    outline(path: string, signal?: AbortSignal) {
+      return request({ operation: "outline", option: "", input: path }, signal);
+    },
+    repoMap(path = ".", signal?: AbortSignal) {
+      return request({ operation: "map", option: "", input: path }, signal);
+    },
+    async browser(
+      input: { domain?: string; action: Record<string, string> },
+      signal?: AbortSignal,
+    ) {
+      signal?.throwIfAborted();
+      if (disconnected || pending) throw new Error("Browser unavailable");
+      if (input.domain) host = input.domain;
+      if (!host) throw new Error("Open a page first");
+      const reply = await request(
+        { operation: "browser", option: host, input: JSON.stringify(input.action) },
+        signal,
+      );
+      return reply.text;
+    },
+    close,
+  };
+}
+
+export type NativeTools = ReturnType<typeof nativeTools>;
+
+// Equal lines receive the same small integer on both sides. The native diff
+// engine needs no file contents. Keep both the wire size and LCS work bounded.
+export function diffLines(before: string, after: string) {
+  if (before.length + after.length > 256 * 1024) return;
+  const ids = new Map<string, number>();
+  function encode(text: string) {
+    const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+    if (lines.length > 1200) return;
+    return lines.map((line) => {
+      if (!ids.has(line)) ids.set(line, ids.size + 1);
+      return ids.get(line)!;
+    });
+  }
+  const left = encode(before);
+  const right = encode(after);
+  return left && right ? { left, right } : undefined;
+}

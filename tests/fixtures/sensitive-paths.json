@@ -1,0 +1,24 @@
+{
+  "blockedNames": [
+    ".git",
+    ".pi",
+    ".codex",
+    ".agents",
+    ".kipivo",
+    ".kipivo-dev",
+    ".kipivo-mygo",
+    ".env",
+    ".ssh",
+    ".aws",
+    ".npmrc",
+    ".netrc",
+    ".pgpass",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "id_dsa"
+  ],
+  "blockedEnvExamples": [".env.local", ".env.production"],
+  "blockedExtensions": ["pem", "key", "p12", "pfx", "kdbx"],
+  "sandboxDeniedDirs": [".ssh", ".aws", ".kipivo", ".kipivo-dev", ".kipivo-mygo"]
+}

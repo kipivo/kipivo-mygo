@@ -1,0 +1,24 @@
+{
+  "name": "relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --import ../../scripts/workspace/typescript.mjs src/index.ts",
+    "build": "vite build",
+    "start": "node dist/index.mjs",
+    "test": "pnpm -w run test --project relay",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kipivo/protocol": "workspace:*",
+    "ws": "catalog:"
+  },
+  "devDependencies": {
+    "@kipivo/tsconfig": "workspace:*",
+    "@types/node": "catalog:dev",
+    "@types/ws": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vite": "catalog:dev",
+    "vitest": "catalog:dev"
+  }
+}

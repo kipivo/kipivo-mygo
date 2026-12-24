@@ -1,0 +1,97 @@
+# Architecture
+
+Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent macOS desktop application powered by a Go host, a replaceable MyGo WebView layer, an embedded Node.js 24 Pi worker, and a single bundled Rust helper (`kipivo-core`).
+
+## Workspace Units
+
+| Unit                | Role                                                                                                  | Allowed internal dependencies                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps/api`          | Hono + Nitro + oRPC API and Better Auth server                                                        | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol` |
+| `apps/web`          | TanStack Start web app and account views                                                              | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/ui` |
+| `apps/relay`        | WebSocket relay service                                                                               | `@kipivo/protocol`                                                                                    |
+| `apps/desktop`      | MyGo macOS entry, React WebView and desktop packaging                                                 | `@kipivo/agent/worker` in the desktop build only                                                      |
+| `internal/`         | Go packages for the window, host, agent events and isolated browser                                   | Imported by `apps/desktop` under root `go.mod`                                                        |
+| `packages/agent`    | Node.js Pi worker, model profiles, context and project tools                                          | None                                                                                                  |
+| `packages/auth`     | Better Auth server/client/proxy adapters                                                              | `@kipivo/db`                                                                                          |
+| `packages/contract` | Shared oRPC API contract                                                                              | None                                                                                                  |
+| `packages/db`       | Drizzle schema, migrations, and PGlite test harness                                                   | None                                                                                                  |
+| `packages/i18n`     | Web catalogs, request locales and browser preference helpers                                          | None                                                                                                  |
+| `packages/protocol` | Shared Zod schemas for relay and task payloads                                                        | None                                                                                                  |
+| `packages/tsconfig` | Shared strict TypeScript compiler presets                                                             | None                                                                                                  |
+| `packages/ui`       | Shared Voidmix UI components and theme tokens                                                         | None                                                                                                  |
+| `crates/core`       | Bundled Rust helper (`kipivo-core`): macOS Seatbelt sandbox (`exec`) + Tree-sitter (`outline`, `map`) | Standalone Rust binary invoked by `apps/desktop` over subprocess boundary                             |
+| `tests/fixtures/`   | Shared test data for desktop tool messages and sensitive-path exclusions                              | Verified by automated tests across Go, Rust, and TypeScript                                           |
+
+## Desktop Host Layering (`apps/desktop`)
+
+```text
+React WebView UI (apps/desktop/src/)
+    │ typed MyGo IPC bindings (apps/desktop/src/bindings.gen.ts)
+internal/window (replaceable window/runtime/dialog interface; sole importer of egoist/mygo)
+    │
+internal/host (Go control plane: permissions, sessions, PTYs, Git/patch, device auth, ACP, tasks)
+    ├── internal/agent (CLI frames, public events and bounded replies)
+    ├── internal/browser (chromedp + single-host allowlist proxy + ephemeral Chrome profiles)
+    ├── Contents/Helpers/node + Resources/agent.mjs (Pi Agent Core over framed stdio)
+    ├── Contents/Helpers/rg (ripgrep search)
+    └── Contents/Helpers/kipivo-core (Rust: Seatbelt command sandbox + Tree-sitter outline/map)
+```
+
+## WebView state
+
+The [workspace controller](./apps/desktop/src/controller.ts) owns drafts, selection and navigation. It composes three lifetimes.
+
+- [Preferences](./apps/desktop/src/use-preferences.ts) belong to the local window profile. The [desktop dictionaries](./apps/desktop/src/i18n.ts) and [Go dialogs](./apps/desktop/dialogs.go) receive the same language. Web requests use the independent `@kipivo/i18n` package.
+- [Session state](./apps/desktop/src/use-desktop-session.ts) serializes mutations, polls device login and reopens stale workspaces. A new account epoch clears drafts, searches and terminals.
+- [Live turns](./apps/desktop/src/use-turn.ts) own one channel per submission. The [stream](./apps/desktop/src/turn-stream.ts) filters run IDs and updates pending text and steps. Switching accounts or chats closes the channel.
+
+## Desktop ownership
+
+The [agent runtime guide](./docs/agent-runtime.md) traces a complete tool call and explains which state survives cancellation, a worker restart or a new chat. The [run identity design note](./docs/design/run-identity.md) explains why retries at the same workspace revision have different cancellation targets.
+
+The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [Node.js worker](./packages/agent/src/kernel.ts) runs the built-in model loop. The [desktop build](./apps/desktop/scripts/agent.config.ts) resolves the Node-only `@kipivo/agent/worker` entry and bundles it as `agent.mjs`. Go launches that file with the bundled Node.js runtime.
+
+| Component                                             | Owns                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Workspace](./internal/host/workspace.go)             | Project identity, revisions, published snapshots and grants                      |
+| [Agent sources](./internal/host/sources.go)           | Source selection, provider lookup and per-agent launch and approval policy       |
+| [Source settings](./internal/host/source_settings.go) | Program selection, revoking access on replacement and provider edits             |
+| [Agent transcript](./internal/agent/transcript.go)    | Event limits, assistant text, merged tool steps and token usage                  |
+| [Turn manager](./internal/host/turn.go)               | One active prompt, cancellable approval, the reusable session and result handoff |
+| [Device account](./internal/host/account.go)          | Login flow, session token, account identity and epoch                            |
+| [Conversation](./internal/host/conversation.go)       | Chat selection, draft lifetime, turn order and memory budgets                    |
+| [History](./internal/host/history.go)                 | Per-window opt-in, retry, confirmation and conflict state                        |
+| [Library](./internal/host/library.go)                 | Saved projects, recent list, chat restoration and merge identity                 |
+| [History store](./internal/host/history_store.go)     | Account-specific files, locking and version checks on replacement or deletion    |
+| [Task service](./internal/host/tasks.go)              | Account snapshot, task approval, revision checks and owner-specific responses    |
+| [Task queue](./internal/host/task_queue.go)           | Scheduling order, owner limits, transitions and result precedence                |
+| [Task store](./internal/host/task_store.go)           | Queue transactions, process locks and individual answer files                    |
+| [Task worker](./internal/host/task_worker.go)         | Exclusive service lifetime, task claims, cancellation polling and execution      |
+| [Terminal manager](./internal/host/terminal.go)       | Terminal handles, PTYs and process cleanup                                       |
+| [Native tools](./internal/host/tools.go)              | Per-turn browser, ripgrep and structure requests from Pi                         |
+
+The host checks the workspace revision and reserves a fresh run ID before requesting consent. It sends `started` and all subsequent updates as [`TurnEvent`](./internal/host/events.go) values with the same `runId`. The [WebView stream](./apps/desktop/src/turn-stream.ts) scopes Stop and its acknowledgement to that submission. The host keeps run IDs out of saved exchanges. Execution runs outside the workspace mutex and commits once. Workspace changes reject competing mutations. Task lists and Git reads remain available during inference. Git reads discard results if the workspace revision or directory identity changes. New tasks and shells recheck their revision after native consent. The bridge can encode an earlier snapshot while the next revision is being prepared, so edits use copy-on-write for published proposals.
+
+The foreground job captures only the executable selected for that turn. The same driver supplies its identity check, consent prompt and session factory. Replacing a program detaches its conversations. Replacing the active program also drops its session and grants before selecting a new draft. Detached tasks use built-in model profiles and a separate read-only Pi worker.
+
+The [line worker](./internal/host/line_worker.go) serializes prompts, tool results and aborts for the bundled worker and Pi CLI. It joins each cancellation watcher before the next prompt. The [Pi CLI reader](./internal/agent/pi_cli.go) requires both a matching acknowledgement and settlement. The process owns the scanner, so a completed prompt leaves later frames available to its successor.
+
+The [Codex session](./internal/host/codex.go) launches one process per prompt. Its [stream reader](./internal/agent/codex.go) validates the thread ID, forwards completed assistant messages and tracks tool activity. The session keeps the ID for reuse only after a complete reply, a clean end of the stream and a successful process exit.
+
+Each [ACP connection](./internal/host/acp.go) can serve several prompts. The host serializes [notifications](./internal/host/acp_events.go) with prompt teardown so that a delivery failure takes precedence over the resulting process exit. Codex, Pi CLI and ACP assign [public step numbers](./internal/agent/event.go) in order of first appearance within each prompt. Each adapter validates its own tool IDs and keeps them out of the UI.
+
+The host binds each [ACP approval](./internal/host/acp_permissions.go), [file request](./internal/host/acp_files.go) and new [terminal command](./internal/host/acp_terminal.go) to the active prompt. Session shutdown closes its sandboxed commands independently of the workbench PTYs. A page reload or close invalidates an in-flight device login even if the issuer has yet to return a code.
+
+The [tool frame examples](./tests/fixtures/desktop-tools.json) run through both Go and TypeScript tests. The [packaged service test](./internal/host/packaged_test.go) exercises the signed executable and its own Node, ripgrep and Rust helpers against disposable fixtures.
+
+## Key Invariants
+
+1. **No cross-app imports**: applications in `apps/*` never import one another.
+2. **Browser/server separation**: `apps/desktop/src/**` and browser modules in `apps/web` / `packages/*` cannot import Node built-ins, server adapters, or `@kipivo/agent`.
+3. **No Tauri dependency**: `@tauri-apps/*` imports are forbidden across the entire workspace.
+4. **Window runtime isolation**: only `internal/window` imports `github.com/egoist/mygo` (enforced by `apps/desktop/window_boundary_test.go`).
+5. **Process boundary between Go and Rust**: Go invokes `kipivo-core` as an independent executable via `os/exec` with no CGo linkage.
+6. **Stream isolation**. The [Go boundary test](./apps/desktop/window_boundary_test.go) keeps process, network and adapter imports out of `internal/agent`. The host supplies streams and handles their effects.
+7. **Consistent sensitive-path exclusions**: `tests/fixtures/sensitive-paths.json` is enforced and cross-checked across `crates/core`, `internal/host`, and `packages/agent`.
+
+See [docs/scope.md](./docs/scope.md) for detailed desktop threat model, limits, and verification details, and [docs/database.md](./docs/database.md) for PostgreSQL setup and migrations.

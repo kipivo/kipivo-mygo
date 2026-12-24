@@ -1,0 +1,48 @@
+{
+  "name": "desktop",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/runtime.mjs && node scripts/dev.mjs",
+    "dev:host": "node scripts/dev-host.mjs",
+    "build:agent": "vite build --config scripts/agent.config.ts",
+    "build:web": "vite build --config scripts/web.config.ts",
+    "build": "pnpm run build:agent && pnpm run build:web",
+    "prepare:runtime": "pnpm run build:agent && node scripts/runtime.mjs",
+    "prepare:host": "pnpm run prepare:runtime && pnpm run build:web",
+    "bundle": "node scripts/bundle.mjs",
+    "generate": "node scripts/generate-bindings.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm -w run test --project desktop",
+    "check:desktop": "pnpm run prepare:host && node scripts/check-host.mjs *.go && node ../../scripts/workspace/check-rust.mjs",
+    "test:e2e": "pnpm run prepare:host && node scripts/e2e-desktop.mjs",
+    "test:hmr": "node scripts/dev.mjs --test",
+    "verify:bundle": "node scripts/verify-bundle.mjs",
+    "test:bundle": "node scripts/smoke.mjs",
+    "test:integrations": "node scripts/test-integrations.mjs",
+    "bench:host": "node scripts/bench-host.mjs"
+  },
+  "dependencies": {
+    "@kipivo/agent": "workspace:*",
+    "@tanstack/react-hotkeys": "catalog:",
+    "@xterm/addon-fit": "catalog:",
+    "@xterm/xterm": "catalog:",
+    "lucide-react": "catalog:",
+    "mygo-runtime": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-markdown": "catalog:",
+    "remark-gfm": "catalog:"
+  },
+  "devDependencies": {
+    "@kipivo/tsconfig": "workspace:*",
+    "@types/node": "catalog:dev",
+    "@types/react": "catalog:dev",
+    "@types/react-dom": "catalog:dev",
+    "@vitejs/plugin-react": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vite": "catalog:dev",
+    "vitest": "catalog:dev"
+  }
+}

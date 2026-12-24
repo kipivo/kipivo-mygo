@@ -1,0 +1,148 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+
+	"kipivo-mygo/internal/host"
+	"kipivo-mygo/internal/window"
+)
+
+const (
+	appName    = "Kipivo MyGo"
+	appVersion = "0.2.0"
+)
+
+var devPort string // Set at link time for one dev server, never supplied by the WebView.
+
+//go:embed all:embed
+var assets embed.FS
+
+// Desktop is the complete WebView surface. No raw subprocess, filesystem,
+// executable selection by path, or caller-supplied confirmation text.
+type Desktop struct{ host *host.Host }
+
+func (d *Desktop) Open(ctx context.Context) (host.State, error) { return d.host.Open(ctx) }
+func (d *Desktop) ChooseProject(ctx context.Context, revision int, locale string) (host.State, error) {
+	return d.host.Choose(ctx, revision, locale)
+}
+func (d *Desktop) SaveHistory(ctx context.Context, revision int, enabled bool, locale string) (host.State, error) {
+	return d.host.SaveHistory(ctx, revision, enabled, locale)
+}
+func (d *Desktop) ReopenProject(ctx context.Context, revision int, id, locale string) (host.State, error) {
+	return d.host.Reopen(ctx, revision, id, locale)
+}
+func (d *Desktop) ChangeChat(revision int, request host.ChatRequest) (host.State, error) {
+	return d.host.Chat(revision, request)
+}
+func (d *Desktop) SetAccess(ctx context.Context, revision int, request host.Grant) (host.State, error) {
+	return d.host.Grant(ctx, revision, request)
+}
+func (d *Desktop) Configure(ctx context.Context, revision int, provider host.ProviderInput) (host.State, error) {
+	return d.host.Provider(ctx, revision, provider)
+}
+func (d *Desktop) ConfigureTools(ctx context.Context, revision int, action, locale string) (host.State, error) {
+	return d.host.ConfigureTools(ctx, revision, action, locale)
+}
+func (d *Desktop) ConfigureACP(ctx context.Context, revision int, locale string, remove bool) (host.State, error) {
+	return d.host.External(ctx, revision, locale, remove)
+}
+func (d *Desktop) Turn(ctx context.Context, revision int, question, locale string, patch bool, events *window.Stream[host.TurnEvent]) (host.State, error) {
+	return d.host.Send(ctx, host.TurnRequest{Revision: revision, Question: question, Locale: locale, Patch: patch}, events.Send)
+}
+func (d *Desktop) Changes(ctx context.Context, revision int) (host.Changes, error) {
+	return d.host.Changes(ctx, revision)
+}
+func (d *Desktop) Inspect(ctx context.Context, revision int, path string) (host.Comparison, error) {
+	return d.host.Inspect(ctx, revision, path)
+}
+func (d *Desktop) Preview(revision int, req host.PatchRequest) (host.Comparison, error) {
+	return d.host.Preview(revision, req)
+}
+func (d *Desktop) Decide(ctx context.Context, revision int, req host.PatchRequest) (host.State, error) {
+	return d.host.Decide(ctx, revision, req)
+}
+func (d *Desktop) Account(ctx context.Context, revision int, action, locale string) (host.State, error) {
+	return d.host.Account(ctx, revision, action, locale)
+}
+func (d *Desktop) CancelLogin(code string) bool { return d.host.CancelLogin(code) }
+func (d *Desktop) Tasks(ctx context.Context, revision int, request host.TaskRequest) (host.TaskList, error) {
+	return d.host.Tasks(ctx, revision, request)
+}
+func (d *Desktop) Terminal(ctx context.Context, request host.TerminalRequest) (host.TerminalReply, error) {
+	return d.host.Terminal(ctx, request)
+}
+func (d *Desktop) Stop(runID string) bool { return d.host.Stop(runID) }
+
+// windowOptions is the one window Kipivo opens. It hides the title bar, draws
+// the window controls inside the page and keeps the inspector off.
+func windowOptions() window.Options {
+	return window.Options{
+		Title: appName, Width: 1136, Height: 764, MinWidth: 660, MinHeight: 520,
+		InsetTitleBar: true, TitleBarHeight: 50, InsetX: 18, InsetY: 18,
+		Background: "#faf9f6",
+	}
+}
+
+func run(runtime host.Runtime, dialogs host.Dialogs, onWindow func(window.App, window.Window)) error {
+	site, err := fs.Sub(assets, "embed/app")
+	if err != nil {
+		return err
+	}
+	app := window.New(devPort)
+	app.Name(appName)
+	app.Version(appVersion)
+	if err := app.Assets(site); err != nil {
+		return err
+	}
+	agent := host.New(runtime, dialogs)
+	defer agent.Close()
+	app.Bind(&Desktop{host: agent})
+	app.Ready(func() {
+		w, err := app.Open(windowOptions())
+		if err != nil {
+			app.Quit()
+			return
+		}
+		w.RefuseNavigation()
+		if err := w.Load("/"); err != nil {
+			app.Quit()
+			return
+		}
+		if onWindow != nil {
+			onWindow(app, w)
+		}
+	})
+	return app.Run()
+}
+
+func main() {
+	// Verify the packaged defaults before profile access or WebView initialization.
+	if len(os.Args) >= 2 && os.Args[1] == "--verify-production" {
+		if devPort != "" || !window.CheckProductionBuild() {
+			fmt.Fprintln(os.Stderr, "Expected a production desktop build without a development port.")
+			os.Exit(1)
+		}
+		r, err := host.Discover()
+		if err != nil || r.Site == "" || len(os.Args) > 3 || (len(os.Args) == 3 && r.Site != os.Args[2]) {
+			fmt.Fprintln(os.Stderr, "Unexpected desktop login origin.")
+			os.Exit(1)
+		}
+		fmt.Println(appName, appVersion, "production")
+		return
+	}
+	r, err := host.Discover()
+	if len(os.Args) == 2 && os.Args[1] == host.ServiceFlag {
+		if err != nil || r.RunService(context.Background()) != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	if err != nil || run(r, host.Dialogs{Pick: pick, Confirm: confirm, Browse: native.OpenExternal}, nil) != nil {
+		fmt.Fprintln(os.Stderr, "Kipivo MyGo could not start.")
+		os.Exit(1)
+	}
+}

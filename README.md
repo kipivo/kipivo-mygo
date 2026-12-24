@@ -1,0 +1,110 @@
+# Kipivo MyGo
+
+Kipivo MyGo is a full-stack monorepo pairing the Go/MyGo macOS desktop assistant with the Kipivo web app, API server, WebSocket relay, and shared packages.
+
+Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs/agent-runtime.md) from the WebView through Go, Pi and the Rust helper.
+
+## Workspace layout
+
+| Path                                                    | Role                                                                                                |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/desktop`                                          | MyGo macOS entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                |
+| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                                 |
+| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                |
+| `internal/{window,host,browser}`                        | Root Go module packages for windowing, desktop host, and isolated Chrome browser                    |
+| `apps/web`                                              | TanStack Start web application and account views                                                    |
+| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                              |
+| `apps/relay`                                            | WebSocket relay server                                                                              |
+| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                  |
+| `crates/core`                                           | Bundled Rust helper (`kipivo-core`): macOS Seatbelt command sandbox and Tree-sitter `outline`/`map` |
+| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions                            |
+
+## Start here (desktop)
+
+1. Extract `apps/desktop/dist/Kipivo-MyGo-0.2.0-macOS-arm64.zip` and open **Kipivo MyGo.app**. This local preview targets macOS 14 or later and has been tested on Apple silicon. It is ad hoc signed. Public distribution still needs Developer ID signing and notarization.
+2. Choose **Open project** (⌘O) and select the repository root. Use a trusted project folder away from private configuration directories.
+3. Choose **Add model** and enter the model ID, OpenAI-compatible Chat Completions base URL, context window and key. An example endpoint is `https://api.openai.com/v1`. Loopback servers may omit a key. Use a model that supports streaming tool calls. Alternatively, open **Settings → Local tools** and choose an installed agent.
+4. Ask for an explanation of a file. Expand the activity list to see the tools used. The built-in agent can list and read files, search with ripgrep, outline a file and map project symbols. Approve write access or a single browser hostname when needed. Browser actions need local Chrome or Chromium and get a separate temporary profile per turn.
+5. Use ⌘N for a new chat, ⌘K to search chat titles, ⌘, for settings, Enter to send, Shift+Enter for a newline and Escape to stop a reply. Stopping leaves completed file changes in place.
+
+The desktop runs locally without signing in. It has its own application ID and profile. It can run alongside the Tauri version and does not import its credentials or conversations.
+
+## Use the workspace
+
+- **History** is off by default. Enable it in the sidebar to save visible chats by account and project. Reopen a recent project and select a saved chat to continue. Grants always start fresh. Restored external conversations remain readable and disconnected. Disabling history deletes the saved copy for this owner after confirmation. On a conflict, select **Retry** to review combining the two copies.
+- **Changes** shows the first 300 eligible files from Git status. Switch between the diff, HEAD and the working copy. Staged, unstaged and untracked files are included. The comparison uses the complete working copy, so index-only differences may cancel out. Pick the repository root. Hidden paths, links, binary files and large files have limited or no previews.
+- **Request a patch** is available in read-only chats with a built-in model, Codex or Pi. Ask for one fenced unified diff per existing text file. Review it, edit and refresh the preview, reject it or choose **Apply once…**. The native confirmation shows the exact path. If the file changed, review it again. This leaves the chat read-only. A broad write grant permits edits without individual approval.
+- **Terminal** (Ctrl + backtick) opens a real interactive shell after confirmation. Up to four tabs may run at once. Existing shells keep their directories across project changes. Without a project, a new shell starts in a temporary directory. Hide, maximize or close the panel, use Ctrl+C, or choose **Restart shell** after exit. Reloading, quitting or changing accounts closes the tabs. Shell traffic stays out of chat. Shells can modify files with your macOS permissions and maintain their own history.
+- **Background tasks** runs a standalone read-only request with a saved built-in model. Open a project, enter a title and goal and optionally choose a future local time. Work continues after switching chats, signing out or quitting the UI. The Mac must be awake and able to reach the endpoint. Inspect the result, cancel, run again or delete a task in the same panel. A new run may incur another charge. The worker receives no chat, browser or terminal context. Stopping the service interrupts running work and keeps queued tasks paused. Start it again to resume the queue. No login item is installed.
+
+## Connect local tools
+
+Use **Settings → Local tools → Find installed tools** to look for `codex` and `pi` on PATH and in common macOS locations. You can pick a trusted executable instead. For fixed installations, set `KIPIVO_CODEX_BIN`, `KIPIVO_PI_BIN` or `KIPIVO_ACP_BIN` to absolute paths before launching. Codex and Pi picker selections last for this launch; the selected ACP executable path is persisted in the profile (`acp.json`) and re-verified on every launch. Each tool uses its own login. Configure its default model before opening a conversation.
+
+| Connection | How it runs                                                                                                                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Codex CLI  | `codex exec --json` receives the prompt on stdin. Only successfully completed threads resume. Read-only is the default. Workspace write also permits commands in the CLI's workspace sandbox, including temporary files. Codex can maintain its own session files.                                     |
+| Pi CLI     | Pi RPC runs with `--no-session` and the configured default model. The default tools are read, grep, find and ls. A write grant adds only project edit and write tools. Pi can read outside the project. It may need `fd` for file discovery.                                                           |
+| ACP        | Choose a trusted ACP v1 executable that starts without arguments and communicates over stdio. It handles its own authentication. Kipivo serves project-scoped file reads/writes, Seatbelt-sandboxed per-command terminals (`kipivo-core exec`), and permission requests with one-time native approval. |
+
+The first prompt requires native approval for the selected program and project. External programs run as your macOS user and can contact their own services. The built-in browser grant is exclusive to the bundled agent. Switching tools starts a new conversation.
+
+## Accounts and storage
+
+Open **Settings → Account** and start sign-in. Check the site in the native prompt, sign in through your browser and approve only if the account and eight-character code match. If needed, open the displayed device page and enter the code. Cancel from the desktop at any time before the session is saved. Desktop sign-out leaves the browser session alone. If the server cannot confirm revocation, remove the device from your web account.
+
+To set the packaged sign-in site, add `APP_URL=https://mygo.kipivo.com` to the repository root `.env` and run `pnpm build:desktop`. A shell or CI variable takes precedence over the file. If neither sets it, the build uses `https://mygo.kipivo.com`. The installer contains only the public HTTPS origin and needs no `.env` at runtime. Rebuild to change the packaged default.
+
+Development defaults to `http://127.0.0.1:3100`. Set `APP_URL` in the launch environment to override either default. HTTPS is required except for loopback in development. The website must expose the existing desktop device API.
+
+The app saves **unencrypted local files** under `~/.kipivo-mygo/desktop`, with private directories (`0700`) and files (`0600`). Development uses `~/.kipivo-mygo/development`.
+
+| Data                                   | Location and scope                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Model connections and API keys         | `providers.json` is shared by this profile. Saved keys stay out of the WebView. Changing a remote endpoint requires its own credential. |
+| Optional local chat history            | `history/` is separated by guest or verified account. Visible questions and replies may include source text.                            |
+| Background goals, metadata and answers | `tasks/` persists independently of chat history until deletion. Each account sees its own list.                                         |
+| Desktop session                        | `sessions/` stores a bearer credential per website. The native host verifies it before showing saved account data.                      |
+
+Switching accounts clears drafts, grants, active projects and terminal tabs. If a saved session cannot be verified at startup, use local chat without history or tasks until verification succeeds. Local files, CLI credentials, shell history and provider settings share the same operating system user. Models may retain submitted prompts and permitted tool results under their own policies.
+
+## Develop
+
+Use macOS with Xcode Command Line Tools, Go 1.27.3, Node.js 24.24.0, pnpm 12.30.1 and a Rust toolchain with Cargo. Install the Rust target matching Node's architecture (`aarch64-apple-darwin` or `x86_64-apple-darwin`). Desktop commands build the Go host with CGO disabled and ignore settings from `go env -w` and parent Go workspaces. Export any required Go cache or proxy settings in your shell.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev:desktop
+```
+
+The first desktop run checks the pinned runtime and tool archives against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. Vite watches `packages/agent/src` and rebuilds the Pi worker separately. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
+
+Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
+
+| Command                   | Purpose                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                             |
+| `pnpm prepare:host`       | Build the Pi worker, runtime helpers (`node`, `rg`, `kipivo-core`), and embedded UI without running full Go/Rust checks.                |
+| `pnpm dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `pnpm prepare:host`).     |
+| `pnpm dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                              |
+| `pnpm dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                          |
+| `pnpm generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                     |
+| `pnpm check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                 |
+| `pnpm check:all`          | Run `pnpm check` plus `pnpm check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                   |
+| `pnpm test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                              |
+| `pnpm test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                        |
+| `pnpm test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                        |
+| `pnpm test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB. |
+| `pnpm test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                         |
+| `pnpm build:desktop`      | Build in isolation and verify the signed app and extracted ZIP before publishing both under `apps/desktop/dist/`.                       |
+| `pnpm verify:bundle`      | Verify the archive and run a background task with the packaged host, Pi worker, Rust tools and ripgrep without a window.                |
+| `pnpm test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                           |
+
+For optional CLI checks, pass installed executable paths:
+
+```sh
+KIPIVO_TEST_CODEX="$(command -v codex)" KIPIVO_TEST_PI="$(command -v pi)" \
+  pnpm test:integrations
+```
+
+The GUI tests require a macOS desktop. Native picker and consent decisions are injected into test builds only. See [architecture and scope](docs/scope.md) for the implementation and remaining limits.
