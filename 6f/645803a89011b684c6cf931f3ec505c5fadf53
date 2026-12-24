@@ -1,0 +1,51 @@
+internal/agent/codex.go
+  s_44d316d3b4357c::t_d4ec05ff45dc12 25-26,33
+  s_44d316d3b4357c::t_8a091c3d60e396 1-24,27-32,34-100
+internal/host/runtime.go
+  s_44d316d3b4357c::t_8a091c3d60e396 28
+  s_44d316d3b4357c::t_d4ec05ff45dc12 29
+internal/host/acp_events.go
+  s_44d316d3b4357c::t_8a091c3d60e396 35
+internal/agent/pi_cli.go
+  s_44d316d3b4357c::t_8a091c3d60e396 1-3,8-22,27-30,52-54,86-87,118-119,125
+  s_44d316d3b4357c::t_d4ec05ff45dc12 4-7,23-26,31-51,55-85,88-117,120-124
+internal/agent/cli.go
+  s_44d316d3b4357c::t_d4ec05ff45dc12 8-10,14,18-25
+  s_44d316d3b4357c::t_8a091c3d60e396 1-7,11-13,15-17,26-41
+internal/host/acp.go
+  s_44d316d3b4357c::t_8a091c3d60e396 12,36
+  s_44d316d3b4357c::t_d4ec05ff45dc12 13
+internal/host/pi_cli.go
+  s_44d316d3b4357c::t_d4ec05ff45dc12 11
+  s_44d316d3b4357c::t_8a091c3d60e396 10,84
+internal/host/codex.go
+  s_44d316d3b4357c::t_d4ec05ff45dc12 10
+  s_44d316d3b4357c::t_8a091c3d60e396 11,63,85
+internal/agent/pi_cli_test.go
+  s_44d316d3b4357c::t_05e5bfc3e14a31 4-9,13-15,18-48,51-62,65-81
+  s_44d316d3b4357c::t_58cd7a18412897 1-3,10-12,16-17,49-50,63-64,82
+internal/agent/codex_test.go
+  s_44d316d3b4357c::t_8a091c3d60e396 1-84
+apps/desktop/window_boundary_test.go
+  s_44d316d3b4357c::t_05e5bfc3e14a31 22,28-35
+  s_44d316d3b4357c::t_5245b5e45b0855 36,41-42
+internal/agent/event.go
+  s_44d316d3b4357c::t_8a091c3d60e396 47-56
+  s_44d316d3b4357c::t_d4ec05ff45dc12 8-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "6f645803a89011b684c6cf931f3ec505c5fadf53",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
