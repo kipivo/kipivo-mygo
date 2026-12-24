@@ -1,0 +1,67 @@
+README.md
+  s_44d316d3b4357c::t_697f8a6fe0569f 56,58
+  s_44d316d3b4357c::t_afc768b73ac288 57
+apps/desktop/scripts/lib/release-site.mjs
+  s_44d316d3b4357c::t_318282f0703a89 22-27
+  s_44d316d3b4357c::t_452939f75a3c8b 1-7,9-10,12-21,28,30
+  s_44d316d3b4357c::t_697f8a6fe0569f 8,11,29
+apps/desktop/scripts/lib/bundle-verify.test.mjs
+  s_44d316d3b4357c::t_318282f0703a89 34,40-42,47
+  s_44d316d3b4357c::t_20f4732bc93cbc 43-46
+apps/desktop/scripts/lib/go.mjs
+  s_44d316d3b4357c::t_20f4732bc93cbc 45-48,81-86
+  s_44d316d3b4357c::t_452939f75a3c8b 3,14,44,80
+internal/host/runtime.go
+  s_44d316d3b4357c::t_697f8a6fe0569f 68
+  s_44d316d3b4357c::t_452939f75a3c8b 35-37,67,69
+  s_44d316d3b4357c::t_318282f0703a89 57
+apps/desktop/scripts/lib/environment.mjs
+  s_44d316d3b4357c::t_697f8a6fe0569f 44
+apps/desktop/main.go
+  s_44d316d3b4357c::t_452939f75a3c8b 123-124,129-131
+  s_23309ebdc4b2f1::t_078277f9bfe8e6 132-133
+apps/desktop/scripts/lib/release-site.test.mjs
+  s_44d316d3b4357c::t_20f4732bc93cbc 25-27
+  s_44d316d3b4357c::t_6422fac358db1c 1-20,22-24,28-31,33-34,37-55,57-59
+  s_44d316d3b4357c::t_697f8a6fe0569f 21,32,35-36,56
+.env.example
+  s_44d316d3b4357c::t_318282f0703a89 12,14
+  s_44d316d3b4357c::t_697f8a6fe0569f 13
+apps/desktop/scripts/lib/environment.test.mjs
+  s_44d316d3b4357c::t_697f8a6fe0569f 66,76,81,90
+apps/desktop/scripts/bundle.mjs
+  s_44d316d3b4357c::t_452939f75a3c8b 15,20,91,101
+  s_44d316d3b4357c::t_20f4732bc93cbc 77-79
+apps/desktop/scripts/lib/go.test.mjs
+  s_44d316d3b4357c::t_452939f75a3c8b 92
+docs/scope.md
+  s_44d316d3b4357c::t_697f8a6fe0569f 67
+  s_44d316d3b4357c::t_afc768b73ac288 105
+apps/desktop/scripts/lib/bundle-verify.mjs
+  s_44d316d3b4357c::t_20f4732bc93cbc 124-126
+  s_44d316d3b4357c::t_452939f75a3c8b 109,112-114,135,160,166,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "dd7e3d1477c0b8cefe26b356fab6c143d4bc4429",
+  "prompts": {},
+  "sessions": {
+    "s_23309ebdc4b2f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5e4-b864-7e91-91a7-7710c1e2905f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
