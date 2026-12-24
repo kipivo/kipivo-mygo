@@ -1,0 +1,48 @@
+docs/design/run-identity.md
+  s_44d316d3b4357c::t_391a533a290cae 40
+.agents/skills/kipivo-i18n/agents/openai.yaml
+  s_44d316d3b4357c::t_38e65e175acce3 3-4
+ARCHITECTURE.md
+  s_44d316d3b4357c::t_391a533a290cae 18,33,40-47,77-79,81,94-95
+AGENTS.md
+  s_44d316d3b4357c::t_391a533a290cae 30-37,43
+  s_44d316d3b4357c::t_e61df89ddfef0b 44
+scripts/workspace/skills.mjs
+  s_44d316d3b4357c::t_b1c88914b4f1ab 3,8,32
+  s_44d316d3b4357c::t_391a533a290cae 9-31,81
+.agents/skills/kipivo-api/SKILL.md
+  s_44d316d3b4357c::t_391a533a290cae 17,22
+  s_44d316d3b4357c::t_9bf80b52d659e4 23
+.agents/skills/kipivo-node-tooling/SKILL.md
+  s_44d316d3b4357c::t_391a533a290cae 12,21,23-26
+.agents/skills/kipivo-desktop/agents/openai.yaml
+  s_44d316d3b4357c::t_38e65e175acce3 2-4
+.agents/skills/kipivo-desktop/SKILL.md
+  s_44d316d3b4357c::t_38e65e175acce3 3,8,10,12-15,17,19-21
+.agents/skills/kipivo-i18n/SKILL.md
+  s_44d316d3b4357c::t_38e65e175acce3 3,8,10-12,14,16-18,20
+.agents/skills/kipivo-web/SKILL.md
+  s_44d316d3b4357c::t_391a533a290cae 12,20
+  s_44d316d3b4357c::t_a8b5c1deb6fba7 21
+docs/agent-runtime.md
+  s_44d316d3b4357c::t_391a533a290cae 86-87,96-103
+  s_44d316d3b4357c::t_f8370c74c77a1c 40
+docs/database.md
+  s_44d316d3b4357c::t_2b7a8658e980ab 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "a037bca1d5f117251994d3a4e14a1905fc1c03ee",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
