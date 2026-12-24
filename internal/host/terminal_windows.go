@@ -77,6 +77,9 @@ func (spec shellSpec) startPowerShell(console windows.Handle) (windows.Handle, e
 	}
 	var startup windows.StartupInfoEx
 	startup.Cb = uint32(unsafe.Sizeof(startup))
+	// Explicit null standard handles keep redirected parent streams out of ConPTY.
+	// See https://github.com/microsoft/terminal/issues/11276.
+	startup.Flags = windows.STARTF_USESTDHANDLES
 	startup.ProcThreadAttributeList = attrs.List()
 	if !filepath.IsAbs(spec.program) {
 		return 0, errTerminal
