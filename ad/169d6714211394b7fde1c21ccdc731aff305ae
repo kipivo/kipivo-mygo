@@ -1,0 +1,20 @@
+internal/host/codex.go
+  s_44d316d3b4357c::t_a1160c2f774afe 6-7,25,27-32,34-36,41-42,46-50,52,59-67,71,74-75,77-80,86
+  s_44d316d3b4357c::t_8f96438e36d2f6 33,37-40,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ad169d6714211394b7fde1c21ccdc731aff305ae",
+  "prompts": {},
+  "sessions": {
+    "s_44d316d3b4357c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a029-9487-7c03-85fe-660a2a02ccf5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
