@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { renderUsage } from "citty";
 import { test } from "vitest";
-import { rootCommand } from "./cli.mjs";
-import { parseRustCheckArgs } from "./commands/check.mjs";
+import { parseRustCheckArgs, rootCommand } from "./cli.mjs";
 
 test("root CLI registers all command groups lazily", async () => {
   const names = Object.keys(rootCommand.subCommands).sort();

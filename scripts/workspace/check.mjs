@@ -11,21 +11,17 @@ export function runBun(...args) {
 }
 
 export function runWorkspaceChecks({ all = false } = {}) {
-  for (const script of [
-    "lint",
-    "format:check",
-    "check:arch",
-    "check:skills",
-    "check:docs",
-    "db:check",
-    "typecheck",
-    "typecheck:tests",
-    "test",
-    "build",
-  ]) {
-    runBun("run", script);
-  }
-  if (all) runBun("run", "check:desktop");
+  runBun("run", "lint");
+  runBun("x", "--no-install", "oxfmt", "--check", ".");
+  run("node", "scripts/cli.mjs", "check", "arch");
+  run("node", "scripts/cli.mjs", "check", "skills");
+  run("node", "scripts/cli.mjs", "check", "docs");
+  runBun("run", "db:check");
+  runBun("run", "typecheck");
+  runBun("x", "--no-install", "tsc", "--noEmit");
+  runBun("run", "test");
+  runBun("run", "build");
+  if (all) runBun("run", "--filter", "desktop", "check:desktop");
 }
 
 if (import.meta.main) {

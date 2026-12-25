@@ -49,7 +49,7 @@ jobs:
         run: bun run test --project @kipivo/agent --project desktop
       - name: Check desktop Go host, Rust core, and bindings
         if: runner.os == 'macOS'
-        run: bun run check:desktop
+        run: bun run cli check desktop
       - name: Test Windows release layout and inputs
         if: runner.os == 'Windows'
         run: >-
@@ -67,7 +67,7 @@ jobs:
         run: bun run build:desktop
       - name: Verify desktop archive
         id: verified
-        run: bun run verify:bundle
+        run: bun run cli desktop verify-bundle
       - name: Upload desktop archive
         id: upload
         if: github.event_name == 'push' || inputs.package

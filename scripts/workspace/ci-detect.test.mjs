@@ -19,7 +19,7 @@ test("detects desktop-relevant file paths across Go, Rust, desktop, and root man
   assert.equal(shouldRunDesktopChecks(["apps/desktop/src/main.tsx"]), true);
   assert.equal(shouldRunDesktopChecks(["go.mod"]), true);
   assert.equal(shouldRunDesktopChecks(["scripts/cli.mjs"]), true);
-  assert.equal(shouldRunDesktopChecks(["scripts/commands/check.mjs"]), true);
+  assert.equal(shouldRunDesktopChecks(["scripts/workspace/check.mjs"]), true);
 });
 
 test("stays in sync with the desktop change-detection pathspecs in .github/workflows/ci.yml", () => {

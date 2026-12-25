@@ -20,7 +20,7 @@ export async function runCheckHost(files = []) {
     const path = join(temp, "bindings.gen.ts");
     runGo(planBindings({ target, output: path }));
     if (!(await readFile(path)).equals(await readFile("src/bindings.gen.ts"))) {
-      throw new Error("Run bun run generate:desktop to update the WebView bindings");
+      throw new Error("Run bun run cli desktop generate to update the WebView bindings");
     }
   } finally {
     await rm(temp, { recursive: true, force: true });

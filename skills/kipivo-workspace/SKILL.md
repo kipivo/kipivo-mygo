@@ -12,7 +12,7 @@ Start with the root [package.json](../../package.json), [bunfig.toml](../../bunf
 - Follow the root `packageManager` and `engines` fields. The optional [mise.toml](../../mise.toml) pins Node, Bun and Go versions. Use the [workspace conventions](../../AGENTS.md#development-conventions) for package names, dependency specifiers and TypeScript imports.
 - For a new workspace member, register allowed dependencies in [scripts/architecture-checks/run.mjs](../../scripts/architecture-checks/run.mjs) and cover both permitted and forbidden imports in [run.test.mjs](../../scripts/architecture-checks/run.test.mjs).
 - After changing dependencies, run `bun install`, inspect `bun.lock`, and verify `bun install --frozen-lockfile`. Approved dependency skills linked by [dependency-skills.mjs](../../scripts/workspace/dependency-skills.mjs) stay local to the checkout.
-- Edit [project skills](../../skills/) at the repository root. Follow the [discovery links](../../AGENTS.md#project-skills) and run `bun run check:skills` after moving a skill or changing its metadata.
+- Edit [project skills](../../skills/) at the repository root. Follow the [discovery links](../../AGENTS.md#project-skills) and run `bun run cli check skills` after moving a skill or changing its metadata.
 - Check the [shared presets](../../packages/tsconfig/) before adding a compiler override in one package.
 - [vitest.config.ts](../../vitest.config.ts) creates one project per workspace package plus `scripts`. Use `bun run test --project <package-name>` for targeted runs. Keep Playwright browser tests under `tests/`.
 

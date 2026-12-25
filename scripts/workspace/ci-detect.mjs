@@ -12,7 +12,6 @@ export const DESKTOP_WATCH_PREFIXES = [
   "packages/tsconfig/",
   "scripts/architecture-checks/",
   "scripts/workspace/",
-  "scripts/commands/",
   "tests/fixtures/",
   ".github/actions/setup-workspace/",
   ".github/workflows/",

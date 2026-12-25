@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { renderUsage } from "citty";
 import { test } from "vitest";
-import { desktopCommand } from "./cli.mjs";
-import { defineDesktopCommand, desktopRoot, withDesktopCwd } from "./commands/cwd.mjs";
+import { defineDesktopCommand, desktopCommand, desktopRoot, withDesktopCwd } from "./cli.mjs";
 
 test("desktop CLI registers every expected subcommand lazily", async () => {
   const names = Object.keys(desktopCommand.subCommands).sort();

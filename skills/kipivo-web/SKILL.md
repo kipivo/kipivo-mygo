@@ -22,4 +22,4 @@ For [console](../../apps/web/src/routes/console.tsx) changes, check the section 
 
 ## Check the visible result
 
-Run `bun run build:web` and the relevant `bun run test:e2e` cases. Walk the changed flow at a narrow viewport and a desktop size, with keyboard and pointer input. Check focus, field errors, request progress, and recovery when the API is unavailable. For auth changes, reload after sign-in and after sign-out.
+Run `bun run --filter web build` and the relevant `bun run test:e2e` cases. Walk the changed flow at a narrow viewport and a desktop size, with keyboard and pointer input. Check focus, field errors, request progress, and recovery when the API is unavailable. For auth changes, reload after sign-in and after sign-out.

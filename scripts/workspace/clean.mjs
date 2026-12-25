@@ -6,12 +6,12 @@ const defaultRoot = path.resolve(import.meta.dirname, "../..");
 
 export function planCleanTargets(
   root,
-  { cache = false, dist = false, turbo = false, all = false } = {},
+  { cache = false, dist = false, turbo = false, deep = false, all = false } = {},
 ) {
-  const selectAll = all || (!cache && !dist && !turbo);
+  const selectAll = all || deep || (!cache && !dist && !turbo);
   const candidates = [];
   if (selectAll || cache) {
-    candidates.push("apps/desktop/.cache/runtime", "coverage");
+    candidates.push(deep ? "apps/desktop/.cache" : "apps/desktop/.cache/runtime", "coverage");
   }
   if (selectAll || dist) {
     candidates.push(
@@ -24,6 +24,9 @@ export function planCleanTargets(
   }
   if (selectAll || turbo) {
     candidates.push(".turbo");
+  }
+  if (deep) {
+    candidates.push("target", ".cache");
   }
 
   const remove = [];
@@ -46,10 +49,11 @@ export async function runClean({
   cache = false,
   dist = false,
   turbo = false,
+  deep = false,
   all = false,
   dryRun = false,
 } = {}) {
-  const plan = planCleanTargets(root, { cache, dist, turbo, all });
+  const plan = planCleanTargets(root, { cache, dist, turbo, deep, all });
   if (!dryRun) {
     for (const item of plan.remove) {
       await rm(item.fullPath, { recursive: true, force: true });

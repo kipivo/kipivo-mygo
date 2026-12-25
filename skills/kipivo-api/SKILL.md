@@ -14,4 +14,4 @@ description: Develop or debug Kipivo's Nitro and Hono API, oRPC contracts, Bette
 - For Better Auth, cookies, origin checks, trusted proxies and desktop device login, read [authentication](./references/auth.md).
 - For Drizzle schemas, migrations and disposable PostgreSQL or PGlite tests, read [database changes](./references/database.md).
 
-After changes to the Nitro entry point, run `bun run build:api` and check `bun run start:api` with explicit runtime configuration. Production startup must fail safely when required settings are missing. Follow the [verification matrix](../../AGENTS.md#verification) for affected consumers.
+After changes to the Nitro entry point, run `bun run --filter api build` and check `bun run start:api` with explicit runtime configuration. Production startup must fail safely when required settings are missing. Follow the [verification matrix](../../AGENTS.md#verification) for affected consumers.

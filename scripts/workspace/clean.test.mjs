@@ -11,7 +11,10 @@ test("clean removes targeted caches and preserves active .publishing reservation
 
   mkdirSync(path.join(root, "apps/desktop/dist/.publishing"), { recursive: true });
   mkdirSync(path.join(root, "apps/desktop/.cache/runtime"), { recursive: true });
+  mkdirSync(path.join(root, "apps/desktop/.cache/downloads"), { recursive: true });
   mkdirSync(path.join(root, ".turbo"), { recursive: true });
+  mkdirSync(path.join(root, "target"), { recursive: true });
+  mkdirSync(path.join(root, ".cache/playwright"), { recursive: true });
   writeFileSync(path.join(root, "apps/desktop/.cache/runtime/kipivo-agent"), "x");
 
   const dry = planCleanTargets(root, { all: true });
@@ -22,8 +25,24 @@ test("clean removes targeted caches and preserves active .publishing reservation
   assert.equal(dry.skipped.length, 1);
   assert.equal(dry.skipped[0].path, "apps/desktop/dist");
 
+  const deepDry = planCleanTargets(root, { deep: true });
+  assert.deepEqual(deepDry.remove.map((item) => item.path).sort(), [
+    ".cache",
+    ".turbo",
+    "apps/desktop/.cache",
+    "target",
+  ]);
+
   await runClean({ root, all: true, dryRun: false });
   assert.equal(existsSync(path.join(root, ".turbo")), false);
   assert.equal(existsSync(path.join(root, "apps/desktop/.cache/runtime")), false);
+  assert.equal(existsSync(path.join(root, "apps/desktop/.cache/downloads")), true);
+  assert.equal(existsSync(path.join(root, "target")), true);
+  assert.equal(existsSync(path.join(root, "apps/desktop/dist/.publishing")), true);
+
+  await runClean({ root, deep: true, dryRun: false });
+  assert.equal(existsSync(path.join(root, "apps/desktop/.cache")), false);
+  assert.equal(existsSync(path.join(root, "target")), false);
+  assert.equal(existsSync(path.join(root, ".cache")), false);
   assert.equal(existsSync(path.join(root, "apps/desktop/dist/.publishing")), true);
 });

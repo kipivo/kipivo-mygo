@@ -94,31 +94,24 @@ Keep the versioned ZIP and its matching `.release.json` together for verificatio
 
 Run `bun run --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
 
-| Command                      | Purpose                                                                                                                                            |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run cli`                | Run internal workspace/desktop automation (`bun run cli -- --help`, `doctor`, `clean`, `check`, `db`, `ci detect-desktop`, `release bump-helper`). |
-| `bun run dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                        |
-| `bun run prepare:host`       | Build runtime helpers (`kipivo-agent`, `rg`, `kipivo-core`) and the embedded UI without running full Go/Rust checks.                               |
-| `bun run dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `bun run prepare:host`).             |
-| `bun run dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                         |
-| `bun run dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                                     |
-| `bun run generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                                |
-| `bun run check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                            |
-| `bun run check:all`          | Run `bun run check` plus `bun run check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                        |
-| `bun run test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                                         |
-| `bun run test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                                   |
-| `bun run test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                                   |
-| `bun run test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB.            |
-| `bun run test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                                    |
-| `bun run build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                      |
-| `bun run verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                              |
-| `bun run test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                                      |
+| Command                      | Purpose                                                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run cli`                | Run internal workspace/desktop automation (`bun run cli -- --help`, `doctor`, `clean`, `check`, `db`, `desktop`, `ci`, `release`).              |
+| `bun run dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                     |
+| `bun run dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                      |
+| `bun run dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                                  |
+| `bun run clean`              | Clean build outputs and runtime caches (pass `-- --deep` to also remove Rust `target/`, Playwright `.cache/`, and desktop download caches).     |
+| `bun run check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                         |
+| `bun run check:all`          | Run `bun run check` plus desktop Go/Rust checks (`gofmt`, bindings verification, `go vet -tags=e2e`, `go test -race`, `cargo fmt/clippy/test`). |
+| `bun run test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api` (`bun run cli browser install` installs Chromium).                    |
+| `bun run build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                   |
+| `bun run cli desktop <cmd>`  | Run desktop-specific tasks (`generate`, `dev-host`, `e2e`, `verify-bundle`, `smoke`, `integrations`, `check-host`, `runtime`, `bench-host`).    |
 
 For optional CLI checks, pass installed executable paths:
 
 ```sh
 KIPIVO_TEST_CODEX="$(command -v codex)" KIPIVO_TEST_PI="$(command -v pi)" \
-  bun run test:integrations
+  bun run cli desktop integrations
 ```
 
 The GUI tests require a macOS desktop. Native picker and consent decisions are injected into test builds only. See [desktop architecture](docs/desktop/architecture.md) and [desktop releases](docs/desktop/releases.md) for implementation details, verification and remaining limits.

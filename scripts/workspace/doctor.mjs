@@ -125,7 +125,7 @@ function checkPlaywright(root, exists) {
     status: cached ? "ok" : "info",
     detail: cached
       ? "cached in .cache/playwright"
-      : "not cached (run bun run test:browser:install for E2E)",
+      : "not cached (run bun run cli browser install for E2E)",
   };
 }
 
@@ -139,7 +139,7 @@ function checkDesktopRuntime(root, exists, platform) {
         ? "Linux is CLI-only (desktop runtime not required)"
         : staged
           ? "staged in apps/desktop/.cache/runtime"
-          : "not staged (run bun run prepare:host before dev:host)",
+          : "not staged (run bun run --filter desktop prepare:host before dev:host)",
   };
 }
 

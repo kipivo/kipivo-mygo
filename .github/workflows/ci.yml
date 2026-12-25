@@ -42,7 +42,7 @@ jobs:
           if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null &&
             git diff --quiet "$BASE" HEAD -- \
               apps/desktop/ crates/ internal/ packages/agent/ packages/tsconfig/ \
-              scripts/architecture-checks/ scripts/workspace/ scripts/commands/ scripts/cli.mjs \
+              scripts/architecture-checks/ scripts/workspace/ scripts/cli.mjs \
               tests/fixtures/ \
               .github/actions/setup-workspace/ .github/workflows/ \
               'Cargo.*' 'go.*' package.json bun.lock bunfig.toml turbo.json mise.toml; then
@@ -139,7 +139,7 @@ jobs:
       - run: bun run db:migrate
         env:
           DATABASE_URL: ${{ env.KIPIVO_E2E_DATABASE_URL }}
-      - run: bun run test:browser:install -- --with-deps
+      - run: bun run cli browser install -- --with-deps
       - run: bun run test:e2e
 
   docker:
