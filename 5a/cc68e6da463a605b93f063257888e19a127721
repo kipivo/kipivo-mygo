@@ -1,0 +1,47 @@
+AGENTS.md
+  s_4d5092d357e491::t_073a53c90fa5b7 15,21,43,46,50,52-59,65,72
+README.md
+  s_4d5092d357e491::t_ade1433d20a65b 97-108,114
+apps/desktop/scripts/cli.mjs
+  s_4d5092d357e491::t_e5a1fc79ea44fe 1-2,5-169,176-186
+apps/desktop/scripts/cli.test.mjs
+  s_4d5092d357e491::t_0462824074ed8d 4
+docs/desktop/releases.md
+  s_4d5092d357e491::t_16e333e8f64180 13,37
+scripts/cli.mjs
+  s_4d5092d357e491::t_c0f43814b8c857 1-2,4-317,325-334
+scripts/cli.test.mjs
+  s_4d5092d357e491::t_c1e706d1ac7fda 4
+scripts/workspace/check.mjs
+  s_4d5092d357e491::t_aaa4df21d24302 14-24
+scripts/workspace/ci-detect.test.mjs
+  s_4d5092d357e491::t_81e4a523bcd9cd 22
+scripts/workspace/clean.mjs
+  s_4d5092d357e491::t_d29d8221accc80 9,11,14,28-30,52,56
+scripts/workspace/clean.test.mjs
+  s_4d5092d357e491::t_9c010cd3455157 14,16-17,28-35,39-46
+scripts/workspace/doctor.mjs
+  s_4d5092d357e491::t_2c92ef3064c68a 128,142
+skills/kipivo-api/SKILL.md
+  s_4d5092d357e491::t_427766a6776dde 17
+skills/kipivo-web/SKILL.md
+  s_4d5092d357e491::t_9534ed41151ae4 25
+skills/kipivo-workspace/SKILL.md
+  s_4d5092d357e491::t_e6013ca243be72 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "5acc68e6da463a605b93f063257888e19a127721",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
