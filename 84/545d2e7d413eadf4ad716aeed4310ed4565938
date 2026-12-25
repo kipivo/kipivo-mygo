@@ -1,0 +1,26 @@
+README.md
+  s_4d5092d357e491::t_54fdfca559d142 108
+scripts/workspace/ci-detect.mjs
+  s_4d5092d357e491::t_54fdfca559d142 1,5,13,17-18,24,27-46
+.github/workflows/ci.yml
+  s_4d5092d357e491::t_54fdfca559d142 34,39
+scripts/workspace/ci-detect.test.mjs
+  s_4d5092d357e491::t_9991bafa82382c 2-4,8,10,14-24,27,37-38,40-42,55-57,59-73,83-85
+  s_4d5092d357e491::t_54fdfca559d142 6,11-12,28-36,39,43-54,58,74-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "84545d2e7d413eadf4ad716aeed4310ed4565938",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
