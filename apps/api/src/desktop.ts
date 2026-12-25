@@ -1,10 +1,11 @@
 import type { MiddlewareHandler } from "hono";
 
-const routes = new Map([
-  ["/api/auth/device/code", { method: "POST", bearer: false }],
-  ["/api/auth/device/token", { method: "POST", bearer: false }],
-  ["/api/auth/get-session", { method: "GET", bearer: true }],
-  ["/api/auth/sign-out", { method: "POST", bearer: true }],
+const routes = new Map<string, { methods: readonly string[]; bearer: boolean }>([
+  ["/api/auth/device/code", { methods: ["POST"], bearer: false }],
+  ["/api/auth/device/token", { methods: ["POST"], bearer: false }],
+  ["/api/auth/get-session", { methods: ["GET"], bearer: true }],
+  ["/api/auth/sign-out", { methods: ["POST"], bearer: true }],
+  ["/api/desktop/preferences", { methods: ["GET", "POST"], bearer: true }],
 ]);
 
 export function checkOrigin(baseURL: string): MiddlewareHandler {
@@ -18,12 +19,14 @@ export function checkOrigin(baseURL: string): MiddlewareHandler {
     const reject = () => c.json({ error: "INVALID_ORIGIN" }, 403);
     const route = routes.get(new URL(c.req.url).pathname);
     const auth = c.req.header("Authorization");
+    const mutating =
+      method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE";
     if (!origin || !desktop.has(origin)) {
       if (
         auth !== undefined ||
         route?.bearer === false ||
         method === "OPTIONS" ||
-        (method === "POST" && origin !== baseURL)
+        (mutating && origin !== baseURL)
       )
         return reject();
       return next();
@@ -34,17 +37,18 @@ export function checkOrigin(baseURL: string): MiddlewareHandler {
     if (method === "OPTIONS") {
       const requested = c.req.header("Access-Control-Request-Headers");
       const allowed = route.bearer ? ["content-type", "authorization"] : ["content-type"];
+      const requestedMethod = c.req.header("Access-Control-Request-Method") ?? "";
       if (
-        c.req.header("Access-Control-Request-Method") !== route.method ||
+        !route.methods.includes(requestedMethod) ||
         requested?.split(",").some((name) => !allowed.includes(name.trim().toLowerCase()))
       )
         return reject();
-      c.header("Access-Control-Allow-Methods", route.method);
+      c.header("Access-Control-Allow-Methods", route.methods.join(", "));
       c.header("Access-Control-Allow-Headers", allowed.join(", "));
       c.header("Cache-Control", "no-store");
     } else {
       if (
-        method !== route.method ||
+        !route.methods.includes(method) ||
         (route.bearer ? !/^Bearer \S+$/i.test(auth ?? "") : auth !== undefined)
       )
         return reject();

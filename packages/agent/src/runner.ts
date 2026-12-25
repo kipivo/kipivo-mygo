@@ -5,6 +5,74 @@ import { nativeTools } from "./native-tools.js";
 import { connectionFor, settings } from "./providers.js";
 
 const maxPromptChars = 16_000;
+const maxInstructionsChars = 4_000;
+
+type IncomingCommand =
+  | { id: number; type: "abort" }
+  | { id: number; type: "compact" }
+  | { id: number; type: "prompt"; text: string; provider: string; instructions: string };
+
+function hasControlChars(value: string) {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseInstructions(raw: unknown): string {
+  if (raw === undefined) return "";
+  if (typeof raw !== "string" || [...raw].length > maxInstructionsChars || hasControlChars(raw)) {
+    throw new Error();
+  }
+  return raw.trim();
+}
+
+function parseIncomingCommand(line: string): IncomingCommand {
+  const command: unknown = JSON.parse(line);
+  if (
+    !command ||
+    typeof command !== "object" ||
+    !("id" in command) ||
+    !("type" in command) ||
+    typeof command.id !== "number" ||
+    !Number.isSafeInteger(command.id) ||
+    command.id <= 0
+  ) {
+    throw new Error();
+  }
+  const { type, id } = command;
+  if (type === "abort" || type === "compact") return { id, type };
+  if (
+    type === "prompt" &&
+    "text" in command &&
+    typeof command.text === "string" &&
+    command.text.trim() &&
+    [...command.text].length <= maxPromptChars &&
+    "provider" in command &&
+    typeof command.provider === "string"
+  ) {
+    const rawInstructions = "instructions" in command ? command.instructions : undefined;
+    return {
+      id,
+      type,
+      text: command.text,
+      provider: command.provider,
+      instructions: parseInstructions(rawInstructions),
+    };
+  }
+  throw new Error();
+}
+
+function stripOpenAIEnv() {
+  // The SDK also reads custom headers, organization IDs and debug logging
+  // from the shell. This dedicated child only uses the selected local profile.
+  for (const name of Object.keys(process.env)) {
+    if (/^OPENAI_/i.test(name)) delete process.env[name];
+  }
+}
 
 function send(id: number, event: Update | { type: "done"; error?: Failure | "KIPIVO_CONFIG" }) {
   process.stdout.write(JSON.stringify({ id, ...event }) + "\n");
@@ -14,6 +82,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
   let active = 0;
   let stopped = false;
   let selected: string | undefined;
+  let selectedInstructions = "";
   let kernel: ReturnType<typeof createKernel> | undefined;
   const native =
     process.env.KIPIVO_NATIVE_TOOLS === "1"
@@ -24,19 +93,27 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
       : undefined;
   const project = { root: realpathSync(process.cwd()), access, native };
 
-  async function run(
-    command: { type: "prompt"; text: string; provider: string } | { type: "compact" },
-  ) {
+  async function run(command: Exclude<IncomingCommand, { type: "abort" }>) {
     const id = active;
     try {
       if (command.type === "prompt" && !kernel) {
         const connection = await connectionFor(profile, command.provider);
         selected = command.provider;
-        kernel = createKernel(connection, project, (event) => send(active, event));
+        selectedInstructions = command.instructions;
+        kernel = createKernel(
+          connection,
+          { ...project, instructions: command.instructions },
+          (event) => send(active, event),
+        );
       }
       if (stopped) return send(id, { type: "done", error: "STOPPED" });
-      if (!kernel || (command.type === "prompt" && command.provider !== selected))
+      if (
+        !kernel ||
+        (command.type === "prompt" &&
+          (command.provider !== selected || command.instructions !== selectedInstructions))
+      ) {
         throw new Error();
+      }
       const error =
         command.type === "prompt"
           ? await kernel.prompt(command.text).finally(() => native?.close())
@@ -53,40 +130,18 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
   try {
     for await (const line of input) {
       if (native?.receive(line)) continue;
-      const command: unknown = JSON.parse(line);
-      if (
-        !command ||
-        typeof command !== "object" ||
-        !("id" in command) ||
-        !("type" in command) ||
-        typeof command.id !== "number" ||
-        !Number.isSafeInteger(command.id) ||
-        command.id <= 0
-      )
-        throw new Error();
-      const { type, id } = command;
-      if (type === "abort") {
-        if (active === id) {
+      const command = parseIncomingCommand(line);
+      if (command.type === "abort") {
+        if (active === command.id) {
           stopped = true;
           kernel?.abort();
         }
         continue;
       }
       if (active) throw new Error();
-      active = id;
+      active = command.id;
       stopped = false;
-      if (type === "compact") void run({ type });
-      else if (
-        type === "prompt" &&
-        "text" in command &&
-        typeof command.text === "string" &&
-        command.text.trim() &&
-        [...command.text].length <= maxPromptChars &&
-        "provider" in command &&
-        typeof command.provider === "string"
-      )
-        void run({ type, text: command.text, provider: command.provider });
-      else throw new Error();
+      void run(command);
     }
   } finally {
     stopped = true;
@@ -96,11 +151,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
 }
 
 async function main() {
-  // The SDK also reads custom headers, organization IDs and debug logging
-  // from the shell. This dedicated child only uses the selected local profile.
-  for (const name of Object.keys(process.env)) {
-    if (/^OPENAI_/i.test(name)) delete process.env[name];
-  }
+  stripOpenAIEnv();
   const [, , mode, profile] = process.argv;
   if (!profile) throw new Error();
   if (mode === "settings") {

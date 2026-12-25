@@ -25,6 +25,58 @@ func defaultShell() string {
 	return filepath.Join(dir, "cmd.exe")
 }
 
+func windowsPowerShellPath() string {
+	dir, err := windows.GetSystemDirectory()
+	if err != nil {
+		return ""
+	}
+	path := filepath.Join(dir, "WindowsPowerShell", "v1.0", "powershell.exe")
+	if info, err := os.Stat(path); err == nil && !info.IsDir() {
+		return path
+	}
+	return ""
+}
+
+func pwshPath() string {
+	root := os.Getenv("ProgramFiles")
+	if root == "" {
+		return ""
+	}
+	path := filepath.Join(root, "PowerShell", "7", "pwsh.exe")
+	if info, err := os.Stat(path); err == nil && !info.IsDir() {
+		return path
+	}
+	return ""
+}
+
+func availableShells() []ShellOption {
+	options := []ShellOption{
+		{ID: "", Label: "System default"},
+		{ID: "cmd", Label: "Command Prompt (cmd.exe)"},
+	}
+	if windowsPowerShellPath() != "" {
+		options = append(options, ShellOption{ID: "powershell", Label: "Windows PowerShell"})
+	}
+	if pwshPath() != "" {
+		options = append(options, ShellOption{ID: "pwsh", Label: "PowerShell 7 (pwsh)"})
+	}
+	return options
+}
+
+func resolveShell(choice string) string {
+	switch choice {
+	case "powershell":
+		if path := windowsPowerShellPath(); path != "" {
+			return path
+		}
+	case "pwsh":
+		if path := pwshPath(); path != "" {
+			return path
+		}
+	}
+	return defaultShell()
+}
+
 func dimensions(size *pty.Winsize) windows.Coord {
 	return windows.Coord{X: int16(size.Cols), Y: int16(size.Rows)}
 }
@@ -88,8 +140,13 @@ func (spec shellSpec) startConsoleProcess(console windows.Handle) (windows.Handl
 	if err != nil {
 		return 0, err
 	}
-	// Disable registry AutoRun commands for the new terminal.
-	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine([]string{spec.program, "/D"}))
+	// Disable registry AutoRun commands for cmd.exe or suppress banners for PowerShell.
+	args := []string{spec.program, "/D"}
+	base := strings.ToLower(filepath.Base(spec.program))
+	if base == "powershell.exe" || base == "pwsh.exe" {
+		args = []string{spec.program, "-NoLogo"}
+	}
+	line, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(args))
 	if err != nil {
 		return 0, err
 	}

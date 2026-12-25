@@ -5,7 +5,7 @@ description: Work on the MyGo desktop app, Go host, Pi worker, Codex, ACP and Ru
 
 # Kipivo MyGo desktop
 
-Follow [desktop ownership](../../ARCHITECTURE.md#desktop-ownership) from [WebView actions](../../apps/desktop/src/controller.ts) to [session state](../../apps/desktop/src/use-desktop-session.ts) or [live turns](../../apps/desktop/src/use-turn.ts). Regenerate bindings with `pnpm generate:desktop` after changing the [IPC facade](../../apps/desktop/main.go).
+Follow [desktop ownership](../../ARCHITECTURE.md#desktop-ownership) from [WebView actions](../../apps/desktop/src/app/controller.ts) to [session state](../../apps/desktop/src/app/use-desktop-session.ts) or [live turns](../../apps/desktop/src/app/use-turn.ts). Regenerate bindings with `pnpm generate:desktop` after changing the [IPC facade](../../apps/desktop/main.go).
 
 - For Pi, Codex, ACP, Rust tools, cancellation, PTYs or grants, read [runtime and consent](./references/runtime.md).
 - For desktop language preferences, translations and native prompts, read [desktop localization](./references/i18n.md).

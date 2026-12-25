@@ -1,16 +1,24 @@
 import { authClient } from "@kipivo/auth/client";
-import { type AccountError, useTranslations } from "@kipivo/i18n/web";
+import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
 import { Button, TextField } from "@kipivo/ui";
 import { useEffect, useState, type SubmitEvent } from "react";
+import { formatSessionDate } from "./session-utils.js";
 
 interface ProfileSectionProps {
   initialName: string;
+  createdAt?: string;
   onSaved: () => Promise<void>;
   embedded?: boolean;
 }
 
-export function ProfileSection({ initialName, onSaved, embedded = false }: ProfileSectionProps) {
+export function ProfileSection({
+  initialName,
+  createdAt,
+  onSaved,
+  embedded = false,
+}: ProfileSectionProps) {
   const t = useTranslations("common");
+  const { locale } = useLocale();
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -68,6 +76,11 @@ export function ProfileSection({ initialName, onSaved, embedded = false }: Profi
           setSaved(false);
         }}
       />
+      {createdAt && (
+        <p className="text-xs text-secondary">
+          {t("account.memberSince", { date: formatSessionDate(createdAt, locale) })}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {t(`error.${error}`)}

@@ -101,3 +101,16 @@ export const deviceCode = pgTable(
     index("idx_device_code_expires").on(table.expiresAt),
   ],
 );
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  locale: text("locale").notNull().default("system"),
+  theme: text("theme").notNull().default("system"),
+  sendKey: text("send_key").notNull().default("enter"),
+  expandTools: boolean("expand_tools").notNull().default(false),
+  terminalFontSize: integer("terminal_font_size").notNull().default(12),
+  customInstructions: text("custom_instructions").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

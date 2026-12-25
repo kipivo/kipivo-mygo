@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"kipivo-mygo/internal/diff"
 )
 
 var (
@@ -125,7 +127,7 @@ func compare(name string, old, new []byte) (Comparison, error) {
 		return Comparison{}, errFile
 	}
 	a, b := string(old), string(new)
-	return Comparison{Path: name, Before: a, After: b, Diff: unifiedDiff(name, a, b)}, nil
+	return Comparison{Path: name, Before: a, After: b, Diff: diff.Unified(name, a, b)}, nil
 }
 
 // Run one bundled helper per request, with no inherited Git environment.

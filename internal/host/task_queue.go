@@ -120,6 +120,20 @@ func (q *queue) running(t savedTask) bool {
 	return !q.Paused && i >= 0 && q.Items[i].Status == taskRunning
 }
 
+func (q *queue) clearCompleted(owner string) []string {
+	var removed []string
+	kept := q.Items[:0]
+	for _, item := range q.Items {
+		if item.Owner == owner && !item.pending() {
+			removed = append(removed, item.ID)
+			continue
+		}
+		kept = append(kept, item)
+	}
+	q.Items = kept
+	return removed
+}
+
 // A nil claim with zero wait means idle. Equal deadlines keep insertion order.
 func (q *queue) claim(now int64) (*savedTask, time.Duration) {
 	if q.Paused {

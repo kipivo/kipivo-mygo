@@ -5,6 +5,6 @@
 - For a failed browser POST, compare its origin with `BETTER_AUTH_URL`, including the scheme, hostname, and port. Follow the web proxy through to Hono. Keep both the origin check and Better Auth's CSRF protections enabled.
 - For per-client rate limits, check the [trusted peers](../../../docs/database.md#client-addresses-and-rate-limits) on both hops. Preserve the connection address for every untrusted sender and keep the `@kipivo/auth/proxy` entry on the server.
 
-For desktop device authorization, trace [device endpoints](../../../apps/api/src/desktop.ts) and the [Go client](../../../internal/host/device.go) together. Use the [verification matrix](../../../AGENTS.md#verification) for the disposable login test.
+For desktop device authorization, trace [device endpoints](../../../apps/api/src/desktop.ts) and the [Go client](../../../internal/host/account_device.go) together. Use the [verification matrix](../../../AGENTS.md#verification) for the disposable login test.
 
 Exercise signed-out access, a valid session, an invalid origin and reuse of a revoked session in the [API integration tests](../../../apps/api/src/app.test.ts). Use disposable credentials and keep cookies and full responses out of test output.

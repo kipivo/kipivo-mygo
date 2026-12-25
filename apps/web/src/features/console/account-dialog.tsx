@@ -1,17 +1,30 @@
 import { authClient } from "@kipivo/auth/client";
-import type { ActiveSession, AuthCapabilities, Viewer } from "@kipivo/contract/api";
+import type {
+  ActiveSession,
+  AuthCapabilities,
+  UserPreferences,
+  Viewer,
+} from "@kipivo/contract/api";
 import { type AccountError, useTranslations } from "@kipivo/i18n/web";
 import { Dialog } from "@kipivo/ui";
 import { useState, type KeyboardEvent } from "react";
+import { DeleteAccountSection } from "../account/delete-account-section.js";
 import { LinkedAccountsSection, type LinkedAccount } from "../account/linked-accounts-section.js";
 import { PasswordSection } from "../account/password-section.js";
+import { PreferencesSection } from "../account/preferences-section.js";
 import { ProfileSection } from "../account/profile-section.js";
 import { userInitials } from "../account/session-utils.js";
 import { SessionsSection } from "../account/sessions-section.js";
 
-export type AccountTab = "profile" | "security" | "linked" | "sessions";
+export type AccountTab = "profile" | "preferences" | "security" | "linked" | "sessions";
 
-const accountTabs: readonly AccountTab[] = ["profile", "security", "linked", "sessions"];
+const accountTabs: readonly AccountTab[] = [
+  "profile",
+  "preferences",
+  "security",
+  "linked",
+  "sessions",
+];
 
 interface AccountDialogProps {
   open: boolean;
@@ -22,6 +35,9 @@ interface AccountDialogProps {
   sessions: ActiveSession[];
   sessionsLoading: boolean;
   sessionsError: AccountError | null;
+  userPreferences: UserPreferences | null;
+  preferencesLoading: boolean;
+  preferencesError: AccountError | null;
   verifyPending: boolean;
   verifySent: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,6 +45,7 @@ interface AccountDialogProps {
   onRefreshViewer: () => Promise<void>;
   onRefreshAccounts: () => Promise<void>;
   onRefreshSessions: () => Promise<void>;
+  onPreferencesUpdated: (next: UserPreferences) => void;
   onResendVerification: () => Promise<void>;
   onSignedOut: (warning?: "signOutLocalOnly") => void;
 }
@@ -42,6 +59,9 @@ export function AccountDialog({
   sessions,
   sessionsLoading,
   sessionsError,
+  userPreferences,
+  preferencesLoading,
+  preferencesError,
   verifyPending,
   verifySent,
   onOpenChange,
@@ -49,6 +69,7 @@ export function AccountDialog({
   onRefreshViewer,
   onRefreshAccounts,
   onRefreshSessions,
+  onPreferencesUpdated,
   onResendVerification,
   onSignedOut,
 }: AccountDialogProps) {
@@ -84,6 +105,7 @@ export function AccountDialog({
 
   const tabLabels: Record<AccountTab, string> = {
     profile: t("console.tabProfile"),
+    preferences: t("console.tabPreferences"),
     security: t("console.tabSecurity"),
     linked: t("console.tabLinked"),
     sessions: t("console.tabSessions"),
@@ -155,7 +177,7 @@ export function AccountDialog({
       <div
         role="tablist"
         aria-label={t("console.dialogTitle")}
-        className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-line bg-canvas p-1"
+        className="mt-4 flex flex-wrap gap-1 rounded-xl border border-line bg-canvas p-1 sm:grid sm:grid-cols-5"
       >
         {accountTabs.map((item, index) => {
           const active = tab === item;
@@ -170,7 +192,7 @@ export function AccountDialog({
               tabIndex={active ? 0 : -1}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               onClick={() => onTabChange(item)}
-              className={`min-h-8.5 cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px] ${
+              className={`min-h-8.5 flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px] ${
                 active ? "bg-surface text-ink shadow-picker" : "text-secondary hover:text-ink"
               }`}
             >
@@ -189,7 +211,12 @@ export function AccountDialog({
       >
         {tab === "profile" && (
           <div className="grid gap-4">
-            <ProfileSection embedded initialName={viewer.name} onSaved={onRefreshViewer} />
+            <ProfileSection
+              embedded
+              initialName={viewer.name}
+              createdAt={viewer.createdAt}
+              onSaved={onRefreshViewer}
+            />
             {!viewer.emailVerified && capabilities.email && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
                 <span className="text-secondary">{t("auth.emailUnverified")}</span>
@@ -211,15 +238,31 @@ export function AccountDialog({
           </div>
         )}
 
-        {tab === "security" && (
-          <PasswordSection
-            embedded
-            hasPassword={viewer.hasPassword}
-            onPasswordSet={() =>
-              Promise.all([onRefreshViewer(), onRefreshAccounts()]).then(() => undefined)
-            }
-            onSessionsRevoked={onRefreshSessions}
+        {tab === "preferences" && (
+          <PreferencesSection
+            preferences={userPreferences}
+            loading={preferencesLoading}
+            loadError={preferencesError}
+            onUpdated={onPreferencesUpdated}
           />
+        )}
+
+        {tab === "security" && (
+          <div className="grid gap-5">
+            <PasswordSection
+              embedded
+              hasPassword={viewer.hasPassword}
+              onPasswordSet={() =>
+                Promise.all([onRefreshViewer(), onRefreshAccounts()]).then(() => undefined)
+              }
+              onSessionsRevoked={onRefreshSessions}
+            />
+            <DeleteAccountSection
+              email={viewer.email}
+              hasPassword={viewer.hasPassword}
+              onDeleted={() => onSignedOut()}
+            />
+          </div>
         )}
 
         {tab === "linked" && (

@@ -225,7 +225,13 @@ catalogs:
     '@orpc/contract':
       specifier: 2.0.0-beta.55
       version: 2.0.0-beta.55
+    '@orpc/openapi':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
     '@orpc/server':
+      specifier: 2.0.0-beta.55
+      version: 2.0.0-beta.55
+    '@orpc/zod':
       specifier: 2.0.0-beta.55
       version: 2.0.0-beta.55
     '@tanstack/react-hotkeys':
@@ -424,9 +430,15 @@ importers:
       '@kipivo/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@orpc/openapi':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
       '@orpc/server':
         specifier: 'catalog:'
         version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
+      '@orpc/zod':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))(zod@4.6.7)
       '@voidmix/env':
         specifier: 'catalog:'
         version: 0.1.2(zod@4.6.7)
@@ -679,6 +691,9 @@ importers:
       '@orpc/contract':
         specifier: 'catalog:'
         version: 2.0.0-beta.55
+      '@orpc/openapi':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1219,11 +1234,37 @@ packages:
     resolution: {integrity: sha512-nxY0IuSe1WK4Ag5wGx1+fZBQyV2auhuL6ffac97QezSsGHe72T17d84mCXtxguu2eKRR9B8xXt2wp9uiziZMVw==}
     engines: {node: '>=20.0'}
 
+  '@openapi-spec/downgrader@0.11.0':
+    resolution: {integrity: sha512-ISqeVO+KNbZdWsSslSUygs6NHCgc0BzJsaOpKdjZpW6q2FmXmcQrxtLBVBp0kwowkXPq5TEG0P/ppLkgGoDxdA==}
+
+  '@openapi-spec/router@0.11.0':
+    resolution: {integrity: sha512-l2QWfM3WBBxVtjUGg/no1g8qq3qLI5J8yPCYSUgPY3FNdFdVzohTB2XXALM8m+Qx8AsEX7KVSFM10P5RE1Zuqg==}
+
+  '@openapi-spec/types@0.11.0':
+    resolution: {integrity: sha512-/NoOU7DqPO/SlzCdBQCgEKTEWdzsQ7X+5jpmLokfemTtB2qhg8GeiWj7iHSsrYGgtgc0HjkIzzLJkvM7MKqHtA==}
+
   '@orpc/client@2.0.0-beta.55':
     resolution: {integrity: sha512-N7cCqfA7B6JntDiu35H/Z948gPXAw/dTENgCE28qDHnbtQM8qicIf0lDLKD/CeP/+tIulhKKj1Xym3foP55xQQ==}
 
   '@orpc/contract@2.0.0-beta.55':
     resolution: {integrity: sha512-94P7NoggJnyGeSlVoBdhleUikdvRKc0EqHmAJJY+mjVtgxOnVhARoYY6iyBJ80N+4S3dZUfwsT5xg+ef4Dejtg==}
+
+  '@orpc/json-schema@2.0.0-beta.55':
+    resolution: {integrity: sha512-TtYRfrPOdtm5mLdVpFkCcGo2TEqPIxNYfHPZBg2lC60/SU9gFLmjIOTdXsWIYXW2t8/B6DDSBkR3NvnNBCEKEg==}
+
+  '@orpc/openapi@2.0.0-beta.55':
+    resolution: {integrity: sha512-ElHkkAFa+iSiukpVqxqElafR2q6YnfaQ3/qgVDCzoHw5OMwlTjKrkeJfn4GI7+6ZDKVKQGEDSpzUrt6rrJAowA==}
+    peerDependencies:
+      '@scalar/api-reference': '>=1.57.2'
+      '@types/swagger-ui': '>=5.32.0'
+      swagger-ui: '>=5.32.6'
+    peerDependenciesMeta:
+      '@scalar/api-reference':
+        optional: true
+      '@types/swagger-ui':
+        optional: true
+      swagger-ui:
+        optional: true
 
   '@orpc/server@2.0.0-beta.55':
     resolution: {integrity: sha512-9bkUW7czuO8r9mNvEUBM8hNE7a875n0xYGuPejUX5r4u5OKAUf8f08skZ2pGJknr/rMy1NIembTHu2o6qgjeoQ==}
@@ -1238,6 +1279,11 @@ packages:
 
   '@orpc/shared@2.0.0-beta.55':
     resolution: {integrity: sha512-lVLkr2lWjTT6McS0Wkip5Kj8PXyDpeJrOnIVBpkFFxKrOQYWj0qazz6jQRY0+WLEN1kDSO6RpwZPcV/w583uhw==}
+
+  '@orpc/zod@2.0.0-beta.55':
+    resolution: {integrity: sha512-lNrIQiZ2T2XLOcdvRA1wCEAPgfU7bTPl/Vhhdku/7tuJpUofUaHx7uLV7+AOjpT0dwUQJgk7fSKiXbP8sKkbnA==}
+    peerDependencies:
+      zod: '>=4.5.0'
 
   '@oxc-parser/binding-android-arm-eabi@0.157.0':
     resolution: {integrity: sha512-zFtSEal1K/17LATxVs0VcT/Itt+fxUQ9Ni8HtG+pPcEqy/TenRO74XffkY2dBiy3Pd+w0FuebwCZ6PJx1z7scQ==}
@@ -4487,6 +4533,14 @@ snapshots:
 
   '@oozcitak/util@11.0.3': {}
 
+  '@openapi-spec/downgrader@0.11.0':
+    dependencies:
+      '@openapi-spec/types': 0.11.0
+
+  '@openapi-spec/router@0.11.0': {}
+
+  '@openapi-spec/types@0.11.0': {}
+
   '@orpc/client@2.0.0-beta.55':
     dependencies:
       '@orpc/shared': 2.0.0-beta.55
@@ -4499,6 +4553,34 @@ snapshots:
       '@orpc/client': 2.0.0-beta.55
       '@orpc/shared': 2.0.0-beta.55
       '@standard-schema/spec': 1.1.0
+
+  '@orpc/json-schema@2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))':
+    dependencies:
+      '@openapi-spec/types': 0.11.0
+      '@orpc/client': 2.0.0-beta.55
+      '@orpc/contract': 2.0.0-beta.55
+      '@orpc/server': 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
+      '@orpc/shared': 2.0.0-beta.55
+      '@standard-schema/spec': 1.1.0
+    transitivePeerDependencies:
+      - crossws
+      - fastify
+
+  '@orpc/openapi@2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))':
+    dependencies:
+      '@openapi-spec/downgrader': 0.11.0
+      '@openapi-spec/router': 0.11.0
+      '@openapi-spec/types': 0.11.0
+      '@orpc/client': 2.0.0-beta.55
+      '@orpc/contract': 2.0.0-beta.55
+      '@orpc/json-schema': 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
+      '@orpc/server': 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
+      '@orpc/shared': 2.0.0-beta.55
+      '@standard-server/core': 0.16.0
+      '@standard-server/fetch': 0.16.0
+    transitivePeerDependencies:
+      - crossws
+      - fastify
 
   '@orpc/server@2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))':
     dependencies:
@@ -4519,6 +4601,14 @@ snapshots:
     dependencies:
       '@standard-server/shared': 0.16.0
       type-fest: 5.10.0
+
+  '@orpc/zod@2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))(zod@4.6.7)':
+    dependencies:
+      '@orpc/json-schema': 2.0.0-beta.55(crossws@0.4.17(srvx@1.0.11))
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - crossws
+      - fastify
 
   '@oxc-parser/binding-android-arm-eabi@0.157.0':
     optional: true

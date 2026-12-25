@@ -107,8 +107,8 @@ type shellSpec struct {
 	size                  *pty.Winsize
 }
 
-func prepareShell(folder identity, r TerminalRequest) (shellSpec, error) {
-	spec := shellSpec{dir: folder.path, size: r.size(), program: defaultShell()}
+func prepareShell(folder identity, r TerminalRequest, choice string) (shellSpec, error) {
+	spec := shellSpec{dir: folder.path, size: r.size(), program: resolveShell(choice)}
 	if spec.dir == "" {
 		dir, err := os.MkdirTemp("", "kipivo-shell-")
 		if err != nil {
@@ -122,14 +122,16 @@ func prepareShell(folder identity, r TerminalRequest) (shellSpec, error) {
 }
 
 func (h *Host) newShell(ctx context.Context, r TerminalRequest) (TerminalReply, error) {
-	folder, err := h.projectAt(r.Revision)
-	if err != nil {
+	if err := h.lockRevision(r.Revision); err != nil {
 		return TerminalReply{}, err
 	}
+	folder := h.space.folder
+	shellChoice := h.space.settings.TerminalShell
+	h.mu.Unlock()
 	if h.terminals.full() {
 		return TerminalReply{}, errLimit
 	}
-	spec, err := prepareShell(folder, r)
+	spec, err := prepareShell(folder, r, shellChoice)
 	if err != nil {
 		return TerminalReply{}, err
 	}

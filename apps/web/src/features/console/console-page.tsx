@@ -1,19 +1,21 @@
 import { authClient } from "@kipivo/auth/client";
-import type { ActiveSession, AuthCapabilities, Viewer } from "@kipivo/contract/api";
+import type {
+  ActiveSession,
+  AuthCapabilities,
+  UserPreferences,
+  Viewer,
+} from "@kipivo/contract/api";
 import { type AccountError, usePreferences, useTranslations } from "@kipivo/i18n/web";
 import { Button, KipivoIcon } from "@kipivo/ui";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState, type SubmitEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { WebPreferences } from "../../components/web-preferences.js";
 import { api, callbackErrorKey, defaultCapabilities } from "../account/api.js";
 import type { LinkedAccount } from "../account/linked-accounts-section.js";
-import {
-  isDesktopSession,
-  isValidDeviceCode,
-  normalizeDeviceCode,
-  userInitials,
-} from "../account/session-utils.js";
+import { userInitials } from "../account/session-utils.js";
 import { AccountDialog, type AccountTab } from "./account-dialog.js";
+import { ConsoleDeviceCard } from "./console-device-card.js";
+import { ConsoleOverview } from "./console-overview.js";
 import { ConsoleSessionsPanel } from "./console-sessions-panel.js";
 import { ConsoleSidebar, type ConsoleSection } from "./console-sidebar.js";
 
@@ -42,6 +44,9 @@ export function ConsolePage({
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
   const [sessionsError, setSessionsError] = useState<AccountError | null>(null);
+  const [userPreferences, setUserPreferences] = useState<UserPreferences | null>(null);
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const [preferencesError, setPreferencesError] = useState<AccountError | null>(null);
 
   const [section, setSection] = useState<ConsoleSection>(initialSection ?? "overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -53,9 +58,6 @@ export function ConsolePage({
   );
   const [verifyPending, setVerifyPending] = useState(false);
   const [verifySent, setVerifySent] = useState(false);
-
-  const [deviceInput, setDeviceInput] = useState("");
-  const [deviceError, setDeviceError] = useState(false);
 
   useEffect(() => {
     setTopError(callbackErrorKey(callbackError));
@@ -132,11 +134,25 @@ export function ConsolePage({
     }
   }, []);
 
+  const loadPreferences = useCallback(async () => {
+    setPreferencesLoading(true);
+    setPreferencesError(null);
+    try {
+      const next = await api.preferences.get();
+      setUserPreferences(next);
+    } catch {
+      setPreferencesError("preferencesLoad");
+    } finally {
+      setPreferencesLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!viewer) return;
     void loadAccounts();
     void loadSessions();
-  }, [viewer, loadAccounts, loadSessions]);
+    void loadPreferences();
+  }, [viewer, loadAccounts, loadSessions, loadPreferences]);
 
   const handleSignedOut = useCallback(
     (warning?: "signOutLocalOnly") => {
@@ -185,72 +201,11 @@ export function ConsolePage({
     setAccountOpen(true);
   }
 
-  function submitDeviceCode(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const normalized = normalizeDeviceCode(deviceInput);
-    if (!isValidDeviceCode(normalized)) {
-      setDeviceError(true);
-      return;
-    }
-    setDeviceError(false);
-    void navigate({ to: "/device", search: { user_code: normalized } });
-  }
-
-  const desktopCount = sessions.filter((item) => isDesktopSession(item.userAgent)).length;
   const sectionTitles: Record<ConsoleSection, string> = {
     overview: t("console.navOverview"),
     sessions: t("console.navSessions"),
     device: t("console.navAuthorize"),
   };
-
-  const deviceCodeCard = (
-    <section className="web-card p-5 sm:p-6">
-      <h2 className="text-sm font-semibold tracking-[-0.015em] text-ink">
-        {t("console.devicePanelTitle")}
-      </h2>
-      <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-        {t("console.devicePanelBody")}
-      </p>
-      <form noValidate className="mt-4 grid gap-2.5" onSubmit={submitDeviceCode}>
-        <label htmlFor="console-device-code" className="sr-only">
-          {t("device.enter")}
-        </label>
-        <input
-          id="console-device-code"
-          name="user_code"
-          type="text"
-          value={deviceInput}
-          onChange={(event) => {
-            setDeviceInput(event.target.value);
-            if (deviceError) setDeviceError(false);
-          }}
-          placeholder={t("console.deviceCodePlaceholder")}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={32}
-          aria-invalid={deviceError || undefined}
-          className="h-10 w-full rounded-xl border border-input bg-canvas px-3.5 font-mono text-sm tracking-[0.14em] text-ink uppercase placeholder:tracking-[0.14em] placeholder:text-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        />
-        {deviceError && (
-          <p role="alert" className="text-xs text-destructive">
-            {t("device.invalid")}
-          </p>
-        )}
-        <Button type="submit" className="h-9.5 text-sm" matchField>
-          {t("device.continue")}
-        </Button>
-      </form>
-      <div className="mt-3 border-t border-line pt-3">
-        <Link
-          to="/device"
-          className="text-xs font-medium text-secondary underline-offset-4 transition-colors hover:text-ink hover:underline"
-        >
-          {t("console.deviceOpenPage")}
-        </Link>
-      </div>
-    </section>
-  );
 
   return (
     <div className="relative isolate flex min-h-dvh overflow-x-clip bg-canvas text-ink">
@@ -399,168 +354,20 @@ export function ConsolePage({
               )}
 
               {section === "overview" && (
-                <>
-                  {/* Header band */}
-                  <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div className="min-w-0">
-                      <h1 className="text-2xl leading-tight font-semibold tracking-[-0.03em] text-ink wrap-anywhere sm:text-[1.75rem]">
-                        {t("welcome", { name: viewer.name })}
-                      </h1>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-secondary">
-                        <span className="wrap-anywhere">{viewer.email}</span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-secondary">
-                          <span
-                            className={`size-1.5 rounded-full ${viewer.emailVerified ? "bg-emerald-500" : "bg-amber-500"}`}
-                            aria-hidden="true"
-                          />
-                          {viewer.emailVerified
-                            ? t("auth.emailVerified")
-                            : t("auth.emailUnverified")}
-                        </span>
-                        {!viewer.emailVerified && capabilities.email && (
-                          <button
-                            type="button"
-                            className="cursor-pointer text-xs font-medium text-ink underline underline-offset-4 disabled:opacity-50"
-                            disabled={verifyPending}
-                            onClick={() => void resendVerification()}
-                          >
-                            {t("auth.resendVerification")}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to="/device"
-                        className="btn-primary min-h-9.5 px-4 py-1.5 text-xs sm:text-[13px]"
-                      >
-                        {t("console.connectDesktop")}
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Key metrics strip */}
-                  <section className="web-card mt-6 grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                    <div className="px-5 py-4 sm:px-6">
-                      <p className="text-xs font-medium text-secondary">
-                        {t("console.metricDesktop")}
-                      </p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-                        {sessionsLoading ? "—" : desktopCount}
-                      </p>
-                      <p className="mt-0.5 text-xs text-secondary">
-                        {t("console.metricDesktopSub", { count: desktopCount })}
-                      </p>
-                    </div>
-                    <div className="px-5 py-4 sm:px-6">
-                      <p className="text-xs font-medium text-secondary">
-                        {t("console.metricSessions")}
-                      </p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-                        {sessionsLoading ? "—" : sessions.length}
-                      </p>
-                      <p className="mt-0.5 text-xs text-secondary">
-                        {t("console.metricSessionsSub")}
-                      </p>
-                    </div>
-                    <div className="px-5 py-4 sm:px-6">
-                      <p className="text-xs font-medium text-secondary">
-                        {t("console.metricAuth")}
-                      </p>
-                      <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-                        {accounts.length}
-                      </p>
-                      <p className="mt-0.5 text-xs text-secondary">
-                        {viewer.hasPassword
-                          ? t("console.metricAuthPasswordSet")
-                          : t("console.metricAuthNoPassword")}
-                      </p>
-                    </div>
-                  </section>
-
-                  {/* Primary two-column workspace */}
-                  <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                    <ConsoleSessionsPanel
-                      sessions={sessions}
-                      loading={sessionsLoading}
-                      loadError={sessionsError}
-                      onRefresh={loadSessions}
-                      onSignedOut={handleSignedOut}
-                    />
-
-                    {/* Secondary rail */}
-                    <aside className="grid min-w-0 gap-6">
-                      {deviceCodeCard}
-
-                      {/* Account & security summary linking into AccountDialog */}
-                      <section className="web-card p-5">
-                        <h2 className="text-sm font-semibold tracking-[-0.015em] text-ink">
-                          {t("console.securityPanelTitle")}
-                        </h2>
-                        <dl className="mt-3 divide-y divide-line text-sm">
-                          <div className="flex items-center justify-between gap-3 py-3 first:pt-1">
-                            <div className="min-w-0">
-                              <dt className="text-xs text-secondary">
-                                {t("console.securityProfile")}
-                              </dt>
-                              <dd className="mt-0.5 truncate font-medium text-ink">
-                                {viewer.name}
-                              </dd>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => openAccountDialog("profile")}
-                              className="btn-ghost-sm shrink-0 text-ink"
-                            >
-                              {t("console.actionEdit")}
-                            </button>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 py-3">
-                            <div className="min-w-0">
-                              <dt className="text-xs text-secondary">
-                                {t("console.securityPassword")}
-                              </dt>
-                              <dd className="mt-0.5 font-medium text-ink">
-                                {viewer.hasPassword
-                                  ? t("console.securityPasswordSet")
-                                  : t("console.securityPasswordUnset")}
-                              </dd>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => openAccountDialog("security")}
-                              className="btn-ghost-sm shrink-0 text-ink"
-                            >
-                              {viewer.hasPassword
-                                ? t("console.actionChange")
-                                : t("console.actionSet")}
-                            </button>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 py-3 last:pb-1">
-                            <div className="min-w-0">
-                              <dt className="text-xs text-secondary">
-                                {t("console.securityLinked")}
-                              </dt>
-                              <dd className="mt-0.5 font-medium text-ink tabular-nums">
-                                {t("console.securityLinkedCount", { count: accounts.length })}
-                              </dd>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => openAccountDialog("linked")}
-                              className="btn-ghost-sm shrink-0 text-ink"
-                            >
-                              {t("console.actionManage")}
-                            </button>
-                          </div>
-                        </dl>
-                      </section>
-                    </aside>
-                  </div>
-                </>
+                <ConsoleOverview
+                  viewer={viewer}
+                  capabilities={capabilities}
+                  accountsCount={accounts.length}
+                  sessions={sessions}
+                  sessionsLoading={sessionsLoading}
+                  sessionsError={sessionsError}
+                  userPreferences={userPreferences}
+                  verifyPending={verifyPending}
+                  onRefreshSessions={loadSessions}
+                  onResendVerification={resendVerification}
+                  onOpenAccount={openAccountDialog}
+                  onSignedOut={handleSignedOut}
+                />
               )}
 
               {section === "sessions" && (
@@ -601,7 +408,7 @@ export function ConsolePage({
                   </div>
 
                   <div className="grid items-start gap-6 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-                    {deviceCodeCard}
+                    <ConsoleDeviceCard />
 
                     <section className="web-card p-5 sm:p-6">
                       <h2 className="text-sm font-semibold tracking-[-0.015em] text-ink">
@@ -643,6 +450,9 @@ export function ConsolePage({
           sessions={sessions}
           sessionsLoading={sessionsLoading}
           sessionsError={sessionsError}
+          userPreferences={userPreferences}
+          preferencesLoading={preferencesLoading}
+          preferencesError={preferencesError}
           verifyPending={verifyPending}
           verifySent={verifySent}
           onOpenChange={setAccountOpen}
@@ -650,6 +460,7 @@ export function ConsolePage({
           onRefreshViewer={refreshViewer}
           onRefreshAccounts={loadAccounts}
           onRefreshSessions={loadSessions}
+          onPreferencesUpdated={setUserPreferences}
           onResendVerification={resendVerification}
           onSignedOut={handleSignedOut}
         />

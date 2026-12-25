@@ -112,12 +112,14 @@ test("Better Auth and the oRPC client share a database-backed session", async ({
   const session = rpc(cookie);
   const viewer = await session.me();
   assert.ok(viewer?.id);
+  assert.ok(viewer.createdAt && !Number.isNaN(Date.parse(viewer.createdAt)));
   assert.deepEqual(viewer, {
     id: viewer.id,
     name,
     email,
     emailVerified: false,
     hasPassword: true,
+    createdAt: viewer.createdAt,
   });
 
   const signOut = await post("sign-out", {}, cookie);
@@ -523,3 +525,89 @@ databaseTest(
     assert.equal(claims?.role, "web");
   },
 );
+
+test("preferences RPC loads defaults, updates, resets and rejects anonymous callers", async ({
+  client: { rpc },
+  registered: { cookie },
+}) => {
+  await assert.rejects(() => rpc().preferences.get(), { code: "UNAUTHORIZED" });
+  await assert.rejects(() => rpc().preferences.update({ theme: "dark" }), {
+    code: "UNAUTHORIZED",
+  });
+  await assert.rejects(() => rpc().preferences.reset(), { code: "UNAUTHORIZED" });
+
+  const session = rpc(cookie);
+  const initial = await session.preferences.get();
+  assert.deepEqual(initial, {
+    locale: "system",
+    theme: "system",
+    sendKey: "enter",
+    expandTools: false,
+    terminalFontSize: 12,
+    customInstructions: "",
+    updatedAt: "",
+  });
+
+  const updated = await session.preferences.update({
+    locale: "zh-CN",
+    theme: "dark",
+    sendKey: "modEnter",
+    expandTools: true,
+    terminalFontSize: 15,
+    customInstructions: "  Keep answers concise.  ",
+  });
+  assert.equal(updated.locale, "zh-CN");
+  assert.equal(updated.theme, "dark");
+  assert.equal(updated.sendKey, "modEnter");
+  assert.equal(updated.expandTools, true);
+  assert.equal(updated.terminalFontSize, 15);
+  assert.equal(updated.customInstructions, "Keep answers concise.");
+  assert.ok(updated.updatedAt && !Number.isNaN(Date.parse(updated.updatedAt)));
+
+  const reloaded = await session.preferences.get();
+  assert.deepEqual(reloaded, updated);
+
+  const reset = await session.preferences.reset();
+  assert.equal(reset.locale, "system");
+  assert.equal(reset.theme, "system");
+  assert.equal(reset.sendKey, "enter");
+  assert.equal(reset.expandTools, false);
+  assert.equal(reset.terminalFontSize, 12);
+  assert.equal(reset.customInstructions, "");
+  assert.ok(reset.updatedAt);
+});
+
+test("account deletion requires matching email and password and cascades user data", async ({
+  client: { post, rpc },
+  registered: { cookie, email, password },
+}) => {
+  await assert.rejects(() => rpc().account.delete({ confirmEmail: email }), {
+    code: "UNAUTHORIZED",
+  });
+
+  const session = rpc(cookie);
+  await session.preferences.update({ theme: "dark" });
+
+  await assert.rejects(
+    () => session.account.delete({ confirmEmail: "other@example.com", password }),
+    {
+      code: "BAD_REQUEST",
+    },
+  );
+  await assert.rejects(() => session.account.delete({ confirmEmail: email, password: "wrong" }), {
+    code: "INVALID_PASSWORD",
+  });
+
+  let clearedCookies: string[] = [];
+  const deletingRpc = rpc(cookie, (res) => {
+    clearedCookies = res.headers.getSetCookie();
+  });
+  const deleted = await deletingRpc.account.delete({
+    confirmEmail: email.toUpperCase(),
+    password,
+  });
+  assert.deepEqual(deleted, { status: true });
+  assert.ok(clearedCookies.some((c) => c.startsWith("kipivo.session_token=")));
+  assert.equal(await session.me(), null);
+  assert.equal((await post("sign-in/email", { email, password })).status, 401);
+});

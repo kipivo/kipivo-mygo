@@ -31,6 +31,26 @@ func (f *authFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	bearer := r.Header.Get("Authorization")
+	if r.URL.Path == "/api/desktop/preferences" {
+		if bearer != "Bearer synthetic-bearer" || (r.Method != "GET" && r.Method != "POST") {
+			bad()
+			return
+		}
+		if f.offline.Load() {
+			w.WriteHeader(503)
+			io.WriteString(w, "{}")
+			return
+		}
+		if r.Method == "POST" {
+			var patch map[string]any
+			if json.NewDecoder(io.LimitReader(r.Body, 16384)).Decode(&patch) != nil {
+				bad()
+				return
+			}
+		}
+		io.WriteString(w, `{"locale":"system","theme":"system","sendKey":"enter","expandTools":false,"terminalFontSize":12,"customInstructions":"","updatedAt":""}`)
+		return
+	}
 	var body map[string]string
 	if r.Method == "POST" && json.NewDecoder(io.LimitReader(r.Body, 16384)).Decode(&body) != nil {
 		bad()

@@ -72,16 +72,18 @@ func (h *Host) Open(ctx context.Context) (State, error) {
 		return State{}, err
 	}
 	h.space.sources.profiles = profiles
+	h.loadLocalSettings()
 	if !h.space.folder.valid() {
 		h.space.folder = identity{}
 	}
 	epoch := h.auth.info.Epoch
 	h.auth.refresh(ctx)
 	h.resetAccountIfChanged(epoch)
+	h.syncPreferencesLocked(ctx)
 	if h.space.current == nil {
 		h.loadLibrary()
 		h.runtime.reconnectService()
-		h.space.startChat(h.space.sources.defaultID())
+		h.space.startChat(h.space.defaultSourceID())
 	}
 	return h.publish(), nil
 }

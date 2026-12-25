@@ -2,6 +2,7 @@ import type { Database } from "@kipivo/db";
 import * as schema from "@kipivo/db/schema";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { verifyPassword } from "better-auth/crypto";
 import { betterAuth } from "better-auth/minimal";
 import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
@@ -116,6 +117,59 @@ export async function revokeOtherUserSessions(
 }
 
 const desktopPrefix = "desktop_";
+
+export async function verifyDesktopSession(
+  db: Database,
+  authorization: string | null | undefined,
+): Promise<{ userId: string } | null> {
+  if (!authorization || !/^Bearer [a-z0-9_]+$/i.test(authorization)) {
+    return null;
+  }
+  const token = authorization.slice(7);
+  if (!token.startsWith(desktopPrefix)) return null;
+  const rows = await db
+    .select({ userId: schema.session.userId })
+    .from(schema.session)
+    .where(and(eq(schema.session.token, token), gt(schema.session.expiresAt, new Date())))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function verifyUserPassword(
+  db: Database,
+  userId: string,
+  password: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ password: schema.account.password })
+    .from(schema.account)
+    .where(
+      and(
+        eq(schema.account.userId, userId),
+        eq(schema.account.providerId, "credential"),
+        isNotNull(schema.account.password),
+      ),
+    )
+    .limit(1);
+  const hash = rows[0]?.password;
+  if (!hash) return false;
+  return verifyPassword({ hash, password });
+}
+
+export async function deleteUserAccount(
+  db: Database,
+  userId: string,
+  email: string,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.delete(schema.verification).where(eq(schema.verification.identifier, email));
+    const deleted = await tx
+      .delete(schema.user)
+      .where(eq(schema.user.id, userId))
+      .returning({ id: schema.user.id });
+    return deleted.length > 0;
+  });
+}
 
 async function sessionRemoved(db: Database, token: string) {
   try {

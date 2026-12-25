@@ -264,6 +264,9 @@ func (h *Host) Account(ctx context.Context, rev int, action, locale string) (Sta
 		epoch := h.auth.info.Epoch
 		err := h.auth.apply(ctx, action, locale)
 		h.resetAccountIfChanged(epoch)
+		if err == nil && (epoch != h.auth.info.Epoch || action == "refresh") {
+			h.syncPreferencesLocked(ctx)
+		}
 		return err
 	})
 }
@@ -277,5 +280,5 @@ func (h *Host) resetAccountIfChanged(epoch int) {
 	h.terminals.reset()
 	h.space.clearProject()
 	h.loadLibrary()
-	h.space.startChat(h.space.sources.defaultID())
+	h.space.startChat(h.space.defaultSourceID())
 }

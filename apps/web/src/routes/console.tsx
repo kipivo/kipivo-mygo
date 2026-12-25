@@ -4,7 +4,13 @@ import { ConsolePage } from "../features/console/console-page.js";
 import type { ConsoleSection } from "../features/console/console-sidebar.js";
 
 function parseAccountTab(value: unknown): AccountTab | undefined {
-  if (value === "profile" || value === "security" || value === "linked" || value === "sessions") {
+  if (
+    value === "profile" ||
+    value === "preferences" ||
+    value === "security" ||
+    value === "linked" ||
+    value === "sessions"
+  ) {
     return value;
   }
   return undefined;

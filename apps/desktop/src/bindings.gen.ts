@@ -50,6 +50,16 @@ export interface Comparison {
   stamp: string;
 }
 
+export interface DataSummary {
+  profileDir: string;
+  historyEnabled: boolean;
+  historyBytes: number;
+  tasksTotal: number;
+  tasksCompleted: number;
+  providersCount: number;
+  settingsExport: string;
+}
+
 export interface Event {
   type: string;
   text?: string;
@@ -95,6 +105,8 @@ export interface Profile {
   baseUrl: string;
   contextWindow: number;
   hasKey: boolean;
+  api?: string;
+  reasoningEffort?: string;
 }
 
 export interface Proposal {
@@ -110,6 +122,13 @@ export interface ProviderInput {
   baseUrl: string;
   contextWindow: number;
   apiKey: string;
+  api?: string;
+  reasoningEffort?: string;
+}
+
+export interface ProviderProbeResult {
+  ok: boolean;
+  latencyMs: number;
 }
 
 export interface RecentProject {
@@ -118,8 +137,16 @@ export interface RecentProject {
   count: number;
 }
 
+export interface ShellOption {
+  id: string;
+  label: string;
+}
+
 export interface State {
   account: AccountInfo;
+  settings: UserSettings;
+  settingsSync: string;
+  shells: ShellOption[];
   codex: string;
   pi: string;
   history: boolean;
@@ -201,6 +228,18 @@ export interface TurnEvent {
   estimated?: boolean;
 }
 
+export interface UserSettings {
+  locale: string;
+  theme: string;
+  defaultSource: string;
+  sendKey: string;
+  expandTools: boolean;
+  terminalShell: string;
+  terminalFontSize: number;
+  customInstructions: string;
+  updatedAt: number;
+}
+
 // ---- Services ----
 
 /**
@@ -213,18 +252,26 @@ export const Desktop = {
   changeChat: bind<[number, ChatRequest], State>("Desktop.ChangeChat", (revision: number, request: ChatRequest) => [revision, request]),
   changes: bind<[number], Changes>("Desktop.Changes", (revision: number) => [revision]),
   chooseProject: bind<[number, string], State>("Desktop.ChooseProject", (revision: number, locale: string) => [revision, locale]),
+  clearCompletedTasks: bind<[number, string], State>("Desktop.ClearCompletedTasks", (revision: number, locale: string) => [revision, locale]),
   configure: bind<[number, ProviderInput], State>("Desktop.Configure", (revision: number, provider: ProviderInput) => [revision, provider]),
   configureACP: bind<[number, string, boolean], State>("Desktop.ConfigureACP", (revision: number, locale: string, remove: boolean) => [revision, locale, remove]),
   configureTools: bind<[number, string, string], State>("Desktop.ConfigureTools", (revision: number, action: string, locale: string) => [revision, action, locale]),
+  dataSummary: bind<[number], DataSummary>("Desktop.DataSummary", (revision: number) => [revision]),
   decide: bind<[number, PatchRequest], State>("Desktop.Decide", (revision: number, req: PatchRequest) => [revision, req]),
+  importSettings: bind<[number, string], State>("Desktop.ImportSettings", (revision: number, raw: string) => [revision, raw]),
   inspect: bind<[number, string], Comparison>("Desktop.Inspect", (revision: number, path: string) => [revision, path]),
   open: bind<[], State>("Desktop.Open", () => []),
+  openAccountPortal: bind<[number, string], void>("Desktop.OpenAccountPortal", (revision: number, tab: string) => [revision, tab]),
   preview: bind<[number, PatchRequest], Comparison>("Desktop.Preview", (revision: number, req: PatchRequest) => [revision, req]),
   reopenProject: bind<[number, string, string], State>("Desktop.ReopenProject", (revision: number, id: string, locale: string) => [revision, id, locale]),
+  resetSettings: bind<[number, string], State>("Desktop.ResetSettings", (revision: number, locale: string) => [revision, locale]),
   saveHistory: bind<[number, boolean, string], State>("Desktop.SaveHistory", (revision: number, enabled: boolean, locale: string) => [revision, enabled, locale]),
+  saveSettings: bind<[number, UserSettings], State>("Desktop.SaveSettings", (revision: number, settings: UserSettings) => [revision, settings]),
   setAccess: bind<[number, Grant], State>("Desktop.SetAccess", (revision: number, request: Grant) => [revision, request]),
   stop: bind<[string], boolean>("Desktop.Stop", (runID: string) => [runID]),
+  syncSettings: bind<[number], State>("Desktop.SyncSettings", (revision: number) => [revision]),
   tasks: bind<[number, TaskRequest], TaskList>("Desktop.Tasks", (revision: number, request: TaskRequest) => [revision, request]),
   terminal: bind<[TerminalRequest], TerminalReply>("Desktop.Terminal", (request: TerminalRequest) => [request]),
+  testProvider: bind<[number, ProviderInput], ProviderProbeResult>("Desktop.TestProvider", (revision: number, provider: ProviderInput) => [revision, provider]),
   turn: bind<[number, string, string, boolean, Channel<TurnEvent>], State>("Desktop.Turn", (revision: number, question: string, locale: string, patch: boolean, events: Channel<TurnEvent>) => [revision, question, locale, patch, events]),
 } as const;

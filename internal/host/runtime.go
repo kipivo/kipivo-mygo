@@ -197,24 +197,32 @@ func output(cmd *exec.Cmd, input []byte, limit int) ([]byte, bool, error) {
 }
 
 type Profile struct {
-	ID            string `json:"id"`
-	Name          string `json:"name"`
-	Model         string `json:"model"`
-	BaseURL       string `json:"baseUrl"`
-	ContextWindow int    `json:"contextWindow"`
-	HasKey        bool   `json:"hasKey"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	Model           string `json:"model"`
+	BaseURL         string `json:"baseUrl"`
+	ContextWindow   int    `json:"contextWindow"`
+	HasKey          bool   `json:"hasKey"`
+	API             string `json:"api,omitempty"`
+	ReasoningEffort string `json:"reasoningEffort,omitempty"`
 }
 type ProviderInput struct {
-	Type          string `json:"type"`
-	ID            string `json:"id,omitempty"`
-	Name          string `json:"name"`
-	Model         string `json:"model"`
-	BaseURL       string `json:"baseUrl"`
-	ContextWindow int    `json:"contextWindow"`
-	Key           string `json:"apiKey"`
+	Type            string `json:"type"`
+	ID              string `json:"id,omitempty"`
+	Name            string `json:"name"`
+	Model           string `json:"model"`
+	BaseURL         string `json:"baseUrl"`
+	ContextWindow   int    `json:"contextWindow"`
+	Key             string `json:"apiKey"`
+	API             string `json:"api,omitempty"`
+	ReasoningEffort string `json:"reasoningEffort,omitempty"`
+}
+type ProviderProbeResult struct {
+	OK        bool `json:"ok"`
+	LatencyMs int  `json:"latencyMs"`
 }
 
-func (r Runtime) config(ctx context.Context, input ProviderInput) ([]Profile, error) {
+func (r Runtime) runSettingsCommand(ctx context.Context, input ProviderInput, timeout time.Duration, limit int) ([]byte, error) {
 	if err := ensureProfile(r.Profile); err != nil {
 		return nil, err
 	}
@@ -228,13 +236,37 @@ func (r Runtime) config(ctx context.Context, input ProviderInput) ([]Profile, er
 	if err != nil || len(request) > 16384 {
 		return nil, errInvalid
 	}
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := command(ctx, r.Profile, serviceEnv(r.Profile), r.Node, r.Worker, "settings", r.Profile)
-	data, large, err := output(cmd, request, 128<<10)
+	data, large, err := output(cmd, request, limit)
+	if large || err != nil {
+		return nil, errConfig
+	}
+	return data, nil
+}
+
+func (r Runtime) config(ctx context.Context, input ProviderInput) ([]Profile, error) {
+	data, err := r.runSettingsCommand(ctx, input, 8*time.Second, 128<<10)
+	if err != nil {
+		return nil, err
+	}
 	var profiles []Profile
-	if large || err != nil || json.Unmarshal(data, &profiles) != nil || profiles == nil {
+	if json.Unmarshal(data, &profiles) != nil || profiles == nil {
 		return nil, errConfig
 	}
 	return profiles, nil
+}
+
+func (r Runtime) testProvider(ctx context.Context, input ProviderInput) (ProviderProbeResult, error) {
+	input.Type = "test"
+	data, err := r.runSettingsCommand(ctx, input, 20*time.Second, 16<<10)
+	if err != nil {
+		return ProviderProbeResult{}, err
+	}
+	var result ProviderProbeResult
+	if json.Unmarshal(data, &result) != nil || !result.OK {
+		return ProviderProbeResult{}, errConfig
+	}
+	return result, nil
 }

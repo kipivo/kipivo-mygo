@@ -18,6 +18,30 @@ func defaultShell() string {
 	}
 	return "/bin/zsh"
 }
+
+func availableShells() []ShellOption {
+	options := []ShellOption{{ID: "", Label: "System default"}}
+	for _, candidate := range []ShellOption{
+		{ID: "/bin/zsh", Label: "Zsh (/bin/zsh)"},
+		{ID: "/bin/bash", Label: "Bash (/bin/bash)"},
+		{ID: "/bin/sh", Label: "POSIX sh (/bin/sh)"},
+	} {
+		if info, err := os.Stat(candidate.ID); err == nil && !info.IsDir() {
+			options = append(options, candidate)
+		}
+	}
+	return options
+}
+
+func resolveShell(choice string) string {
+	switch choice {
+	case "/bin/zsh", "/bin/bash", "/bin/sh":
+		if info, err := os.Stat(choice); err == nil && !info.IsDir() {
+			return choice
+		}
+	}
+	return defaultShell()
+}
 func (s *shell) stop() {
 	_ = s.pt.Close()
 	select {

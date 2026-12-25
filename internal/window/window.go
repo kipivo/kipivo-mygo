@@ -46,8 +46,57 @@ type Window interface {
 	// but the page stops painting, so anything that reads rendered text waits
 	// for Focus first.
 	Focus()
+	// Show makes the window visible and brings it forward.
+	Show()
+	// Hide hides the window without destroying its WebView state.
+	Hide()
+	// IsVisible reports whether the window is currently visible.
+	IsVisible() bool
 	// CapturePage returns a PNG of the window as it is drawn.
 	CapturePage() ([]byte, error)
+}
+
+// MenuItem describes one entry in a native tray menu.
+type MenuItem struct {
+	Label     string
+	Separator bool
+	Quit      bool
+	OnClick   func()
+}
+
+// TrayOptions configures a system tray icon.
+type TrayOptions struct {
+	ID             string
+	Icon           []byte
+	IconIsTemplate bool
+	ToolTip        string
+	Menu           []MenuItem
+}
+
+// FlyoutOptions configures a native UI popover anchored to a tray icon.
+type FlyoutOptions struct {
+	Width, Height int
+	Gap           int
+	Focusable     bool
+	Shadow        bool
+	Popover       bool
+	Content       func()
+}
+
+// Flyout is an open tray popover window.
+type Flyout interface {
+	Close()
+	OnClosed(fn func())
+}
+
+// Tray is a menu bar or notification area icon.
+type Tray interface {
+	OnClick(fn func())
+	OnRightClick(fn func())
+	PopUpMenu()
+	SetToolTip(tip string)
+	OpenFlyout(options FlyoutOptions) (Flyout, error)
+	Destroy()
 }
 
 // App is the desktop runtime around the window.
@@ -60,8 +109,12 @@ type App interface {
 	Bind(surface any)
 	// Ready runs fn once the runtime can open windows, on the main thread.
 	Ready(fn func())
+	// OnWillQuit runs fn before the application exits.
+	OnWillQuit(fn func())
 	// Open creates a window. Call it from Ready.
 	Open(options Options) (Window, error)
+	// NewTray creates a menu bar / taskbar tray icon. Call it from Ready.
+	NewTray(options TrayOptions) (Tray, error)
 	Run() error
 	Quit()
 }

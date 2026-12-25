@@ -212,3 +212,22 @@ test("an ambiguous edit leaves the file intact and marks the timeline step as fa
     ],
   );
 });
+
+test("custom user instructions are appended to the system prompt as delimited guidance", async () => {
+  const requests: Request[] = [];
+  const config = await endpoint((body, response) => {
+    requests.push(body);
+    stream(response, ["done"]);
+  });
+  const root = await realpath(await mkdtemp(join(tmpdir(), "kipivo-agent-")));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const kernel = createKernel(
+    configure(config),
+    { root, access: "readOnly", instructions: "Prefer concise bullet points." },
+    () => {},
+  );
+  assert.equal(await kernel.prompt("hello"), undefined);
+  const system = String(requests[0]?.messages[0]?.content ?? "");
+  assert.ok(system.includes("You are Kipivo"));
+  assert.ok(system.includes("Prefer concise bullet points."));
+});

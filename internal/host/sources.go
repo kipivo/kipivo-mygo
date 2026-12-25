@@ -4,6 +4,8 @@ import (
 	"context"
 	"path/filepath"
 	"slices"
+
+	"kipivo-mygo/internal/diff"
 )
 
 const (
@@ -114,7 +116,8 @@ type job struct {
 	folder, program identity
 	source          string
 	rights          access
-	diff            counter
+	diff            diff.Counter
+	instructions    string
 	// An external agent asks the user through the same native prompts the host
 	// uses for its own actions.
 	dialogs Dialogs

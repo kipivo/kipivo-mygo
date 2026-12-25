@@ -14,7 +14,9 @@
     "@kipivo/contract": "workspace:*",
     "@kipivo/db": "workspace:*",
     "@kipivo/protocol": "workspace:*",
+    "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
+    "@orpc/zod": "catalog:",
     "@voidmix/env": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"

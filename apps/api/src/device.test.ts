@@ -311,3 +311,105 @@ test("the shipped desktop client distinguishes failed revocation from a complete
   assert.ok(!after.error && after.data === null);
   assert.equal((await (await request("get-session", undefined, browser)).json()).user.name, "ada");
 });
+
+test("desktop bearer sessions can sync user preferences without browser cookies", async ({
+  device: { api, request, start },
+  browser,
+}) => {
+  const flow = await start();
+  assert.equal((await request(flow.review, undefined, browser)).status, 200);
+  assert.equal((await request("device/approve", flow.decision, browser)).status, 200);
+  const tokenResponse = await flow.poll();
+  assert.equal(tokenResponse.status, 200);
+  const { access_token: token } = await tokenResponse.json();
+  assert.ok(token);
+
+  const preflight = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "OPTIONS",
+      headers: {
+        origin: desktopOrigin,
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "authorization, content-type",
+      },
+    }),
+  );
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), desktopOrigin);
+
+  // Browser cookies must never access the desktop preference endpoint.
+  const withCookie = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "GET",
+      headers: { origin: desktopOrigin, authorization: `Bearer ${token}`, ...browser },
+    }),
+  );
+  assert.equal(withCookie.status, 403);
+
+  const initialRes = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "GET",
+      headers: { origin: desktopOrigin, authorization: `Bearer ${token}` },
+    }),
+  );
+  assert.equal(initialRes.status, 200);
+  const initial = await initialRes.json();
+  assert.equal(initial.theme, "system");
+  assert.equal(initial.updatedAt, "");
+
+  const updateRes = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "POST",
+      headers: {
+        origin: desktopOrigin,
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        locale: "en",
+        theme: "light",
+        sendKey: "modEnter",
+        expandTools: true,
+        terminalFontSize: 14,
+        customInstructions: "Prefer small commits.",
+      }),
+    }),
+  );
+  assert.equal(updateRes.status, 200);
+  const updated = await updateRes.json();
+  assert.equal(updated.locale, "en");
+  assert.equal(updated.theme, "light");
+  assert.equal(updated.sendKey, "modEnter");
+  assert.equal(updated.expandTools, true);
+  assert.equal(updated.terminalFontSize, 14);
+  assert.equal(updated.customInstructions, "Prefer small commits.");
+  assert.ok(updated.updatedAt);
+
+  // Invalid values are rejected.
+  const badRes = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "POST",
+      headers: {
+        origin: desktopOrigin,
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ terminalFontSize: 99 }),
+    }),
+  );
+  assert.equal(badRes.status, 400);
+
+  // Revoked desktop session can no longer read preferences.
+  assert.equal(
+    (await request("sign-out", {}, { origin: desktopOrigin, authorization: `Bearer ${token}` }))
+      .status,
+    200,
+  );
+  const revokedRes = await api(
+    new Request(origin + "/api/desktop/preferences", {
+      method: "GET",
+      headers: { origin: desktopOrigin, authorization: `Bearer ${token}` },
+    }),
+  );
+  assert.equal(revokedRes.status, 401);
+});

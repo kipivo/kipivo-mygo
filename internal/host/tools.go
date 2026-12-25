@@ -152,7 +152,7 @@ func (t *tools) change(raw string) (string, []byte) {
 	if json.Unmarshal([]byte(raw), &v) != nil || !filepath.IsLocal(v.Path) || len(v.Path) > 4096 || strings.ContainsAny(v.Path, "\r\n\t\x00") {
 		return "invalid", nil
 	}
-	added, removed, counted := t.diff.changes(v.Left, v.Right)
+	added, removed, counted := t.diff.Changes(v.Left, v.Right)
 	if t.emit(Event{Type: "change", Text: v.Path, Added: added, Removed: removed, Counted: counted}) != nil {
 		return "cancelled", nil
 	}

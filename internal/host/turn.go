@@ -72,7 +72,8 @@ func (h *Host) captureTurn(input TurnRequest, cancel context.CancelFunc) (*turn,
 		job: job{
 			runtime: h.runtime, dialogs: h.dialogs,
 			program: w.sources.programs[source], folder: w.folder,
-			source: source, rights: w.permissions, diff: w.diff, locale: input.Locale,
+			source: source, rights: w.permissions, diff: w.diff,
+			instructions: w.settings.CustomInstructions, locale: input.Locale,
 		},
 	}, nil
 }

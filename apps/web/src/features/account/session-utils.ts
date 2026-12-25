@@ -27,3 +27,12 @@ export function userInitials(name: string, email: string) {
   }
   return source.slice(0, 2).toUpperCase();
 }
+
+export function formatSessionDate(iso: string, locale: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}

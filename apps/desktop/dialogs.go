@@ -51,6 +51,8 @@ func confirm(ctx context.Context, kind, locale, folder, extra string) bool {
 		"acp-permission": {"Run this tool from the external agent?", "The program is asking to act for this turn. Allow only a step you understand.\n" + extra, "Allow once"},
 		"acp-write":      {"Let the external agent write this file?", "The file is inside the current project. Approving replaces it once.\n" + extra, "Write once"},
 		"acp-shell":      {"Let the external agent run this command?", "It runs as your local user in the project folder.\n" + extra, "Run once"},
+		"reset-settings": {"Reset user preferences to defaults?", "Language, theme, chat input, custom instructions, default model selection and terminal preferences will be restored to defaults. Saved API keys and chat history stay intact.", "Reset preferences"},
+		"clear-tasks":    {"Delete completed background tasks?", "This deletes completed, failed, canceled and interrupted background tasks and their saved answers for this account or guest. Running and queued tasks stay intact.", "Delete completed"},
 	}
 	if locale == "zh-CN" {
 		cancel = "取消"
@@ -74,6 +76,8 @@ func confirm(ctx context.Context, kind, locale, folder, extra string) bool {
 			"acp-permission": {"允许外部智能体使用此工具？", "该程序正在请求在本轮中执行操作。请只允许你理解的操作。\n" + extra, "允许一次"},
 			"acp-write":      {"允许外部智能体写入此文件？", "该文件位于当前项目内，确认后只会替换一次。\n" + extra, "写入一次"},
 			"acp-shell":      {"允许外部智能体运行此命令？", "它将以当前用户身份在项目目录中运行。\n" + extra, "运行一次"},
+			"reset-settings": {"恢复默认用户设置？", "语言、主题、对话输入、自定义提示词、默认模型和终端偏好都会恢复为默认值。已保存的模型密钥与聊天记录不受影响。", "恢复默认"},
+			"clear-tasks":    {"清理已结束的后台任务？", "将删除当前账号或访客下已完成、失败、已取消和已中断的后台任务及其结果。正在运行和排队中的任务不受影响。", "清理任务"},
 		}
 	}
 	text, ok := prompts[kind]

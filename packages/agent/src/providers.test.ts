@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
 import { connectionFor, settings } from "./providers.js";
+import { endpoint, stream } from "./test-support/server.js";
 
 async function workspace() {
   const base = await mkdtemp(join(tmpdir(), "kipivo-profile-"));
@@ -109,4 +110,42 @@ test("a stale provider lock is cleared instead of blocking saves", async () => {
   const [saved] = await settings(root, save);
   assert.ok(saved?.hasKey);
   assert.equal((await settings(root, list)).length, 1);
+});
+
+test("providers persist api protocol and reasoningEffort and support live connection probing", async () => {
+  const root = await workspace();
+  const config = await endpoint((_body, response) => {
+    stream(response, ["OK"]);
+  });
+
+  const [saved] = await settings(root, {
+    type: "save",
+    name: "Responses Model",
+    model: config.model,
+    baseUrl: config.baseUrl,
+    apiKey: config.apiKey,
+    contextWindow: config.contextWindow,
+    api: "openai-responses",
+    reasoningEffort: "high",
+  });
+  assert.equal(saved?.api, "openai-responses");
+  assert.equal(saved?.reasoningEffort, "high");
+
+  const conn = await connectionFor(root, saved.id);
+  assert.equal(conn.model.api, "openai-responses");
+  assert.equal(conn.model.reasoning, true);
+
+  // Probe using chat completions against the local mock server.
+  const probe = await settings(root, {
+    type: "test",
+    name: "Local Probe",
+    model: config.model,
+    baseUrl: config.baseUrl,
+    apiKey: config.apiKey,
+    contextWindow: config.contextWindow,
+    api: "openai-completions",
+    reasoningEffort: "low",
+  });
+  assert.equal(probe.ok, true);
+  assert.ok(probe.latencyMs >= 1);
 });

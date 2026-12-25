@@ -13,13 +13,13 @@ A workspace revision answers “Is the caller looking at the current project and
 | 3     | Deliver a delayed `Stop(A)`.                         | The host returns `false`. B remains active.                             |
 | 4     | Deliver `Stop(B)`.                                   | The host returns `true` once. The pending approval cannot grant access. |
 
-The old `Stop(revision)` interface could cancel B in step 3. The [regression test](../../internal/host/state_test.go) reproduces the ordering using an injected confirmation callback.
+The old `Stop(revision)` interface could cancel B in step 3. The [regression test](../../internal/host/workspace_state_test.go) reproduces the ordering using an injected confirmation callback.
 
 ## Foreground channel
 
 [Turn admission](../../internal/host/turn.go) checks the revision and captures the job. The [turn manager](../../internal/host/turn_manager.go) reserves a fresh random ID. The host publishes `started` on the existing [turn channel](../../apps/desktop/main.go) before requesting consent or launching a child. A failed send releases the reservation and leaves the draft uncommitted.
 
-Each message below is a separate [`TurnEvent`](../../internal/host/events.go). The example uses a shortened ID.
+Each message below is a separate [`TurnEvent`](../../internal/host/turn_events.go). The example uses a shortened ID.
 
 ```json
 [
@@ -30,14 +30,14 @@ Each message below is a separate [`TurnEvent`](../../internal/host/events.go). T
 ```
 
 - Go attaches `runId` after validating worker output. Only the host can publish `started`. The [generated client](../../apps/desktop/src/bindings.gen.ts) takes a string in `Desktop.stop(runId)`.
-- The [WebView](../../apps/desktop/src/turn-stream.ts) remembers an early stop until the ID arrives. Closing that submission discards its intent. A late event or stop response cannot alter the next submission.
+- The [WebView](../../apps/desktop/src/app/turn-stream.ts) remembers an early stop until the ID arrives. Closing that submission discards its intent. A late event or stop response cannot alter the next submission.
 - The host accepts one matching stop while the attempt is active and unsealed. It rejects empty, stale, duplicate and sealed targets. The original `Desktop.turn` result determines the outcome.
 - Step numbers identify rows within a turn. The host saves plain `Event` values in history. Run IDs stay out of worker requests, saved conversations and background tasks.
 
 ## Regression coverage
 
-- [Host lifecycle tests](../../internal/host/state_test.go) cover a denied request followed by a retry, failed delivery, stopping during approval, and the interval between sealing and commit.
-- [Stream tests](../../apps/desktop/src/turn-stream.test.ts) exercise early stops and late acknowledgements. They check that reused step numbers and stale text leave the current reply intact.
+- [Host lifecycle tests](../../internal/host/workspace_state_test.go) cover a denied request followed by a retry, failed delivery, stopping during approval, and the interval between sealing and commit.
+- [Stream tests](../../apps/desktop/src/app/turn-stream.test.ts) exercise early stops and late acknowledgements. They check that reused step numbers and stale text leave the current reply intact.
 - The [WebView workflow](../../apps/desktop/workbench_e2e_test.go) presses Escape during a pending ACP approval and resends the restored draft. Run `pnpm test:desktop:e2e` on an unlocked Mac.
 
 ## How Mako owns a run

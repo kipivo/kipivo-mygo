@@ -3,6 +3,8 @@ package host
 import (
 	"path/filepath"
 	"slices"
+
+	"kipivo-mygo/internal/diff"
 )
 
 // workspace owns one revision of the current account's local conversation state.
@@ -16,15 +18,33 @@ type workspace struct {
 	history          history
 	permissions      access
 	externalApproved bool
-	diff             counter
+	diff             diff.Counter
+	settings         UserSettings
+	settingsSync     string
 }
 
 func newWorkspace(r Runtime) workspace {
-	return workspace{version: 1, diff: goCount, sources: newAgentSources(r)}
+	return workspace{
+		version:      1,
+		diff:         diff.Count,
+		sources:      newAgentSources(r),
+		settings:     defaultUserSettings(),
+		settingsSync: "local",
+	}
+}
+
+func (w *workspace) defaultSourceID() string {
+	if preferred := w.settings.DefaultSource; preferred != "" && w.sources.label(preferred) != "" {
+		return preferred
+	}
+	return w.sources.defaultID()
 }
 
 type State struct {
 	Account      AccountInfo     `json:"account"`
+	Settings     UserSettings    `json:"settings"`
+	SettingsSync string          `json:"settingsSync"`
+	Shells       []ShellOption   `json:"shells"`
 	Codex        string          `json:"codex"`
 	Pi           string          `json:"pi"`
 	History      bool            `json:"history"`
@@ -46,8 +66,11 @@ type State struct {
 func (w *workspace) snapshot(account AccountInfo) State {
 	s := State{
 		Revision: w.version, Active: w.current.Chat,
-		Messages: slices.Clip(w.current.messages),
-		Usage:    w.current.usage, Diff: w.diff != nil, AllowWrite: w.permissions.write,
+		Settings:     w.settings,
+		SettingsSync: w.settingsSync,
+		Shells:       availableShells(),
+		Messages:     slices.Clip(w.current.messages),
+		Usage:        w.current.usage, Diff: w.diff != nil, AllowWrite: w.permissions.write,
 		BrowserHost: w.permissions.browser,
 	}
 	w.sources.publish(&s)

@@ -657,3 +657,85 @@ test("account settings update profile, change password, revoke desktop sessions 
   expect(resetResponse?.headers()["referrer-policy"]).toBe("no-referrer");
   await expect(page.getByRole("alert")).toContainText("invalid or has expired");
 });
+
+test("synced user preferences persist across reload and account deletion removes the account", async ({
+  page,
+}) => {
+  const email = `${crypto.randomUUID()}@example.test`;
+  const password = crypto.randomUUID();
+  await page.goto("/login");
+  const create = page.getByRole("button", { name: "Create account" });
+  await create.click();
+  await page.getByLabel("Name", { exact: true }).fill("Grace");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await create.click();
+  await expect(page).toHaveURL(/\/console$/);
+
+  await page.getByRole("button", { name: "Open account settings" }).click();
+  const dialog = page.getByRole("dialog", { name: "Account settings" });
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("tab", { name: "Preferences" }).click();
+  await dialog.locator("select[name=theme]").selectOption("dark");
+  await dialog.locator("select[name=sendKey]").selectOption("modEnter");
+  await dialog.locator("input[name=expandTools]").check();
+  await dialog.locator("textarea[name=customInstructions]").fill("Prefer short diffs.");
+  await dialog.getByRole("button", { name: "Save preferences" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Preferences saved");
+
+  await page.goto("/console?account=preferences");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("select[name=theme]")).toHaveValue("dark");
+  await expect(dialog.locator("select[name=sendKey]")).toHaveValue("modEnter");
+  await expect(dialog.locator("input[name=expandTools]")).toBeChecked();
+  await expect(dialog.locator("textarea[name=customInstructions]")).toHaveValue(
+    "Prefer short diffs.",
+  );
+
+  await dialog.getByRole("tab", { name: "Security" }).click();
+  await dialog.getByRole("button", { name: "Delete account…" }).click();
+  await dialog.locator("input[name=confirmEmail]").fill(email);
+  await dialog.locator("input[name=deletePassword]").fill(password);
+  await dialog.getByRole("button", { name: "Permanently delete account" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("email or password is incorrect");
+});
+
+test("llms.txt, llms-full.txt, llm.txt redirect, and OpenAPI spec are served cleanly", async ({
+  request,
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('head link[rel="alternate"][href="/llms.txt"]')).toHaveAttribute(
+    "type",
+    "text/markdown",
+  );
+
+  const llms = await request.get("/llms.txt");
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()["content-type"]).toContain("text/markdown");
+  const llmsText = await llms.text();
+  expect(llmsText).toContain("# Kipivo");
+  expect(llmsText).toContain("/llms-full.txt");
+  expect(llmsText).toContain("/api/openapi.json");
+
+  const full = await request.get("/llms-full.txt");
+  expect(full.status()).toBe(200);
+  expect(full.headers()["content-type"]).toContain("text/markdown");
+  expect(await full.text()).toContain("CGO_ENABLED=0");
+
+  const alias = await request.get("/llm.txt", { maxRedirects: 0 });
+  expect(alias.status()).toBe(308);
+  expect(alias.headers()["location"]).toBe("/llms.txt");
+
+  const spec = await request.get("/api/openapi.json");
+  expect(spec.status()).toBe(200);
+  const json = await spec.json();
+  expect(json.openapi).toBe("3.1.0");
+  expect(json.paths["/preferences"]).toBeTruthy();
+});

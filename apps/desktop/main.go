@@ -45,6 +45,9 @@ func (d *Desktop) SetAccess(ctx context.Context, revision int, request host.Gran
 func (d *Desktop) Configure(ctx context.Context, revision int, provider host.ProviderInput) (host.State, error) {
 	return d.host.Provider(ctx, revision, provider)
 }
+func (d *Desktop) TestProvider(ctx context.Context, revision int, provider host.ProviderInput) (host.ProviderProbeResult, error) {
+	return d.host.TestProvider(ctx, revision, provider)
+}
 func (d *Desktop) ConfigureTools(ctx context.Context, revision int, action, locale string) (host.State, error) {
 	return d.host.ConfigureTools(ctx, revision, action, locale)
 }
@@ -75,6 +78,27 @@ func (d *Desktop) Tasks(ctx context.Context, revision int, request host.TaskRequ
 }
 func (d *Desktop) Terminal(ctx context.Context, request host.TerminalRequest) (host.TerminalReply, error) {
 	return d.host.Terminal(ctx, request)
+}
+func (d *Desktop) SaveSettings(ctx context.Context, revision int, settings host.UserSettings) (host.State, error) {
+	return d.host.SaveSettings(ctx, revision, settings)
+}
+func (d *Desktop) SyncSettings(ctx context.Context, revision int) (host.State, error) {
+	return d.host.SyncSettings(ctx, revision)
+}
+func (d *Desktop) ResetSettings(ctx context.Context, revision int, locale string) (host.State, error) {
+	return d.host.ResetSettings(ctx, revision, locale)
+}
+func (d *Desktop) ImportSettings(ctx context.Context, revision int, raw string) (host.State, error) {
+	return d.host.ImportSettings(ctx, revision, raw)
+}
+func (d *Desktop) DataSummary(ctx context.Context, revision int) (host.DataSummary, error) {
+	return d.host.DataSummary(ctx, revision)
+}
+func (d *Desktop) ClearCompletedTasks(ctx context.Context, revision int, locale string) (host.State, error) {
+	return d.host.ClearCompletedTasks(ctx, revision, locale)
+}
+func (d *Desktop) OpenAccountPortal(revision int, tab string) error {
+	return d.host.OpenAccountPortal(revision, tab)
 }
 func (d *Desktop) Stop(runID string) bool { return d.host.Stop(runID) }
 
@@ -115,6 +139,8 @@ func run(runtime host.Runtime, dialogs host.Dialogs, onWindow func(window.App, w
 		}
 		if onWindow != nil {
 			onWindow(app, w)
+		} else {
+			attachTray(app, w, agent)
 		}
 	})
 	return app.Run()
