@@ -7,7 +7,7 @@
     "./relay": "./src/relay.ts"
   },
   "scripts": {
-    "test": "pnpm -w run test --project @kipivo/protocol",
+    "test": "vitest run --project @kipivo/protocol",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

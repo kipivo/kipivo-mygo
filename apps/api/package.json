@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "node ../../scripts/workspace/start.mjs api",
-    "test": "pnpm -w run test --project api",
+    "test": "vitest run --project api",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

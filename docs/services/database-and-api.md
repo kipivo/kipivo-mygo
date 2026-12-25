@@ -2,35 +2,35 @@
 
 ## Try the app in memory
 
-Run `pnpm dev:web` from a checkout without a configured `DATABASE_URL`. The web app listens on `http://127.0.0.1:3100` and forwards `/api/*` to the API on port 3101. In development, the API creates an in-memory PGlite database, applies the checked-in Drizzle migrations and generates a temporary Better Auth secret. Accounts and sessions disappear when the API restarts. Start a fresh development session after changing database settings.
+Run `bun run dev:web` from a checkout without a configured `DATABASE_URL`. The web app listens on `http://127.0.0.1:3100` and forwards `/api/*` to the API on port 3101. In development, the API creates an in-memory PGlite database, applies the checked-in Drizzle migrations and generates a temporary Better Auth secret. Accounts and sessions disappear when the API restarts. Start a fresh development session after changing database settings.
 
 ## Keep local accounts with Docker
 
 Use a local Docker engine with [Compose support for `up --wait`](https://docs.docker.com/reference/cli/docker/compose/up/) and a checkout without a root `.env`. Run these commands from the repository root.
 
 ```sh
-pnpm db:setup
-pnpm dev:web
+bun run db:setup
+bun run dev:web
 ```
 
 The first setup creates a private, Git-ignored `.env` with independent random database and authentication secrets. It starts PostgreSQL 17 on `127.0.0.1:55431`, waits for a healthy server, verifies its published address and applies the migrations. Keep the generated file with its volume. The [PostgreSQL image](https://hub.docker.com/_/postgres) initializes its password only when the volume is first created.
 
-| Command            | Effect                                                                                                      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `pnpm db:setup`    | Start the local database and apply pending migrations. Safe to repeat with the same settings.               |
-| `pnpm db:up`       | Start or resume the local database without applying migrations.                                             |
-| `pnpm db:down`     | Stop and remove the project's container and network. Retain the local volume and `.env`.                    |
-| `pnpm db:generate` | Generate a migration and snapshot after editing `packages/db/src/schema.ts`. Review both before committing. |
-| `pnpm db:check`    | Check the migration snapshots offline.                                                                      |
-| `pnpm db:migrate`  | Apply migrations to the explicit `DATABASE_URL` in the shell or root `.env`. Check the target first.        |
+| Command               | Effect                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `bun run db:setup`    | Start the local database and apply pending migrations. Safe to repeat with the same settings.               |
+| `bun run db:up`       | Start or resume the local database without applying migrations.                                             |
+| `bun run db:down`     | Stop and remove the project's container and network. Retain the local volume and `.env`.                    |
+| `bun run db:generate` | Generate a migration and snapshot after editing `packages/db/src/schema.ts`. Review both before committing. |
+| `bun run db:check`    | Check the migration snapshots offline.                                                                      |
+| `bun run db:migrate`  | Apply migrations to the explicit `DATABASE_URL` in the shell or root `.env`. Check the target first.        |
 
 The Compose commands use a project name derived from the checkout path. Use distinct free ports before the first setup in a second worktree. Its `.env` will record those ports together with the matching web origin and API upstream.
 
 ```sh
-KIPIVO_DB_PORT=55432 WEB_PORT=3200 API_PORT=3201 pnpm db:setup
+KIPIVO_DB_PORT=55432 WEB_PORT=3200 API_PORT=3201 bun run db:setup
 ```
 
-Setup refuses to replace existing settings or migrate an unrelated URL. If a local volume exists but its configuration is missing, restore that checkout's `.env` before restarting. Use `pnpm db:down` before moving a checkout. The new path identifies a different Compose project.
+Setup refuses to replace existing settings or migrate an unrelated URL. If a local volume exists but its configuration is missing, restore that checkout's `.env` before restarting. Use `bun run db:down` before moving a checkout. The new path identifies a different Compose project.
 
 ## Use an existing PostgreSQL server
 
@@ -41,7 +41,7 @@ Use [the environment template](../../.env.example) for a separately managed data
 - Give the API a persistent `BETTER_AUTH_SECRET` generated from at least 32 random bytes. Store it in a secret manager. Changing it invalidates existing signed cookies.
 - Set `API_UPSTREAM_URL` on the web server to the internal API origin. The web application forwards same-origin authentication and RPC requests. The browser never needs database credentials or the Better Auth secret.
 
-Review the migration SQL and confirm the database target before running `pnpm db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
+Review the migration SQL and confirm the database target before running `bun run db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
 
 ## Device sign-in, preference sync and OpenAPI
 
@@ -53,7 +53,7 @@ The API exposes the oRPC v2 contract over both browser RPC (`/api/rpc/*`) and Op
 
 ## Optional OAuth, account linking and email flows
 
-`pnpm dev:api` and `pnpm dev:web` read the API settings from the workspace root `.env` file. Shell values take precedence. Restart the API after changing these settings. Playwright and `pnpm dev:desktop-web` disable OAuth and email and use local proxy settings even when your shell or `.env` enables integrations.
+`bun run dev:api` and `bun run dev:web` read the API settings from the workspace root `.env` file. Shell values take precedence. Restart the API after changing these settings. Playwright disables OAuth and email and uses local proxy settings even when your shell or `.env` enables integrations.
 
 - **GitHub and Google OAuth**: Set `GITHUB_CLIENT_ID` with `GITHUB_CLIENT_SECRET`, and/or `GOOGLE_CLIENT_ID` with `GOOGLE_CLIENT_SECRET`, in the API environment. Register `<BETTER_AUTH_URL>/api/auth/callback/github` and `<BETTER_AUTH_URL>/api/auth/callback/google` with each provider. OAuth tokens are encrypted at rest with `BETTER_AUTH_SECRET`. Same-email account linking is enabled for trusted providers, and users must keep at least one connected sign-in method.
 - **Email verification, password reset and magic links**: Configure either `RESEND_API_KEY` with `AUTH_EMAIL_FROM`, or `AUTH_EMAIL_WEBHOOK_URL` (HTTPS in production, loopback HTTP allowed locally) with an optional `AUTH_EMAIL_WEBHOOK_SECRET`. When configured, the API sends verification emails on sign-up, supports password reset via `/reset-password`, and enables hashed single-use magic-link sign-in. Never log reset, verification or magic-link URLs.

@@ -4,7 +4,7 @@ export const doctorCommand = defineCommand({
   meta: {
     name: "doctor",
     description:
-      "Check local Node, pnpm, Go, Rust, Docker, Playwright, and desktop helper readiness",
+      "Check local Node, Bun, Go, Rust, Docker, Playwright, and desktop helper readiness",
   },
   args: {
     json: {

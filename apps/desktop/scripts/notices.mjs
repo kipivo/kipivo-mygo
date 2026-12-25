@@ -16,17 +16,11 @@ async function notices(dir) {
 
 async function jsNotices() {
   // Include the worker's production dependencies through the workspace link.
-  const pnpm = process.env.npm_execpath ?? "pnpm";
-  const launcher = /\.[cm]?js$/i.test(pnpm) ? [process.execPath, pnpm] : [pnpm];
   const list = JSON.parse(
-    execFileSync(
-      launcher[0],
-      [...launcher.slice(1), "licenses", "list", "--prod", "--json", "--filter", "desktop..."],
-      {
-        encoding: "utf8",
-        maxBuffer: 8 << 20,
-      },
-    ),
+    execFileSync("bun", ["pm", "licenses", "--prod", "--json", "--long", "--filter", "desktop"], {
+      encoding: "utf8",
+      maxBuffer: 8 << 20,
+    }),
   );
   const entries = Object.values(list).flat();
   const sections = [];

@@ -39,7 +39,7 @@ function skillHash(dir) {
 
 export function runSkillChecks(root = defaultRoot) {
   const { version, skills } = JSON.parse(readFileSync(path.join(root, "skills-lock.json"), "utf8"));
-  // Project sources live separately from pinned imports and pnpm-managed aliases.
+  // Project sources live separately from pinned imports and postinstall-managed aliases.
   const project = readdirSync(path.join(root, "skills"), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -69,7 +69,7 @@ export function runSkillChecks(root = defaultRoot) {
 
   assert.equal(version, 2, "Expected a version 2 skills lockfile");
   checkLink(root, ".cursor/skills", "../.agents/skills");
-  // Only check repository skills. pnpm installs additional dependency skills on supported systems.
+  // Only check repository skills. postinstall links approved dependency skills locally.
   for (const name of [...project, ...Object.keys(skills)]) {
     assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     const local = project.includes(name);

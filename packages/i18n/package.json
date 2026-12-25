@@ -10,9 +10,9 @@
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "postinstall": "pnpm generate",
-    "test": "pnpm -w run test --project @kipivo/i18n",
-    "typecheck": "pnpm generate && tsc --noEmit"
+    "postinstall": "node scripts/generate.mjs",
+    "test": "vitest run --project @kipivo/i18n",
+    "typecheck": "node scripts/generate.mjs && tsc --noEmit"
   },
   "dependencies": {
     "@voidmix/intl": "catalog:"

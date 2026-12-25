@@ -9,7 +9,7 @@ test("preflight reports missing artifacts and passes once all prepared files exi
   const root = await mkdtemp(join(tmpdir(), "kipivo-preflight-"));
   try {
     assert.deepEqual(await checkHostArtifacts(root), [...REQUIRED_HOST_ARTIFACTS]);
-    await assert.rejects(() => assertHostArtifacts(root), /pnpm prepare:host/);
+    await assert.rejects(() => assertHostArtifacts(root), /bun run prepare:host/);
 
     for (const relative of REQUIRED_HOST_ARTIFACTS) {
       const target = join(root, relative);
@@ -36,7 +36,7 @@ test("preflight reports missing artifacts and passes once all prepared files exi
     ]);
     await assert.rejects(
       () => assertHostArtifacts(root),
-      /invalid.*kipivo-core.*pnpm prepare:host/,
+      /invalid.*kipivo-core.*bun run prepare:host/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });

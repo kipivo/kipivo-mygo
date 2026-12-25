@@ -39,9 +39,8 @@ export function parseExpectedVersions(root) {
       : null;
   return {
     nodeEngine: pkg.engines?.node ?? "24.x",
-    pnpm: pkg.packageManager?.replace(/^pnpm@/, "") ?? null,
+    bun: pkg.packageManager?.replace(/^bun@/, "") ?? miseBun,
     miseNode,
-    bun: miseBun,
     go: goMod.match(/^go\s+([0-9.]+)/m)?.[1] ?? miseGo,
     rust: rustVersion,
   };
@@ -58,14 +57,22 @@ function checkNode(nodeVersion, expected) {
   };
 }
 
-function checkPnpm(exec, expected) {
-  const version = exec("pnpm", ["--version"]);
+function checkBun(exec, expected) {
+  const version = exec("bun", ["--version"]);
+  if (!version) {
+    return {
+      name: "bun",
+      status: "fail",
+      detail: "not found on PATH",
+    };
+  }
+  const actual = semver.coerce(version);
+  const required = semver.coerce(expected.bun);
+  const outdated = Boolean(actual && required && semver.lt(actual, required));
   return {
-    name: "pnpm",
-    status: !version ? "fail" : expected.pnpm && version !== expected.pnpm ? "warn" : "ok",
-    detail: version
-      ? `${version}${expected.pnpm ? ` (pinned ${expected.pnpm})` : ""}`
-      : "not found on PATH",
+    name: "bun",
+    status: outdated ? "warn" : "ok",
+    detail: `${version}${expected.bun ? ` (pinned ${expected.bun})` : ""}`,
   };
 }
 
@@ -102,25 +109,6 @@ function checkRust(exec, expected) {
   };
 }
 
-function checkBun(exec, expected) {
-  const version = exec("bun", ["--version"]);
-  if (!version) {
-    return {
-      name: "bun",
-      status: "info",
-      detail: `not on PATH (desktop builds fetch pinned Bun ${expected.bun ?? "1.5.x"})`,
-    };
-  }
-  const actual = semver.coerce(version);
-  const required = semver.coerce(expected.bun);
-  const outdated = Boolean(actual && required && semver.lt(actual, required));
-  return {
-    name: "bun",
-    status: outdated ? "info" : "ok",
-    detail: `${version}${expected.bun ? ` (pinned ${expected.bun} in release.json)` : ""}`,
-  };
-}
-
 function checkDocker(exec) {
   const version = exec("docker", ["--version"]);
   return {
@@ -137,7 +125,7 @@ function checkPlaywright(root, exists) {
     status: cached ? "ok" : "info",
     detail: cached
       ? "cached in .cache/playwright"
-      : "not cached (run pnpm test:browser:install for E2E)",
+      : "not cached (run bun run test:browser:install for E2E)",
   };
 }
 
@@ -151,7 +139,7 @@ function checkDesktopRuntime(root, exists, platform) {
         ? "Linux is CLI-only (desktop runtime not required)"
         : staged
           ? "staged in apps/desktop/.cache/runtime"
-          : "not staged (run pnpm prepare:host before dev:host)",
+          : "not staged (run bun run prepare:host before dev:host)",
   };
 }
 
@@ -166,7 +154,6 @@ export function collectDiagnostics({
   const expected = parseExpectedVersions(root);
   const checks = [
     checkNode(nodeVersion, expected),
-    checkPnpm(exec, expected),
     checkBun(exec, expected),
     checkGo(exec, expected),
     checkRust(exec, expected),

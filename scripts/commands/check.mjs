@@ -19,7 +19,7 @@ export const checkCommand = defineCommand({
   },
   subCommands: {
     js: defineCommand({
-      meta: { name: "js", description: "Run JS/TS workspace checks (pnpm check)" },
+      meta: { name: "js", description: "Run JS/TS workspace checks (bun run check)" },
       async run() {
         const { runWorkspaceChecks } = await import("../workspace/check.mjs");
         runWorkspaceChecks({ all: false });
@@ -28,7 +28,7 @@ export const checkCommand = defineCommand({
     all: defineCommand({
       meta: {
         name: "all",
-        description: "Run both JS/TS and desktop native checks (pnpm check:all)",
+        description: "Run both JS/TS and desktop native checks (bun run check:all)",
       },
       async run() {
         const { runWorkspaceChecks } = await import("../workspace/check.mjs");

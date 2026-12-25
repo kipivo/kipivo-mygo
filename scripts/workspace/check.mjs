@@ -6,10 +6,8 @@ function run(command, ...args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-export function runPnpm(...args) {
-  const cli = process.env.npm_execpath;
-  if (cli && /\.[cm]?js$/.test(cli)) run(process.execPath, cli, ...args);
-  else run(cli ?? "pnpm", ...args);
+export function runBun(...args) {
+  run("bun", ...args);
 }
 
 export function runWorkspaceChecks({ all = false } = {}) {
@@ -25,9 +23,9 @@ export function runWorkspaceChecks({ all = false } = {}) {
     "test",
     "build",
   ]) {
-    runPnpm("run", script);
+    runBun("run", script);
   }
-  if (all) runPnpm("run", "check:desktop");
+  if (all) runBun("run", "check:desktop");
 }
 
 if (import.meta.main) {

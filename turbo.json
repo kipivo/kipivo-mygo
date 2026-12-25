@@ -1,6 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": ["packages/tsconfig/*.json", "pnpm-workspace.yaml"],
+  "globalDependencies": ["packages/tsconfig/*.json", "bunfig.toml"],
   "globalEnv": ["KIPIVO_BUILD_PLATFORM"],
   "tasks": {
     "dev": { "cache": false, "persistent": true },

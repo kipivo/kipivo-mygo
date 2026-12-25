@@ -1,28 +1,35 @@
 name: Set up Kipivo MyGo
-description: Install the pinned workspace and restore reusable build outputs.
+description: Install the pinned Bun + Node workspace and restore reusable build outputs.
 inputs:
   github-cache:
-    description: Restore and save pnpm and Turbo caches through GitHub Actions.
+    description: Restore and save Bun and Turbo caches through GitHub Actions.
     default: "true"
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v6
+    - uses: oven-sh/setup-bun@v2
+      id: bun
+      with:
+        bun-version: "1.5.0"
     - uses: actions/setup-node@v7
       id: node
       with:
         node-version: "24"
-        cache: ${{ inputs.github-cache == 'true' && 'pnpm' || '' }}
-        package-manager-cache: ${{ inputs.github-cache == 'true' }}
-        cache-dependency-path: pnpm-lock.yaml
+    - if: inputs.github-cache == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+        restore-keys: |
+          bun-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-
     - if: inputs.github-cache == 'true'
       uses: actions/cache@v6
       with:
         path: .turbo/cache
-        key: turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.workflow }}-${{ github.sha }}
+        key: turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('bun.lock', 'turbo.json') }}-${{ github.workflow }}-${{ github.sha }}
         restore-keys: |
-          turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ github.workflow }}-
-          turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+          turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('bun.lock', 'turbo.json') }}-${{ github.workflow }}-
+          turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('bun.lock', 'turbo.json') }}-
           turbo-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-
     - shell: bash
-      run: pnpm install --frozen-lockfile
+      run: bun install --frozen-lockfile

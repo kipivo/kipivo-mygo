@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: kipivo
       POSTGRES_USER: kipivo
-      POSTGRES_PASSWORD: ${KIPIVO_DB_PASSWORD:?Use pnpm db:setup to configure local PostgreSQL}
+      POSTGRES_PASSWORD: ${KIPIVO_DB_PASSWORD:?Use bun run db:setup to configure local PostgreSQL}
     ports:
       - "127.0.0.1:${KIPIVO_DB_PORT:-55431}:5432"
     volumes:

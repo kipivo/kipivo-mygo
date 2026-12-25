@@ -9,7 +9,7 @@
     "./server": "./src/server.ts"
   },
   "scripts": {
-    "test": "pnpm -w run test --project @kipivo/auth",
+    "test": "vitest run --project @kipivo/auth",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

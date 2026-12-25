@@ -8,7 +8,7 @@ docs/
 ├── desktop/
 │   ├── architecture.md      # Ownership, threat model, local storage, Git/patches, limits
 │   ├── agent-runtime.md     # Turn lifecycle, tools, model protocols, recovery, paging, JIT guidance
-│   └── releases.md          # Go/Rust build rules, pnpm cli, CI, packaging, bundle verification
+│   └── releases.md          # Go/Rust build rules, bun run cli, CI, packaging, bundle verification
 ├── services/
 │   └── database-and-api.md  # PostgreSQL, Better Auth, OAuth/email, preference sync, OpenAPI & llms.txt
 └── design/
@@ -25,7 +25,7 @@ docs/
 
 - [Desktop architecture, persistence and limits](./desktop/architecture.md) — ownership boundaries, local storage (`0600`/`0700`), Git status & one-time patch review, and runtime limits.
 - [Desktop agent runtime](./desktop/agent-runtime.md) — trace a turn from WebView through Go, Pi (4 model protocols, recovery, `read_output` paging, JIT `AGENTS.md`) and `kipivo-core`, plus external agents and background tasks.
-- [Desktop builds, releases and verification](./desktop/releases.md) — `CGO_ENABLED=0` Go/Rust toolchain setup, `pnpm cli` automation, CI, macOS/Windows packaging, release manifests, bundle verification, and Tauri parity coverage.
+- [Desktop builds, releases and verification](./desktop/releases.md) — `CGO_ENABLED=0` Go/Rust toolchain setup, `bun run cli` automation, CI, macOS/Windows packaging, release manifests, bundle verification, and Tauri parity coverage.
 
 ## Web, API and Database (`docs/services/`)
 

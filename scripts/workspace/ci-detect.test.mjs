@@ -41,9 +41,6 @@ test("stays in sync with the desktop change-detection pathspecs in .github/workf
     } else if (token === "go.*") {
       assert.equal(shouldRunDesktopChecks(["go.mod"]), true);
       assert.equal(shouldRunDesktopChecks(["go.sum"]), true);
-    } else if (token === "pnpm-*.yaml") {
-      assert.equal(shouldRunDesktopChecks(["pnpm-lock.yaml"]), true);
-      assert.equal(shouldRunDesktopChecks(["pnpm-workspace.yaml"]), true);
     } else {
       const sample = token.endsWith("/") ? `${token}sample.txt` : token;
       assert.equal(

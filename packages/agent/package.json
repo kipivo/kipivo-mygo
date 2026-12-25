@@ -9,7 +9,7 @@
     }
   },
   "scripts": {
-    "test": "pnpm -w run test --project @kipivo/agent",
+    "test": "vitest run --project @kipivo/agent",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

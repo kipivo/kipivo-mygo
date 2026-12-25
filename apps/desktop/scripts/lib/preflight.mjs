@@ -23,7 +23,7 @@ export async function assertHostArtifacts(rootDir = ".") {
   const invalid = await checkHostArtifacts(rootDir);
   if (invalid.length > 0) {
     throw new Error(
-      `Missing or invalid desktop host artifacts (${invalid.join(", ")}). Run pnpm prepare:host first.`,
+      `Missing or invalid desktop host artifacts (${invalid.join(", ")}). Run bun run prepare:host first.`,
     );
   }
 }

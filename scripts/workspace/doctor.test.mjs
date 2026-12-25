@@ -13,7 +13,6 @@ test("doctor passes when required toolchains satisfy repository pins including m
     arch: "arm64",
     exists: () => true,
     exec: (cmd) => {
-      if (cmd === "pnpm") return "12.30.1";
       if (cmd === "bun") return "1.5.0";
       if (cmd === "go") return "go version go1.100.0 darwin/arm64";
       if (cmd === "cargo") return "cargo 1.101.0";
@@ -35,7 +34,7 @@ test("doctor warns when Go or Rust versions are older than repository pins", () 
     arch: "arm64",
     exists: () => true,
     exec: (cmd) => {
-      if (cmd === "pnpm") return "12.30.1";
+      if (cmd === "bun") return "1.5.0";
       if (cmd === "go") return "go version go1.9.0 darwin/arm64";
       if (cmd === "cargo") return "cargo 1.100.0";
       if (cmd === "rustc") return "rustc 1.100.0";
@@ -62,7 +61,7 @@ test("doctor fails when Node major version or Go/Rust toolchains are missing", (
   assert.equal(report.ok, false);
   const byName = Object.fromEntries(report.checks.map((c) => [c.name, c.status]));
   assert.equal(byName.node, "fail");
-  assert.equal(byName.pnpm, "fail");
+  assert.equal(byName.bun, "fail");
   assert.equal(byName.go, "fail");
   assert.equal(byName.rust, "fail");
   assert.equal(byName.docker, "warn");

@@ -6,7 +6,7 @@
     "dev": "node --import ../../scripts/workspace/typescript.mjs src/index.ts",
     "build": "vite build",
     "start": "node dist/index.mjs",
-    "test": "pnpm -w run test --project relay",
+    "test": "vitest run --project relay",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

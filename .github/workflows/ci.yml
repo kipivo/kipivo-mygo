@@ -40,12 +40,12 @@ jobs:
               scripts/architecture-checks/ scripts/workspace/ scripts/commands/ scripts/cli.mjs \
               tests/fixtures/ \
               .github/actions/setup-workspace/ .github/workflows/ \
-              'Cargo.*' 'go.*' package.json 'pnpm-*.yaml' turbo.json mise.toml; then
+              'Cargo.*' 'go.*' package.json bun.lock bunfig.toml turbo.json mise.toml; then
             desktop=false
           fi
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-workspace
-      - run: pnpm check
+      - run: bun run check
 
   windows:
     name: Windows x64 native checks
@@ -125,12 +125,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
-      - run: pnpm build
-      - run: pnpm db:migrate
+      - run: bun run build
+      - run: bun run db:migrate
         env:
           DATABASE_URL: ${{ env.KIPIVO_E2E_DATABASE_URL }}
-      - run: pnpm test:browser:install --with-deps
-      - run: pnpm test:e2e
+      - run: bun run test:browser:install -- --with-deps
+      - run: bun run test:e2e
 
   docker:
     name: Production Docker images

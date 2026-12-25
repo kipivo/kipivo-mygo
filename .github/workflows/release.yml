@@ -44,14 +44,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test Pi worker and desktop on macOS
         if: runner.os == 'macOS'
-        run: pnpm test --project @kipivo/agent --project desktop
+        run: bun run test --project @kipivo/agent --project desktop
       - name: Check desktop Go host, Rust core, and bindings
         if: runner.os == 'macOS'
-        run: pnpm check:desktop
+        run: bun run check:desktop
       - name: Test Windows release layout and inputs
         if: runner.os == 'Windows'
         run: >-
-          pnpm test --project desktop
+          bun run test --project desktop
           windows.test.mjs target.test.mjs downloads.test.mjs
           release-manifest.test.mjs release-inputs.test.mjs
       - name: Check Windows profile, locks and terminal
@@ -62,10 +62,10 @@ jobs:
       - name: Build desktop archive
         env:
           APP_URL: ${{ vars.APP_URL || 'https://mygo.kipivo.com' }}
-        run: pnpm build:desktop
+        run: bun run build:desktop
       - name: Verify desktop archive
         id: verified
-        run: pnpm verify:bundle
+        run: bun run verify:bundle
       - name: Upload desktop archive
         id: upload
         if: github.event_name == 'push' || inputs.package

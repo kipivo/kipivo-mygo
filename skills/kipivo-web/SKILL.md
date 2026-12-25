@@ -7,7 +7,7 @@ description: Work on Kipivo's TanStack Start web app, routes, account views, sam
 
 ## Routes and rendering
 
-- Start both services with `pnpm dev:web`. Keep route definitions under `apps/web/src/routes` and router creation in `apps/web/src/router.tsx`. After moving routes, run `pnpm --filter web generate`. Treat `src/routeTree.gen.ts` as generated output.
+- Start both services with `bun run dev:web`. Keep route definitions under `apps/web/src/routes` and router creation in `apps/web/src/router.tsx`. After moving routes, run `bun run --filter web generate`. Treat `src/routeTree.gen.ts` as generated output.
 - Keep request data scoped to each server render. Access browser storage and media queries only on the client. Check a hard reload for hydration failures before testing client-side navigation.
 - Reuse [shared UI exports](../../packages/ui/src/index.tsx) and [theme tokens](../../packages/ui/src/theme.css). Check the web consumers of shared components. MyGo uses its own [WebView](../../apps/desktop/src/) and styles. Use the public `@kipivo/ui/vite` entry in Vite configuration.
 - For language changes, read [web localization](./references/i18n.md) to check translations, ICU placeholders and request-scoped locale selection.
@@ -22,4 +22,4 @@ For [console](../../apps/web/src/routes/console.tsx) changes, check the section 
 
 ## Check the visible result
 
-Run `pnpm build:web` and the relevant `pnpm test:e2e` cases. Walk the changed flow at a narrow viewport and a desktop size, with keyboard and pointer input. Check focus, field errors, request progress, and recovery when the API is unavailable. For auth changes, reload after sign-in and after sign-out.
+Run `bun run build:web` and the relevant `bun run test:e2e` cases. Walk the changed flow at a narrow viewport and a desktop size, with keyboard and pointer input. Check focus, field errors, request progress, and recovery when the API is unavailable. For auth changes, reload after sign-in and after sign-out.

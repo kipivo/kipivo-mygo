@@ -63,7 +63,7 @@ The first prompt requires native approval for the selected program and project. 
 
 Open **Settings → Account** and start sign-in. Check the site in the native prompt, sign in through your browser and approve only if the account and eight-character code match. If needed, open the displayed device page and enter the code. Cancel from the desktop at any time before the session is saved. Desktop sign-out leaves the browser session alone. If the server cannot confirm revocation, remove the device from your web account.
 
-To set the packaged sign-in site, add `APP_URL=https://mygo.kipivo.com` to the repository root `.env` and run `pnpm build:desktop`. A shell or CI variable takes precedence over the file. If neither sets it, the build uses `https://mygo.kipivo.com`. The installer contains only the public HTTPS origin and needs no `.env` at runtime. Rebuild to change the packaged default.
+To set the packaged sign-in site, add `APP_URL=https://mygo.kipivo.com` to the repository root `.env` and run `bun run build:desktop`. A shell or CI variable takes precedence over the file. If neither sets it, the build uses `https://mygo.kipivo.com`. The installer contains only the public HTTPS origin and needs no `.env` at runtime. Rebuild to change the packaged default.
 
 Development defaults to `http://127.0.0.1:3100`. Set `APP_URL` in the launch environment to override either default. HTTPS is required except for loopback in development. The website must expose the existing desktop device API.
 
@@ -81,44 +81,44 @@ Switching accounts clears drafts, grants, active projects and terminal tabs. If 
 
 ## Develop
 
-Use macOS with Xcode Command Line Tools, Go 1.27.3, Node.js 24.24.0, pnpm 12.30.1 and a Rust toolchain with Cargo. Install the Rust target matching Node's architecture (`aarch64-apple-darwin` or `x86_64-apple-darwin`). Desktop commands build the Go host with CGO disabled and ignore settings from `go env -w` and parent Go workspaces. Export any required Go cache or proxy settings in your shell.
+Use macOS with Xcode Command Line Tools, Go 1.27.3, Node.js 24.24.0, Bun 1.5.0 and a Rust toolchain with Cargo. Install the Rust target matching Node's architecture (`aarch64-apple-darwin` or `x86_64-apple-darwin`). Desktop commands build the Go host with CGO disabled and ignore settings from `go env -w` and parent Go workspaces. Export any required Go cache or proxy settings in your shell.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev:desktop
+bun install --frozen-lockfile
+bun run dev:desktop
 ```
 
 The first desktop run checks the [pinned Bun and ripgrep archives](./apps/desktop/scripts/release.json) against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. The desktop dev runner watches `packages/agent/src` and recompiles the standalone `kipivo-agent` binary with Bun 1.5. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
 
 Keep the versioned ZIP and its matching `.release.json` together for verification. Only the ZIP is needed to install. Rebuild older archives without a manifest before running the new verifier. See [desktop releases](./docs/desktop/releases.md#desktop-releases) for version updates and checksums.
 
-Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
+Run `bun run --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
 
-| Command                   | Purpose                                                                                                                                      |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm cli`                | Run internal workspace/desktop automation (`pnpm cli --help`, `doctor`, `clean`, `check`, `db`, `ci detect-desktop`, `release bump-helper`). |
-| `pnpm dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                  |
-| `pnpm prepare:host`       | Build runtime helpers (`kipivo-agent`, `rg`, `kipivo-core`) and the embedded UI without running full Go/Rust checks.                         |
-| `pnpm dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `pnpm prepare:host`).          |
-| `pnpm dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                   |
-| `pnpm dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                               |
-| `pnpm generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                          |
-| `pnpm check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                      |
-| `pnpm check:all`          | Run `pnpm check` plus `pnpm check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                        |
-| `pnpm test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                                   |
-| `pnpm test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                             |
-| `pnpm test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                             |
-| `pnpm test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB.      |
-| `pnpm test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                              |
-| `pnpm build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                |
-| `pnpm verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                        |
-| `pnpm test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                                |
+| Command                      | Purpose                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run cli`                | Run internal workspace/desktop automation (`bun run cli -- --help`, `doctor`, `clean`, `check`, `db`, `ci detect-desktop`, `release bump-helper`). |
+| `bun run dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                        |
+| `bun run prepare:host`       | Build runtime helpers (`kipivo-agent`, `rg`, `kipivo-core`) and the embedded UI without running full Go/Rust checks.                               |
+| `bun run dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `bun run prepare:host`).             |
+| `bun run dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                         |
+| `bun run dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                                     |
+| `bun run generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                                |
+| `bun run check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                            |
+| `bun run check:all`          | Run `bun run check` plus `bun run check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                        |
+| `bun run test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                                         |
+| `bun run test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                                   |
+| `bun run test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                                   |
+| `bun run test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB.            |
+| `bun run test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                                    |
+| `bun run build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                      |
+| `bun run verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                              |
+| `bun run test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                                      |
 
 For optional CLI checks, pass installed executable paths:
 
 ```sh
 KIPIVO_TEST_CODEX="$(command -v codex)" KIPIVO_TEST_PI="$(command -v pi)" \
-  pnpm test:integrations
+  bun run test:integrations
 ```
 
 The GUI tests require a macOS desktop. Native picker and consent decisions are injected into test builds only. See [desktop architecture](docs/desktop/architecture.md) and [desktop releases](docs/desktop/releases.md) for implementation details, verification and remaining limits.

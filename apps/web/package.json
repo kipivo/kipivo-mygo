@@ -8,7 +8,7 @@
     "start": "node ../../scripts/workspace/start.mjs web",
     "generate": "tsr generate",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm -w run test --project web"
+    "test": "vitest run --project web"
   },
   "dependencies": {
     "@kipivo/auth": "workspace:*",

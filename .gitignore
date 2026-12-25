@@ -1,8 +1,7 @@
 # Dependencies
 node_modules/
-.pnpm-store/
 
-# Commit reviewed skills and aliases. pnpm manages dependency skills locally.
+# Commit reviewed skills and aliases. postinstall links approved dependency skills locally.
 /.agents/skills/*
 !/.agents/skills/find-skills/
 !/.agents/skills/kipivo-*

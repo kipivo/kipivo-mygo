@@ -38,7 +38,7 @@ Each message below is a separate [`TurnEvent`](../../internal/host/turn_events.g
 
 - [Host lifecycle tests](../../internal/host/workspace_state_test.go) cover a denied request followed by a retry, failed delivery, stopping during approval, and the interval between sealing and commit.
 - [Stream tests](../../apps/desktop/src/app/turn-stream.test.ts) exercise early stops and late acknowledgements. They check that reused step numbers and stale text leave the current reply intact.
-- The [WebView workflow](../../apps/desktop/workbench_e2e_test.go) presses Escape during a pending ACP approval and resends the restored draft. Run `pnpm test:desktop:e2e` on an unlocked Mac.
+- The [WebView workflow](../../apps/desktop/workbench_e2e_test.go) presses Escape during a pending ACP approval and resends the restored draft. Run `bun run test:desktop:e2e` on an unlocked Mac.
 
 ## How Mako owns a run
 
