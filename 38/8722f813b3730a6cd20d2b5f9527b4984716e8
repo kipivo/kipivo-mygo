@@ -1,0 +1,53 @@
+apps/desktop/desktop_e2e_test.go
+  s_5f30390b9784f5::t_f9552c2bf102b0 201,300
+apps/desktop/src/components/dialog.tsx
+  s_5f30390b9784f5::t_6f7ca2f101c4f1 6,9,16,19,31-47,51,64-77
+apps/desktop/src/features/settings/account.tsx
+  s_5f30390b9784f5::t_48f70c0787d0c8 3,12,14,16-24,26,28,35-40,44-45,48-88,90-92,94-111,113-115,117,126-141,145,151
+apps/desktop/src/features/settings/settings-data.tsx
+  s_5f30390b9784f5::t_067186e91e8a85 5,57-68,79-81,83-85,87,89,91-93,95-99,101-108,110-111,142,145,176,178-182,184,186-187,190,192,194-195,197-219,221-229
+apps/desktop/src/features/settings/settings-group.tsx
+  s_5f30390b9784f5::t_a893fe0191ef58 1-53
+apps/desktop/src/features/settings/settings-models.tsx
+  s_5f30390b9784f5::t_bc6d70ccff1090 2,6,10,70,72-97,99,101,104-110,112,118-120,122,130-150,152,166-173,179-181,183,190-192,194,203-241,243,253,255-287
+apps/desktop/src/features/settings/settings-preferences.tsx
+  s_5f30390b9784f5::t_3da085bc2b0c2e 2,6,11,69-88,90-115,117-118,120,136-138,140,152,154-169,171,173,188-193,195,208-209,211-233,235-243,258-259
+apps/desktop/src/features/settings/settings.tsx
+  s_5f30390b9784f5::t_783ae5a9a015f4 8,10,12,14-15,19,23-24,100-103,106,108,110,112-184,186,188-210,212-213,219-342,346-423,427,429
+apps/desktop/src/i18n/en.ts
+  s_5f30390b9784f5::t_3f3a036d04bb1a 122-137
+apps/desktop/src/styles/surfaces.css
+  s_5f30390b9784f5::t_8621c73c01aee8 309-585,885-930
+apps/desktop/workbench_e2e_test.go
+  s_5f30390b9784f5::t_82e715b8697a6c 132,151
+apps/web/src/features/account/password-section.tsx
+  s_5f30390b9784f5::t_a74238221fb35f 134-140,154-161
+apps/web/src/features/account/sessions-section.tsx
+  s_5f30390b9784f5::t_db5bde724c70bf 3,79-134,136-169,175,178,180,187,229
+apps/web/src/features/console/account-dialog.tsx
+  s_5f30390b9784f5::t_87ff625e477e4f 8-17,24,77,96-209,212,220-224,226-234,236,238-256,258-265,267,269-277,279-301,303-317,326-327,329-362
+packages/i18n/src/messages/en/common.json
+  s_5f30390b9784f5::t_d8c8adcf01513b 341-353,356-357
+packages/ui/src/settings-modal.tsx
+  s_5f30390b9784f5::t_76a11150730ab0 1-341
+packages/ui/src/ui.test.tsx
+  s_5f30390b9784f5::t_fe8c80be1bada6 14-16,92-109
+tests/web.spec.ts
+  s_5f30390b9784f5::t_71fe1b5c0e3208 688-694
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "388722f813b3730a6cd20d2b5f9527b4984716e8",
+  "prompts": {},
+  "sessions": {
+    "s_5f30390b9784f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab22-a91b-7621-926a-b6b4e90a5f04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
