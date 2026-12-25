@@ -1,0 +1,21 @@
+apps/desktop/desktop_e2e_test.go
+  s_4d5092d357e491::t_7920721f2d5e95 329,333-335
+apps/desktop/scripts/dev.mjs
+  s_4d5092d357e491::t_08d639a9ce501f 104-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "081dea62cfe568711435d53d8920962648460bb8",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
