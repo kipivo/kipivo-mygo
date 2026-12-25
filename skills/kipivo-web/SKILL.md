@@ -14,7 +14,7 @@ description: Work on Kipivo's TanStack Start web app, routes, account views, sam
 
 ## Accounts and sessions
 
-- Use `@kipivo/auth/client` for sign-up, sign-in, and sign-out. Read the current viewer through the typed `@kipivo/contract/api` client. Distinguish a signed-out response from a failed request.
+- Use `@kipivo/auth/client` for sign-up, sign-in, and sign-out. Read the current viewer with `createRpcClient()` from `@kipivo/rpc/client`. Import API types from `@kipivo/contract/api`. Distinguish a signed-out response from a failed request.
 - Keep browser requests on the same origin under `/api`. The [server-side proxy](../../apps/web/src/server/api-proxy.server.ts) uses `API_UPSTREAM_URL`. The web app defaults to port 3100 and the API to 3101. Preserve request method, body, origin, cookies, and independent `Set-Cookie` headers. Avoid forwarding client-provided host overrides or exposing server configuration to the browser.
 - For a session problem, trace the sign-in response, next RPC request, and sign-out in order. Check cookie attributes and the configured origin without copying cookie values or credentials into issue reports.
 

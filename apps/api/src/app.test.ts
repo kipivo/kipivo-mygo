@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import type { AuthEmailMessage } from "@kipivo/auth/server";
-import type { ApiClient } from "@kipivo/contract/api";
 import { verifyRelayTicket } from "@kipivo/protocol/relay";
-import { createORPCClient } from "@orpc/client";
-import { RPCLink } from "@orpc/client/fetch";
+import { createRpcClient, isSessionRevocationError } from "@kipivo/rpc/client";
 import { createApi } from "./app.js";
 import { blockSessionDeletion, databaseTest } from "./test-support/database.js";
 
 const origin = "http://127.0.0.1:3100";
+
+function rpcFor(api: ReturnType<typeof createApi>) {
+  return (cookie = "", onResponse?: (response: Response) => void) =>
+    createRpcClient({
+      origin,
+      headers: { origin, ...(cookie ? { cookie } : {}) },
+      fetch: async (url, init) => {
+        const response = await api(new Request(url, init));
+        onResponse?.(response);
+        return response;
+      },
+    });
+}
 
 function sessionCookie(response: Response) {
   const header = response.headers
@@ -35,22 +46,7 @@ const test = databaseTest
       );
     }
 
-    function rpc(cookie = "", onResponse?: (response: Response) => void) {
-      return createORPCClient<ApiClient>(
-        new RPCLink({
-          origin,
-          url: "/api/rpc",
-          headers: { origin, cookie },
-          fetch: async (url, init) => {
-            const response = await api(new Request(url, init));
-            onResponse?.(response);
-            return response;
-          },
-        }),
-      );
-    }
-
-    return { api, post, rpc };
+    return { api, post, rpc: rpcFor(api) };
   })
   .extend("registered", async ({ client }) => {
     const { post } = client;
@@ -86,18 +82,22 @@ test("auth and RPC reject missing or unrelated origins", async ({ client: { api 
   }
 });
 
-test("RPC forwards Better Auth's renewed session cookie", async ({
+test("RPC forwards renewed cookies only to the requesting session", async ({
   database,
   client: { api, post, rpc },
   registered: { cookie, email },
 }) => {
   await database.exec(`UPDATE "session" SET expires_at = NOW() + INTERVAL '1 day'`);
-  const refresh = await api(
-    new Request(origin + "/api/rpc/me", { method: "POST", headers: { origin, cookie } }),
-  );
+  const [refresh, guest] = await Promise.all([
+    api(new Request(origin + "/api/rpc/me", { method: "POST", headers: { origin, cookie } })),
+    api(new Request(origin + "/api/rpc/me", { method: "POST", headers: { origin } })),
+  ]);
+  assert.equal(guest.status, 200);
+  assert.equal(guest.headers.has("set-cookie"), false);
   assert.equal(refresh.status, 200);
   assert.equal(refresh.headers.get("cache-control"), "no-store");
   const renewed = sessionCookie(refresh);
+  assert.equal(await rpc().me(), null);
   const session = rpc(renewed);
   assert.equal((await session.me())?.email, email);
   assert.equal((await post("sign-out", {}, renewed)).status, 200);
@@ -183,9 +183,7 @@ test("sign-out and RPC report a failed deletion even after expiring the browser 
       reply.headers.getSetCookie().some((value) => value.startsWith("kipivo.session_token=;")),
     );
   });
-  await assert.rejects(() => revocation.sessions.revoke({ sessionId }), {
-    code: "SESSION_REVOCATION_FAILED",
-  });
+  await assert.rejects(() => revocation.sessions.revoke({ sessionId }), isSessionRevocationError);
   assert.ok(await client.me());
   await unblock();
   assert.deepEqual(await client.sessions.revoke({ sessionId }), { current: true });
@@ -238,16 +236,7 @@ test("account management, session revocation, OAuth linking and email flows work
     );
   }
 
-  function rpc(cookie = "") {
-    return createORPCClient<ApiClient>(
-      new RPCLink({
-        origin,
-        url: "/api/rpc",
-        headers: { origin, cookie },
-        fetch: async (url, init) => api(new Request(url, init)),
-      }),
-    );
-  }
+  const rpc = rpcFor(api);
 
   assert.deepEqual(await rpc().authCapabilities(), {
     providers: ["github", "google"],
@@ -486,18 +475,9 @@ databaseTest(
       relay: { url: "wss://relay.example.test", ticketSecret: relaySecret },
     });
 
-    function makeRpc(api: typeof configured, cookie = ""): ApiClient {
-      return createORPCClient<ApiClient>(
-        new RPCLink({
-          origin,
-          url: "/api/rpc",
-          headers: { origin, cookie },
-          fetch: async (url, init) => await api(new Request(url, init)),
-        }),
-      );
-    }
-
-    await assert.rejects(() => makeRpc(configured).relay.createTicket(), { code: "UNAUTHORIZED" });
+    const rpc = rpcFor(configured);
+    const unconfiguredRpc = rpcFor(unconfigured);
+    await assert.rejects(() => rpc().relay.createTicket(), { code: "UNAUTHORIZED" });
 
     const signUp = await configured(
       new Request(origin + "/api/auth/sign-up/email", {
@@ -512,13 +492,13 @@ databaseTest(
     );
     assert.equal(signUp.status, 200);
     const cookie = sessionCookie(signUp);
-    const viewer = (await makeRpc(configured, cookie).me())!;
+    const viewer = (await rpc(cookie).me())!;
 
-    await assert.rejects(() => makeRpc(unconfigured, cookie).relay.createTicket(), {
+    await assert.rejects(() => unconfiguredRpc(cookie).relay.createTicket(), {
       code: "SERVICE_UNAVAILABLE",
     });
 
-    const issued = await makeRpc(configured, cookie).relay.createTicket();
+    const issued = await rpc(cookie).relay.createTicket();
     assert.equal(issued.url, "wss://relay.example.test/ws");
     const claims = await verifyRelayTicket(issued.ticket, relaySecret);
     assert.equal(claims?.sub, viewer.id);
@@ -623,16 +603,7 @@ databaseTest(
         outbox.push(message);
       },
     });
-    function rpc(cookie = ""): ApiClient {
-      return createORPCClient<ApiClient>(
-        new RPCLink({
-          origin,
-          url: "/api/rpc",
-          headers: { origin, ...(cookie ? { cookie } : {}) },
-          fetch: async (url, init) => await api(new Request(url, init)),
-        }),
-      );
-    }
+    const rpc = rpcFor(api);
 
     const email = "oauth-delete@example.test";
     const sendMagic = async () =>

@@ -10,18 +10,18 @@ The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux 
 
 ## Workspace layout
 
-| Path                                                    | Role                                                                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                                |
-| [`packages/agent`](packages/agent/)                     | Bun AOT worker for Pi, model profiles, context and project tools                                                      |
-| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                                  |
-| `internal/{window,ui,host,diff,browser}`                | Root Go module packages for windowing, native tray UI, desktop host, pure Go diff engine, and isolated Chrome browser |
-| `apps/web`                                              | TanStack Start web application and account views                                                                      |
-| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                                                |
-| `apps/relay`                                            | WebSocket relay server                                                                                                |
-| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                                    |
-| `crates/core`                                           | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter                                 |
-| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions                                              |
+| Path                                                        | Role                                                                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `apps/desktop`                                              | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                                |
+| [`packages/agent`](packages/agent/)                         | Bun AOT worker for Pi, model profiles, context and project tools                                                      |
+| [`internal/agent`](internal/agent/)                         | Go event handling and reply assembly shared by foreground chats and background tasks                                  |
+| `internal/{window,ui,host,diff,browser}`                    | Root Go module packages for windowing, native tray UI, desktop host, pure Go diff engine, and isolated Chrome browser |
+| `apps/web`                                                  | TanStack Start web application and account views                                                                      |
+| `apps/api`                                                  | Hono + Nitro + oRPC API server and Better Auth backend                                                                |
+| `apps/relay`                                                | WebSocket relay server                                                                                                |
+| `packages/{auth,contract,db,i18n,protocol,rpc,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                                    |
+| `crates/core`                                               | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter                                 |
+| `tests/fixtures/`                                           | Shared test data for desktop tool messages and sensitive-path exclusions                                              |
 
 ## Start here (desktop)
 

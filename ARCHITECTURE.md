@@ -10,23 +10,30 @@ The API image includes a separate Bun migration bundle and its SQL files. Run it
 
 ## Workspace Units
 
-| Unit                | Role                                                                              | Allowed internal dependencies                                                                         |
-| ------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/api`          | Hono + Nitro + oRPC (RPC + OpenAPI REST/spec) API and Better Auth server          | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol` |
-| `apps/web`          | TanStack Start web app and account views                                          | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/ui` |
-| `apps/relay`        | WebSocket relay service                                                           | `@kipivo/protocol`                                                                                    |
-| `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                           | `@kipivo/agent/worker` in the desktop build only                                                      |
-| `internal/`         | Go packages for the window, native tray UI, host, diff, agent events and browser  | Imported by `apps/desktop` under root `go.mod`                                                        |
-| `packages/agent`    | Built-in Pi agent worker, model profiles, context and project tools               | None                                                                                                  |
-| `packages/auth`     | Better Auth server/client/proxy adapters                                          | `@kipivo/db`                                                                                          |
-| `packages/contract` | Shared oRPC API contract                                                          | None                                                                                                  |
-| `packages/db`       | Drizzle schema, migrations, and PGlite test harness                               | None                                                                                                  |
-| `packages/i18n`     | Web catalogs, request locales and browser preference helpers                      | None                                                                                                  |
-| `packages/protocol` | Shared Zod schemas for relay and task payloads                                    | None                                                                                                  |
-| `packages/tsconfig` | Shared strict TypeScript compiler presets                                         | None                                                                                                  |
-| `packages/ui`       | Shared Voidmix UI components and theme tokens                                     | None                                                                                                  |
-| `crates/core`       | Bundled Rust helper for Git status and HEAD reads, macOS Seatbelt and Tree-sitter | Standalone Rust binary invoked by `apps/desktop` over subprocess boundary                             |
-| `tests/fixtures/`   | Shared test data for desktop tool messages and sensitive-path exclusions          | Verified by automated tests across Go, Rust, and TypeScript                                           |
+| Unit                | Role                                                                              | Allowed internal dependencies                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api`          | Hono + Nitro + oRPC (RPC + OpenAPI REST/spec) API and Better Auth server          | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/rpc/server`                     |
+| `apps/web`          | TanStack Start web app and account views                                          | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/rpc/client`, `@kipivo/ui` |
+| `apps/relay`        | WebSocket relay service                                                           | `@kipivo/protocol`                                                                                                          |
+| `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                           | `@kipivo/agent/worker` in the desktop build only                                                                            |
+| `internal/`         | Go packages for the window, native tray UI, host, diff, agent events and browser  | Imported by `apps/desktop` under root `go.mod`                                                                              |
+| `packages/agent`    | Built-in Pi agent worker, model profiles, context and project tools               | None                                                                                                                        |
+| `packages/auth`     | Better Auth server/client/proxy adapters                                          | `@kipivo/db`                                                                                                                |
+| `packages/contract` | Shared oRPC API contract                                                          | None                                                                                                                        |
+| `packages/db`       | Drizzle schema, migrations, and PGlite test harness                               | None                                                                                                                        |
+| `packages/i18n`     | Web catalogs, request locales and browser preference helpers                      | None                                                                                                                        |
+| `packages/protocol` | Shared Zod schemas for relay and task payloads                                    | None                                                                                                                        |
+| `packages/rpc`      | Typed RPC client, server procedures, Fetch handlers and OpenAPI generation        | `@kipivo/auth/server`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/protocol/relay`                                       |
+| `packages/tsconfig` | Shared strict TypeScript compiler presets                                         | None                                                                                                                        |
+| `packages/ui`       | Shared Voidmix UI components and theme tokens                                     | None                                                                                                                        |
+| `crates/core`       | Bundled Rust helper for Git status and HEAD reads, macOS Seatbelt and Tree-sitter | Standalone Rust binary invoked by `apps/desktop` over subprocess boundary                                                   |
+| `tests/fixtures/`   | Shared test data for desktop tool messages and sensitive-path exclusions          | Verified by automated tests across Go, Rust, and TypeScript                                                                 |
+
+## RPC boundary
+
+[`@kipivo/contract/api`](./packages/contract/src/api.ts) defines the shared schemas and client type. [`@kipivo/rpc/client`](./packages/rpc/src/client.ts) imports that type only. It sends same-origin browser requests to `/api/rpc` by default. Web views keep their own translations and recovery UI.
+
+[`@kipivo/rpc/server`](./packages/rpc/src/server.ts) implements the contract once for RPC and OpenAPI REST. The [API app](./apps/api/src/app.ts) owns Hono routing, origin checks, trusted peers and service configuration. It creates handlers once per API instance and passes each request through the same middleware. Each dispatch gets its own headers and outgoing cookie list. Only the server entry can reach the procedure implementations, database and ticket signing credentials.
 
 ## Desktop Host Layering (`apps/desktop`)
 

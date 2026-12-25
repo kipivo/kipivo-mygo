@@ -2,6 +2,7 @@ import { contract } from "@kipivo/contract/api";
 import { OpenAPIGenerator } from "@orpc/openapi";
 import { COMMON_ERROR_STATUSES } from "@orpc/server";
 import { ZodToJsonSchemaConverter } from "@orpc/zod";
+import { restPrefix } from "../paths.js";
 
 export const apiErrorStatuses = {
   ...COMMON_ERROR_STATUSES,
@@ -25,7 +26,7 @@ export function generateOpenApiSpec(baseURL: string) {
         description:
           "Kipivo account, synced user preferences, session management, and WebSocket relay API.",
       },
-      servers: [{ url: `${origin}/api/v1` }],
+      servers: [{ url: `${origin}${restPrefix}` }],
       components: {
         securitySchemes: {
           sessionCookie: {

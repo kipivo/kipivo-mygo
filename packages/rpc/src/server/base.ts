@@ -2,13 +2,20 @@ import type { createAuth } from "@kipivo/auth/server";
 import { contract, type AuthCapabilities } from "@kipivo/contract/api";
 import type { Database } from "@kipivo/db";
 import { implement } from "@orpc/server";
-import type { RelayConfig } from "../env.js";
 
-export type RpcContext = {
+export type RelayConfig = {
+  url: string;
+  ticketSecret: string;
+};
+
+export type RpcDependencies = {
   auth: ReturnType<typeof createAuth>;
   db: Database;
   capabilities: AuthCapabilities;
   relay?: RelayConfig;
+};
+
+type RpcContext = RpcDependencies & {
   headers: Headers;
   setCookies: string[];
 };

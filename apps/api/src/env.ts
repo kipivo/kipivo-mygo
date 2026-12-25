@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { trustedProxyIps } from "@kipivo/auth/proxy";
 import type { SocialProvidersConfig } from "@kipivo/auth/server";
 import { databaseEnv } from "@kipivo/db";
+import type { RelayConfig } from "@kipivo/rpc/server";
 import { defineEnv, definePreset, z } from "@voidmix/env";
 import type { MailerConfig } from "./mailer.js";
 
@@ -110,11 +111,6 @@ export const apiEnvKeys = [
   ...Object.keys(databaseEnv.server),
   ...Object.keys(authEnv.server),
 ];
-
-export type RelayConfig = {
-  url: string;
-  ticketSecret: string;
-};
 
 type OptionalAuthVars = {
   GITHUB_CLIENT_ID?: string;

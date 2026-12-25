@@ -1,7 +1,7 @@
 import type { ActiveSession } from "@kipivo/contract/api";
 import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
+import { isSessionRevocationError } from "@kipivo/rpc/client";
 import { Badge, EmptyState, LoadingRows, Spinner, StatusBanner } from "@kipivo/ui";
-import { ORPCError } from "@orpc/client";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { api } from "../account/api.js";
@@ -58,7 +58,7 @@ export function ConsoleSessionsPanel({
       setNotice({ kind: "one" });
       await onRefresh();
     } catch (error) {
-      if (error instanceof ORPCError && error.code === "SESSION_REVOCATION_FAILED") {
+      if (isSessionRevocationError(error)) {
         onSignedOut("signOutLocalOnly");
       } else {
         setActionError("sessionRevoke");

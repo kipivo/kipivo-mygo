@@ -8,23 +8,36 @@ import { isRouteHandlerImport } from "./web.mjs";
 
 // Allowed production dependencies, without the @kipivo/ prefix.
 const dependencies = {
-  "apps/api": ["auth", "contract", "db", "protocol"],
+  "apps/api": ["auth", "contract", "db", "rpc"],
   "apps/desktop": ["agent"],
   "apps/relay": ["protocol"],
-  "apps/web": ["auth", "contract", "i18n", "ui"],
+  "apps/web": ["auth", "contract", "i18n", "rpc", "ui"],
   "packages/agent": [],
   "packages/auth": ["db"],
   "packages/contract": [],
   "packages/db": [],
   "packages/i18n": [],
   "packages/protocol": [],
+  "packages/rpc": ["auth", "contract", "db", "protocol"],
   "packages/tsconfig": [],
   "packages/ui": [],
 };
 
 const expectedEntries = {
-  "apps/api": { "@kipivo/auth": "@kipivo/auth/server", "@kipivo/contract": "@kipivo/contract/api" },
-  "apps/web": { "@kipivo/auth": "@kipivo/auth/client", "@kipivo/contract": "@kipivo/contract/api" },
+  "apps/api": {
+    "@kipivo/auth": "@kipivo/auth/server",
+    "@kipivo/contract": "@kipivo/contract/api",
+    "@kipivo/rpc": "@kipivo/rpc/server",
+  },
+  "apps/web": {
+    "@kipivo/auth": "@kipivo/auth/client",
+    "@kipivo/contract": "@kipivo/contract/api",
+    "@kipivo/rpc": "@kipivo/rpc/client",
+  },
+  "packages/rpc": {
+    "@kipivo/auth": "@kipivo/auth/server",
+    "@kipivo/contract": "@kipivo/contract/api",
+  },
 };
 
 const scriptOnlyDevDependencies = new Set(["citty", "picocolors", "semver", "smol-toml", "yaml"]);
@@ -115,6 +128,8 @@ function isBrowserCompatible(unit, file) {
     case "packages/auth":
     case "packages/i18n":
       return !/^src\/(?:server|proxy)(?:[./]|$)/.test(file);
+    case "packages/rpc":
+      return !/^src\/server(?:[./]|$)/.test(file);
     case "packages/ui":
       return file !== "src/vite.ts";
     default:
@@ -135,8 +150,10 @@ function isServerImport(spec) {
     "@voidmix/intl/server",
     "@kipivo/agent",
     "@kipivo/auth/proxy",
+    "@kipivo/auth/server",
     "@kipivo/db",
     "@kipivo/i18n/server",
+    "@kipivo/rpc/server",
     "@orpc/server",
     "@tanstack/react-start/server",
     "better-auth/minimal",

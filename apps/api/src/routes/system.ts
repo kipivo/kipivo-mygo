@@ -1,5 +1,5 @@
+import { generateOpenApiSpec } from "@kipivo/rpc/server";
 import { Hono } from "hono";
-import { generateOpenApiSpec } from "../openapi.js";
 
 export function createSystemRoutes(baseURL: string) {
   const routes = new Hono();

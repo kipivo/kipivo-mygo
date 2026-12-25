@@ -31,17 +31,16 @@
         "@kipivo/auth": "workspace:*",
         "@kipivo/contract": "workspace:*",
         "@kipivo/db": "workspace:*",
-        "@kipivo/protocol": "workspace:*",
-        "@orpc/openapi": "catalog:",
-        "@orpc/server": "catalog:",
-        "@orpc/zod": "catalog:",
+        "@kipivo/rpc": "workspace:*",
         "@voidmix/env": "catalog:",
         "hono": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@kipivo/protocol": "workspace:*",
         "@kipivo/tsconfig": "workspace:*",
         "@orpc/client": "catalog:",
+        "@orpc/openapi": "catalog:",
         "@types/node": "catalog:dev",
         "nitro": "catalog:dev",
         "typescript": "catalog:dev",
@@ -98,8 +97,8 @@
         "@kipivo/auth": "workspace:*",
         "@kipivo/contract": "workspace:*",
         "@kipivo/i18n": "workspace:*",
+        "@kipivo/rpc": "workspace:*",
         "@kipivo/ui": "workspace:*",
-        "@orpc/client": "catalog:",
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-start": "catalog:",
         "@voidmix/env": "catalog:",
@@ -208,6 +207,25 @@
       "name": "@kipivo/protocol",
       "dependencies": {
         "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@kipivo/tsconfig": "workspace:*",
+        "@types/node": "catalog:dev",
+        "typescript": "catalog:dev",
+        "vitest": "catalog:dev",
+      },
+    },
+    "packages/rpc": {
+      "name": "@kipivo/rpc",
+      "dependencies": {
+        "@kipivo/auth": "workspace:*",
+        "@kipivo/contract": "workspace:*",
+        "@kipivo/db": "workspace:*",
+        "@kipivo/protocol": "workspace:*",
+        "@orpc/client": "catalog:",
+        "@orpc/openapi": "catalog:",
+        "@orpc/server": "catalog:",
+        "@orpc/zod": "catalog:",
       },
       "devDependencies": {
         "@kipivo/tsconfig": "workspace:*",
@@ -455,6 +473,8 @@
     "@kipivo/i18n": ["@kipivo/i18n@workspace:packages/i18n"],
 
     "@kipivo/protocol": ["@kipivo/protocol@workspace:packages/protocol"],
+
+    "@kipivo/rpc": ["@kipivo/rpc@workspace:packages/rpc"],
 
     "@kipivo/tsconfig": ["@kipivo/tsconfig@workspace:packages/tsconfig"],
 

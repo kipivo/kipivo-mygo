@@ -1,9 +1,8 @@
-import type { ApiClient, AuthCapabilities } from "@kipivo/contract/api";
+import type { AuthCapabilities } from "@kipivo/contract/api";
 import type { AccountError } from "@kipivo/i18n/web";
-import { createORPCClient } from "@orpc/client";
-import { RPCLink } from "@orpc/client/fetch";
+import { createRpcClient } from "@kipivo/rpc/client";
 
-export const api = createORPCClient<ApiClient>(new RPCLink({ url: "/api/rpc" }));
+export const api = createRpcClient();
 
 export const defaultCapabilities: AuthCapabilities = { providers: [], email: false };
 

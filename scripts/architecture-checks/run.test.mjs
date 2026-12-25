@@ -93,6 +93,49 @@ test("blocks forbidden server imports inside web browser code and requires publi
   assert(errors.some((e) => e.includes("use a public package entry")));
 });
 
+test("keeps the RPC client independent of server procedures and credentials", (t) => {
+  const errors = check(
+    t,
+    "packages/rpc",
+    {
+      name: "@kipivo/rpc",
+      dependencies: { "@kipivo/auth": "workspace:*", "@kipivo/db": "workspace:*" },
+    },
+    {
+      "src/client.ts": 'export * from "./server.js"; import "./server/base.js";',
+      "src/paths.ts":
+        'import "@kipivo/db"; import "@kipivo/auth/server"; import "@orpc/server/fetch";',
+      "src/server.ts": 'import "./server/base.js";',
+      "src/server/base.ts":
+        'import "node:crypto"; import "@kipivo/auth/server"; import "@kipivo/db";',
+    },
+  );
+  assert.equal(errors.filter((e) => e.includes("client.ts: keep the server adapter")).length, 2);
+  for (const spec of ["@kipivo/db", "@kipivo/auth/server", "@orpc/server/fetch"]) {
+    assert(errors.some((e) => e.includes(`paths.ts: runtime-specific import "${spec}"`)));
+  }
+  assert.equal(errors.length, 5);
+});
+
+test("requires the client entry for Web and the server entry for the API", (t) => {
+  for (const [name, entry, other] of [
+    ["web", "client", "server"],
+    ["api", "server", "client"],
+  ]) {
+    const errors = check(
+      t,
+      `apps/${name}`,
+      { name, dependencies: { "@kipivo/rpc": "workspace:*" } },
+      {
+        "src/ok.ts": `import "@kipivo/rpc/${entry}";`,
+        "src/bad.ts": `import "@kipivo/rpc/${other}";`,
+      },
+    );
+    assert(!errors.some((e) => e.includes("ok.ts")));
+    assert(errors.some((e) => e.includes(`bad.ts: use @kipivo/rpc/${entry}`)));
+  }
+});
+
 test("keeps script-only CLI libraries restricted to workspace and desktop devDependencies", (t) => {
   const errors = check(
     t,
@@ -149,15 +192,15 @@ test("enforces complete workspace manifest closure in pruned Dockerfiles", (t) =
   t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   writeFiles(root, {
     "packages/protocol/package.json": { name: "@kipivo/protocol" },
-    "apps/api/package.json": {
-      name: "api",
+    "packages/rpc/package.json": {
+      name: "@kipivo/rpc",
       dependencies: { "@kipivo/protocol": "workspace:*" },
     },
-    "apps/web/package.json": { name: "web" },
+    "apps/web/package.json": { name: "web", dependencies: { "@kipivo/rpc": "workspace:*" } },
     "docker/Dockerfile.web": [
-      "FROM node:24-slim AS build",
+      "FROM oven/bun:1.5.0-slim AS build",
       "COPY package.json bun.lock ./",
-      "COPY apps/api/package.json apps/api/package.json",
+      "COPY packages/rpc/package.json packages/rpc/package.json",
       "COPY apps/web/package.json apps/web/package.json",
       "RUN bun install --frozen-lockfile --ignore-scripts",
       "COPY apps/web apps/web",
@@ -168,7 +211,7 @@ test("enforces complete workspace manifest closure in pruned Dockerfiles", (t) =
     errors.some(
       (e) =>
         e.includes("docker/Dockerfile.web") &&
-        e.includes('pruned workspace "apps/api" requires "packages/protocol/package.json"'),
+        e.includes('pruned workspace "packages/rpc" requires "packages/protocol/package.json"'),
     ),
   );
 });

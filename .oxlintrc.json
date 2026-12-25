@@ -25,7 +25,7 @@
   "overrides": [
     {
       "files": [
-        "packages/{contract,i18n,protocol,ui}/src/**/*.{ts,tsx}",
+        "packages/{contract,i18n,protocol,rpc,ui}/src/**/*.{ts,tsx}",
         "packages/auth/src/client.ts",
         "apps/desktop/src/**/*.{ts,tsx}"
       ],
@@ -33,6 +33,8 @@
         "**/*.{test,spec}.{ts,tsx}",
         "**/test-support/**",
         "packages/i18n/src/server.ts",
+        "packages/rpc/src/server.ts",
+        "packages/rpc/src/server/**",
         "packages/ui/src/vite.ts"
       ],
       "plugins": ["eslint", "import"],
