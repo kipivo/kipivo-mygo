@@ -43,6 +43,12 @@ Use [the environment template](../../.env.example) for a separately managed data
 
 Review the migration SQL and confirm the database target before running `bun run db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
 
+### Railway API deployment
+
+Build the API service from the repository root with [docker/Dockerfile.api](../../docker/Dockerfile.api). Set its pre-deploy command to `node packages/db/src/migrate.mjs` and its health check path to `/api/health`. Leave the start command unset so Railway uses the image's `CMD`.
+
+The runtime image contains the bundled migration entry point and the Drizzle migrations under `/app/packages/db`. The workspace command `bun run db:migrate` requires TypeScript sources and a loader that are only available in a checkout.
+
 ## Device sign-in, preference sync and OpenAPI
 
 The desktop sign-in migrations add the `device_code` table and index its `user_id` foreign key for cascading deletes. The API removes expired requests when issuing a new code. Approved codes can be redeemed once for an independent session. Treat device codes, session tokens, cookies and authorization headers as secrets. Keep request bodies and credentials out of proxy logs. Set the [desktop sign-in origin `APP_URL`](../../README.md#accounts-and-storage) to match `BETTER_AUTH_URL`.

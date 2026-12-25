@@ -126,7 +126,7 @@ jobs:
       - run: bun run db:migrate
         env:
           DATABASE_URL: ${{ env.KIPIVO_E2E_DATABASE_URL }}
-      - run: bun run cli browser install -- --with-deps
+      - run: bun run cli browser install --with-deps
       - run: bun run test:e2e
 
   docker:
