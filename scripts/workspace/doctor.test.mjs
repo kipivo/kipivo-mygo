@@ -15,8 +15,8 @@ test("doctor passes when required toolchains satisfy repository pins including m
     exec: (cmd) => {
       if (cmd === "pnpm") return "12.30.1";
       if (cmd === "go") return "go version go1.100.0 darwin/arm64";
-      if (cmd === "cargo") return "cargo 1.88.0";
-      if (cmd === "rustc") return "rustc 1.88.0";
+      if (cmd === "cargo") return "cargo 1.101.0";
+      if (cmd === "rustc") return "rustc 1.101.0";
       if (cmd === "docker") return "Docker version 27.5.1";
       return null;
     },
@@ -26,7 +26,7 @@ test("doctor passes when required toolchains satisfy repository pins including m
   assert.match(formatDiagnostics(report, { color: false }), /\[OK  \] node/);
 });
 
-test("doctor warns when Go version is older than go.mod pin", () => {
+test("doctor warns when Go or Rust versions are older than repository pins", () => {
   const report = collectDiagnostics({
     root: repoRoot,
     nodeVersion: "v24.24.0",
@@ -36,15 +36,17 @@ test("doctor warns when Go version is older than go.mod pin", () => {
     exec: (cmd) => {
       if (cmd === "pnpm") return "12.30.1";
       if (cmd === "go") return "go version go1.9.0 darwin/arm64";
-      if (cmd === "cargo") return "cargo 1.88.0";
-      if (cmd === "rustc") return "rustc 1.88.0";
+      if (cmd === "cargo") return "cargo 1.100.0";
+      if (cmd === "rustc") return "rustc 1.100.0";
       if (cmd === "docker") return "Docker version 27.5.1";
       return null;
     },
   });
   assert.equal(report.ok, true);
   const goCheck = report.checks.find((c) => c.name === "go");
+  const rustCheck = report.checks.find((c) => c.name === "rust");
   assert.equal(goCheck?.status, "warn");
+  assert.equal(rustCheck?.status, "warn");
 });
 
 test("doctor fails when Node major version or Go/Rust toolchains are missing", () => {

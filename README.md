@@ -2,7 +2,7 @@
 
 Kipivo MyGo is a full-stack monorepo pairing the Go/MyGo desktop assistant with the Kipivo web app, API server, WebSocket relay, and shared packages.
 
-Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs/agent-runtime.md) from the WebView through Go, Pi and the Rust helper.
+Browse the [documentation](docs/README.md) or [follow a desktop agent turn](docs/desktop/agent-runtime.md) from the WebView through Go, Pi and the Rust helper.
 
 ## Client platforms
 
@@ -10,18 +10,18 @@ The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux 
 
 ## Workspace layout
 
-| Path                                                    | Role                                                                                   |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`) |
-| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                    |
-| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks   |
-| `internal/{window,host,browser}`                        | Root Go module packages for windowing, desktop host, and isolated Chrome browser       |
-| `apps/web`                                              | TanStack Start web application and account views                                       |
-| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                 |
-| `apps/relay`                                            | WebSocket relay server                                                                 |
-| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                     |
-| `crates/core`                                           | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter  |
-| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions               |
+| Path                                                    | Role                                                                                                                  |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                                |
+| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                                                   |
+| [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                                  |
+| `internal/{window,ui,host,diff,browser}`                | Root Go module packages for windowing, native tray UI, desktop host, pure Go diff engine, and isolated Chrome browser |
+| `apps/web`                                              | TanStack Start web application and account views                                                                      |
+| `apps/api`                                              | Hono + Nitro + oRPC API server and Better Auth backend                                                                |
+| `apps/relay`                                            | WebSocket relay server                                                                                                |
+| `packages/{auth,contract,db,i18n,protocol,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                                    |
+| `crates/core`                                           | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter                                 |
+| `tests/fixtures/`                                       | Shared test data for desktop tool messages and sensitive-path exclusions                                              |
 
 ## Start here (desktop)
 
@@ -33,8 +33,8 @@ Local builds use the host platform. On macOS, follow these steps.
 
 1. Extract `apps/desktop/dist/Kipivo-MyGo-0.2.0-macOS-arm64.zip` and open **Kipivo MyGo.app**. This local preview targets macOS 14 or later and has been tested on Apple silicon. It is ad hoc signed. Public distribution still needs Developer ID signing and notarization.
 2. Choose **Open project** (⌘O) and select the repository root. Use a trusted project folder away from private configuration directories.
-3. Choose **Add model** and enter the model ID, OpenAI-compatible Chat Completions base URL, context window and key. An example endpoint is `https://api.openai.com/v1`. Loopback servers may omit a key. Use a model that supports streaming tool calls. Alternatively, open **Settings → Local tools** and choose an installed agent.
-4. Ask for an explanation of a file. Expand the activity list to see the tools used. The built-in agent can list and read files, search with ripgrep, outline a file and map project symbols. Approve write access or a single browser hostname when needed. Browser actions need local Chrome or Chromium and get a separate temporary profile per turn.
+3. Choose **Add model**, select an API protocol (**OpenAI Chat Completions**, **OpenAI Responses**, **Anthropic Messages**, or **Google Gemini**), and enter the model ID, base URL, context window, optional reasoning effort and API key (loopback servers may omit a key). Use **Test connection** to verify reachability. Alternatively, open **Settings → Local tools** and choose an installed agent.
+4. Ask for an explanation of a file. Expand the activity list to see the tools used. The built-in agent can list and read files (with automatic on-demand subdirectory `AGENTS.md` guidance), paginate large tool outputs via `read_output`, search with ripgrep, outline a file and map project symbols. Approve write access or a single browser hostname when needed. Browser actions need local Chrome or Chromium and get a separate temporary profile per turn.
 5. Use ⌘N for a new chat, ⌘K to search chat titles, ⌘, for settings, Enter to send, Shift+Enter for a newline and Escape to stop a reply. Stopping leaves completed file changes in place.
 
 The desktop runs locally without signing in. It has its own application ID and profile. It can run alongside the Tauri version and does not import its credentials or conversations.
@@ -69,12 +69,13 @@ Development defaults to `http://127.0.0.1:3100`. Set `APP_URL` in the launch env
 
 The app saves **unencrypted local files** under `~/.kipivo-mygo/desktop`, with private directories (`0700`) and files (`0600`). Development uses `~/.kipivo-mygo/development`.
 
-| Data                                   | Location and scope                                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Model connections and API keys         | `providers.json` is shared by this profile. Saved keys stay out of the WebView. Changing a remote endpoint requires its own credential. |
-| Optional local chat history            | `history/` is separated by guest or verified account. Visible questions and replies may include source text.                            |
-| Background goals, metadata and answers | `tasks/` persists independently of chat history until deletion. Each account sees its own list.                                         |
-| Desktop session                        | `sessions/` stores a bearer credential per website. The native host verifies it before showing saved account data.                      |
+| Data                                   | Location and scope                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User settings                          | `settings.json` stores local preferences. Six portable preferences sync with your signed-in account; default source and terminal shell stay on this computer. |
+| Model connections and API keys         | `providers.json` is shared by this profile. Saved keys stay out of the WebView. Changing a remote endpoint requires its own credential.                       |
+| Optional local chat history            | `history/` is separated by guest or verified account. Visible questions and replies may include source text.                                                  |
+| Background goals, metadata and answers | `tasks/` persists independently of chat history until deletion. Each account sees its own list.                                                               |
+| Desktop session                        | `sessions/` stores a bearer credential per website. The native host verifies it before showing saved account data.                                            |
 
 Switching accounts clears drafts, grants, active projects and terminal tabs. If a saved session cannot be verified at startup, use local chat without history or tasks until verification succeeds. Local files, CLI credentials, shell history and provider settings share the same operating system user. Models may retain submitted prompts and permitted tool results under their own policies.
 
@@ -89,28 +90,29 @@ pnpm dev:desktop
 
 The first desktop run checks the [pinned Node and ripgrep archives](./apps/desktop/scripts/release.json) against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. Vite watches `packages/agent/src` and rebuilds the Pi worker separately. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
 
-Keep the versioned ZIP and its matching `.release.json` together for verification. Only the ZIP is needed to install. Rebuild older archives without a manifest before running the new verifier. See [desktop releases](./docs/scope.md#desktop-releases) for version updates and checksums.
+Keep the versioned ZIP and its matching `.release.json` together for verification. Only the ZIP is needed to install. Rebuild older archives without a manifest before running the new verifier. See [desktop releases](./docs/desktop/releases.md#desktop-releases) for version updates and checksums.
 
 Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building the desktop app.
 
-| Command                   | Purpose                                                                                                                                 |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                             |
-| `pnpm prepare:host`       | Build the Pi worker, runtime helpers (`node`, `rg`, `kipivo-core`), and embedded UI without running full Go/Rust checks.                |
-| `pnpm dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `pnpm prepare:host`).     |
-| `pnpm dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                              |
-| `pnpm dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                          |
-| `pnpm generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                     |
-| `pnpm check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                 |
-| `pnpm check:all`          | Run `pnpm check` plus `pnpm check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                   |
-| `pnpm test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                              |
-| `pnpm test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                        |
-| `pnpm test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                        |
-| `pnpm test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB. |
-| `pnpm test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                         |
-| `pnpm build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                           |
-| `pnpm verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                   |
-| `pnpm test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                           |
+| Command                   | Purpose                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm cli`                | Run internal workspace/desktop automation (`pnpm cli --help`, `doctor`, `clean`, `check`, `db`, `ci detect-desktop`, `release bump-helper`). |
+| `pnpm dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                  |
+| `pnpm prepare:host`       | Build the Pi worker, runtime helpers (`node`, `rg`, `kipivo-core`), and embedded UI without running full Go/Rust checks.                     |
+| `pnpm dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `pnpm prepare:host`).          |
+| `pnpm dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                   |
+| `pnpm dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                               |
+| `pnpm generate:desktop`   | Refresh the typed WebView bindings (`apps/desktop/src/bindings.gen.ts`) after changing a Go method.                                          |
+| `pnpm check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                      |
+| `pnpm check:all`          | Run `pnpm check` plus `pnpm check:desktop` (`gofmt`, bindings verification, `go vet -tags=e2e`, and `go test -race`).                        |
+| `pnpm test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api`.                                                                   |
+| `pnpm test:desktop:e2e`   | Exercise the real WebView, a local PTY, and isolated Chrome with temporary data.                                                             |
+| `pnpm test:hmr`           | Change a desktop component in a temporary copy and check that an actual WebView keeps its draft.                                             |
+| `pnpm test:integrations`  | Run optional CLI contract checks and live desktop device-login verification against this repo's `apps/api` with a disposable PGlite DB.      |
+| `pnpm test:rust`          | Run Rust unit tests across the Cargo workspace (`crates/core`).                                                                              |
+| `pnpm build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                |
+| `pnpm verify:bundle`      | Compare the ZIP and packaged binaries with the release manifest, then run a headless background task.                                        |
+| `pnpm test:bundle`        | Verify the archive, check visible startup on an unlocked Mac and run the test host with the packaged helpers.                                |
 
 For optional CLI checks, pass installed executable paths:
 
@@ -119,4 +121,4 @@ KIPIVO_TEST_CODEX="$(command -v codex)" KIPIVO_TEST_PI="$(command -v pi)" \
   pnpm test:integrations
 ```
 
-The GUI tests require a macOS desktop. Native picker and consent decisions are injected into test builds only. See [architecture and scope](docs/scope.md) for the implementation and remaining limits.
+The GUI tests require a macOS desktop. Native picker and consent decisions are injected into test builds only. See [desktop architecture](docs/desktop/architecture.md) and [desktop releases](docs/desktop/releases.md) for implementation details, verification and remaining limits.

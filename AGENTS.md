@@ -42,7 +42,7 @@ Split parallel feature work along runtime and package boundaries so contributors
 
 - **Contracts first**: Land shared schemas and IPC surfaces before parallel implementation—`packages/db` + `packages/contract` + `packages/protocol` for cloud/web features, `apps/desktop/main.go` + `pnpm generate:desktop` for desktop IPC, and `tests/fixtures/*.json` for cross-language rules.
 - **Single-writer hotspots**: Avoid concurrent edits by multiple agents to `packages/db/drizzle/` (generate migrations sequentially), `packages/contract/src/api.ts`, `apps/desktop/main.go` + `bindings.gen.ts`, translation catalogs (`packages/i18n/src/messages/*/common.json`, `apps/desktop/src/i18n/{en,zh-CN}.ts`), and lockfiles (`pnpm-lock.yaml`, `go.sum`, `Cargo.lock`).
-- **Parity requirements**: Update `en` and `zh-CN` translations together in the same change. Update Go, Rust, and TypeScript together when touching sensitive-path rules, and update `ARCHITECTURE.md` / `docs/scope.md` when contracts or boundaries change.
+- **Parity requirements**: Update `en` and `zh-CN` translations together in the same change. Update Go, Rust, and TypeScript together when touching sensitive-path rules, and update `ARCHITECTURE.md` / `docs/desktop/architecture.md` when contracts or boundaries change.
 - **Layered verification**: Each workstream runs its own fast checks during development (`pnpm test --project <pkg>`, `CGO_ENABLED=0 go test -race`, `pnpm test:rust`, `pnpm --filter api test`). The integrator runs `pnpm check:all` plus the applicable checks in the verification matrix before handoff or merge.
 
 ## Verification

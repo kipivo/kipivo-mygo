@@ -1,19 +1,36 @@
 # Kipivo documentation
 
-## Use the desktop
+Documentation is organized by area so desktop runtime internals, build/release pipelines, cloud services, and design notes each have a single owner.
+
+```text
+docs/
+├── README.md
+├── desktop/
+│   ├── architecture.md      # Ownership, threat model, local storage, Git/patches, limits
+│   ├── agent-runtime.md     # Turn lifecycle, tools, model protocols, recovery, paging, JIT guidance
+│   └── releases.md          # Go/Rust build rules, pnpm cli, CI, packaging, bundle verification
+├── services/
+│   └── database-and-api.md  # PostgreSQL, Better Auth, OAuth/email, preference sync, OpenAPI & llms.txt
+└── design/
+    └── run-identity.md      # Run IDs, cancellation protocol, and Mako design reference
+```
+
+## Start here
 
 - [Open a project and choose a model](../README.md#start-here-desktop)
 - [Connect Codex, Pi CLI or an ACP agent](../README.md#connect-local-tools)
-- [Check what the desktop stores and who can access it](./scope.md#persistence-and-isolation)
+- [Workspace architecture and module boundaries](../ARCHITECTURE.md)
 
-## Work on the implementation
+## Desktop (`docs/desktop/`)
 
-- [Find the owner of a desktop operation](../ARCHITECTURE.md#desktop-ownership)
-- [Trace a model request and a native tool call](./agent-runtime.md)
-- [Diagnose a stopped turn or a lost session](./agent-runtime.md#when-a-turn-stops)
-- [Build and verify the desktop](./scope.md#development-and-rust)
-- [Set up PostgreSQL and authentication](./database.md)
+- [Desktop architecture, persistence and limits](./desktop/architecture.md) — ownership boundaries, local storage (`0600`/`0700`), Git status & one-time patch review, and runtime limits.
+- [Desktop agent runtime](./desktop/agent-runtime.md) — trace a turn from WebView through Go, Pi (4 model protocols, recovery, `read_output` paging, JIT `AGENTS.md`) and `kipivo-core`, plus external agents and background tasks.
+- [Desktop builds, releases and verification](./desktop/releases.md) — `CGO_ENABLED=0` Go/Rust toolchain setup, `pnpm cli` automation, CI, macOS/Windows packaging, release manifests, bundle verification, and Tauri parity coverage.
 
-## Design notes
+## Web, API and Database (`docs/services/`)
 
-[Run identity and cancellation](./design/run-identity.md) explains how Kipivo distinguishes retries at the same workspace revision and how Mako influenced the design.
+- [PostgreSQL, authentication, preference sync and OpenAPI](./services/database-and-api.md) — in-memory PGlite, Docker Compose setup, production PostgreSQL & Better Auth, OAuth/email flows, `user_preferences` sync, oRPC OpenAPI (`/api/v1/*`, `/api/openapi.json`), `/llms.txt`, and trusted proxy IP configuration.
+
+## Design notes (`docs/design/`)
+
+- [Run identity and cancellation](./design/run-identity.md) — how Kipivo distinguishes retries at the same workspace revision and how Mako influenced the design.

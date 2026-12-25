@@ -1,6 +1,6 @@
 # Run identity and cancellation
 
-**Status** — Implemented in the [desktop runtime](../agent-runtime.md). Go assigns an opaque ID to each foreground attempt. The WebView sends this ID to `Desktop.stop`.
+**Status** — Implemented in the [desktop runtime](../desktop/agent-runtime.md). Go assigns an opaque ID to each foreground attempt. The WebView sends this ID to `Desktop.stop`.
 
 ## Two attempts can share one revision
 

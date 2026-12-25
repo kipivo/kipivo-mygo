@@ -9,7 +9,10 @@ const repoRoot = path.resolve(import.meta.dirname, "../..");
 
 test("detects desktop-relevant file paths across Go, Rust, desktop, and root manifests", () => {
   assert.equal(shouldRunDesktopChecks(["apps/web/src/routes/index.tsx"]), false);
-  assert.equal(shouldRunDesktopChecks(["apps/api/src/routes/orpc.ts", "docs/scope.md"]), false);
+  assert.equal(
+    shouldRunDesktopChecks(["apps/api/src/routes/orpc.ts", "docs/desktop/architecture.md"]),
+    false,
+  );
   assert.equal(shouldRunDesktopChecks(["internal/diff/diff.go"]), true);
   assert.equal(shouldRunDesktopChecks(["crates/core/src/git.rs"]), true);
   assert.equal(shouldRunDesktopChecks(["packages/agent/src/providers.ts"]), true);

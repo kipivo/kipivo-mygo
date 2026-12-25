@@ -28,13 +28,20 @@ export function parseExpectedVersions(root) {
   const mise = existsSync(misePath) ? parseToml(readFileSync(misePath, "utf8")) : {};
   const goModPath = path.join(root, "go.mod");
   const goMod = existsSync(goModPath) ? readFileSync(goModPath, "utf8") : "";
+  const coreCargoPath = path.join(root, "crates/core/Cargo.toml");
+  const coreCargo = existsSync(coreCargoPath) ? parseToml(readFileSync(coreCargoPath, "utf8")) : {};
   const miseNode = typeof mise.tools?.node === "string" ? mise.tools.node : null;
   const miseGo = typeof mise.tools?.go === "string" ? mise.tools.go : null;
+  const rustVersion =
+    typeof coreCargo.package?.["rust-version"] === "string"
+      ? coreCargo.package["rust-version"]
+      : null;
   return {
     nodeEngine: pkg.engines?.node ?? "24.x",
     pnpm: pkg.packageManager?.replace(/^pnpm@/, "") ?? null,
     miseNode,
     go: goMod.match(/^go\s+([0-9.]+)/m)?.[1] ?? miseGo,
+    rust: rustVersion,
   };
 }
 
@@ -72,13 +79,24 @@ function checkGo(exec, expected) {
   };
 }
 
-function checkRust(exec) {
+function checkRust(exec, expected) {
   const cargo = exec("cargo", ["--version"]);
   const rustc = exec("rustc", ["--version"]);
+  if (!cargo || !rustc) {
+    return {
+      name: "rust",
+      status: "fail",
+      detail: "cargo or rustc not found",
+    };
+  }
+  const raw = rustc.match(/rustc\s+([0-9.]+)/)?.[1] ?? null;
+  const actual = semver.coerce(raw);
+  const required = semver.coerce(expected.rust);
+  const outdated = Boolean(actual && required && semver.lt(actual, required));
   return {
     name: "rust",
-    status: cargo && rustc ? "ok" : "fail",
-    detail: cargo && rustc ? `${rustc} / ${cargo}` : "cargo or rustc not found",
+    status: outdated ? "warn" : "ok",
+    detail: `${rustc} / ${cargo}${expected.rust ? ` (msrv ${expected.rust})` : ""}`,
   };
 }
 
@@ -129,7 +147,7 @@ export function collectDiagnostics({
     checkNode(nodeVersion, expected),
     checkPnpm(exec, expected),
     checkGo(exec, expected),
-    checkRust(exec),
+    checkRust(exec, expected),
     checkDocker(exec),
     checkPlaywright(root, exists),
     checkDesktopRuntime(root, exists, platform),

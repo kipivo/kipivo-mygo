@@ -1,4 +1,4 @@
-# PostgreSQL and authentication
+# PostgreSQL, authentication and API
 
 ## Try the app in memory
 
@@ -34,7 +34,7 @@ Setup refuses to replace existing settings or migrate an unrelated URL. If a loc
 
 ## Use an existing PostgreSQL server
 
-Use [the environment template](../.env.example) for a separately managed database. The shell takes precedence over the root `.env`. In production, supply these values to the relevant processes through the deployment environment.
+Use [the environment template](../../.env.example) for a separately managed database. The shell takes precedence over the root `.env`. In production, supply these values to the relevant processes through the deployment environment.
 
 - Set `DATABASE_URL` to a PostgreSQL connection string for the API and the migration job.
 - Set `BETTER_AUTH_URL` to the public web origin. Use HTTPS outside local development. Include the port when relevant and omit paths, query strings and fragments.
@@ -43,7 +43,13 @@ Use [the environment template](../.env.example) for a separately managed databas
 
 Review the migration SQL and confirm the database target before running `pnpm db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
 
-The desktop sign-in migrations add the `device_code` table and index its `user_id` foreign key for cascading deletes. The API removes expired requests when issuing a new code. Approved codes can be redeemed once for an independent session. Treat device codes, session tokens, cookies and authorization headers as secrets. Keep request bodies and credentials out of proxy logs. Set the [desktop sign-in origin `APP_URL`](../README.md#accounts-and-storage) to match `BETTER_AUTH_URL`.
+## Device sign-in, preference sync and OpenAPI
+
+The desktop sign-in migrations add the `device_code` table and index its `user_id` foreign key for cascading deletes. The API removes expired requests when issuing a new code. Approved codes can be redeemed once for an independent session. Treat device codes, session tokens, cookies and authorization headers as secrets. Keep request bodies and credentials out of proxy logs. Set the [desktop sign-in origin `APP_URL`](../../README.md#accounts-and-storage) to match `BETTER_AUTH_URL`.
+
+Portable user settings live in the `user_preferences` table (`user_id` primary key referencing `user.id` with cascading deletes). It stores only the six non-sensitive portable preferences (`locale`, `theme`, `send_key`, `expand_tools`, `terminal_font_size`, `custom_instructions`) synced across the web console (`/api/rpc/*`, `/api/v1/preferences`) and desktop bearer routes (`/api/desktop/preferences`). Machine-specific desktop settings, model API keys and chat history remain local-only.
+
+The API exposes the oRPC v2 contract over both browser RPC (`/api/rpc/*`) and OpenAPI 3.1 REST endpoints (`/api/v1/*`, schema at `/api/openapi.json`). The web app also serves `/llms.txt` and `/llms-full.txt` (with `/llm.txt` redirecting to `/llms.txt`) for machine-readable product and API discovery.
 
 ## Optional OAuth, account linking and email flows
 

@@ -48,9 +48,9 @@ The [workspace controller](./apps/desktop/src/app/controller.ts) owns drafts, se
 
 ## Desktop ownership
 
-The [agent runtime guide](./docs/agent-runtime.md) traces a complete tool call and explains which state survives cancellation, a worker restart or a new chat. The [run identity design note](./docs/design/run-identity.md) explains why retries at the same workspace revision have different cancellation targets.
+The [agent runtime guide](./docs/desktop/agent-runtime.md) traces a complete tool call and explains which state survives cancellation, a worker restart or a new chat. The [run identity design note](./docs/design/run-identity.md) explains why retries at the same workspace revision have different cancellation targets.
 
-The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [Node.js worker](./packages/agent/src/kernel.ts) runs the built-in model loop. The [desktop build](./apps/desktop/scripts/agent.config.ts) resolves the Node-only `@kipivo/agent/worker` entry and bundles it as `agent.mjs`. Go launches that file with the bundled Node.js runtime.
+The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [Node.js worker](./packages/agent/src/kernel.ts) runs the built-in model loop (supporting OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and Google Gemini) together with [request recovery](./packages/agent/src/recovery.ts), [session output paging](./packages/agent/src/spill.ts) and [JIT subdirectory `AGENTS.md` loading](./packages/agent/src/jit-instructions.ts). The [desktop build](./apps/desktop/scripts/agent.config.ts) resolves the Node-only `@kipivo/agent/worker` entry and bundles it as `agent.mjs`. Go launches that file with the bundled Node.js runtime.
 
 | Component                                                 | Owns                                                                           |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -102,7 +102,7 @@ The host binds each [ACP approval](./internal/host/acp_permissions.go), [file re
 
 The [tool frame examples](./tests/fixtures/desktop-tools.json) run through both Go and TypeScript tests. The [packaged service test](./internal/host/packaged_test.go) exercises the signed executable and its own Node, ripgrep and Rust helpers against disposable fixtures.
 
-The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies download pins, helper versions and output names for development, packaging and verification. The [build](./apps/desktop/scripts/bundle.mjs) generates a separate [release manifest](./apps/desktop/scripts/lib/release-manifest.mjs) from the signed app and ZIP. CI uploads the two verified files. See [desktop releases](./docs/scope.md#desktop-releases) for ownership and upgrade steps.
+The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies download pins, helper versions and output names for development, packaging and verification. The [build](./apps/desktop/scripts/bundle.mjs) generates a separate [release manifest](./apps/desktop/scripts/lib/release-manifest.mjs) from the signed app and ZIP. CI uploads the two verified files. See [desktop releases](./docs/desktop/releases.md#desktop-releases) for ownership and upgrade steps.
 
 ## Key Invariants
 
@@ -113,11 +113,12 @@ The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies 
 5. **Process boundary between Go and Rust**: Go invokes `kipivo-core` as an independent executable via `os/exec` with no CGo linkage.
 6. **Pure Go package isolation**: The [Go boundary test](./apps/desktop/window_boundary_test.go) keeps third-party, host, process, and network imports out of `internal/agent` and `internal/diff`. The host supplies streams and files and handles their effects.
 7. **Consistent sensitive-path exclusions**: `tests/fixtures/sensitive-paths.json` is enforced and cross-checked across `crates/core`, `internal/host`, and `packages/agent`.
+8. **Acyclic & layered internal modules**: [scripts/architecture-checks/run.mjs](./scripts/architecture-checks/run.mjs) rejects intra-package circular imports and enforces fine-grained directory layering (for example, `packages/agent/src/config.ts` stays SDK-free, pure agent helpers cannot import `kernel.ts`/`runner.ts`/`tools.ts`, and `apps/desktop/src/shared/` cannot import upward from `features/` or `app/`).
 
-See [docs/scope.md](./docs/scope.md) for detailed desktop threat model, limits, and verification details, and [docs/database.md](./docs/database.md) for PostgreSQL setup and migrations.
+See [docs/desktop/architecture.md](./docs/desktop/architecture.md) for detailed desktop threat model, persistence and limits, [docs/desktop/releases.md](./docs/desktop/releases.md) for builds and verification, and [docs/services/database-and-api.md](./docs/services/database-and-api.md) for PostgreSQL, authentication and OpenAPI setup.
 
 ## Desktop platforms
 
 The supported desktop targets are macOS arm64/x64 and Windows x64. On Linux the client is the standalone [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux). Linux service deployments and CI remain supported.
 
-[Desktop release metadata](apps/desktop/scripts/lib/release.mjs) defines both the macOS app layout and the portable Windows x64 directory. Build, manifest and extraction checks consume the same layout. The Go host resolves helpers next to the installed application. Platform files own process control, private file checks, locking and terminal transport. Windows uses WebView2 and ConPTY. The host only advertises ACP terminal execution where the native sandbox is available. See [desktop releases](docs/scope.md#desktop-releases).
+[Desktop release metadata](apps/desktop/scripts/lib/release.mjs) defines both the macOS app layout and the portable Windows x64 directory. Build, manifest and extraction checks consume the same layout. The Go host resolves helpers next to the installed application. Platform files own process control, private file checks, locking and terminal transport. Windows uses WebView2 and ConPTY. The host only advertises ACP terminal execution where the native sandbox is available. See [desktop releases](docs/desktop/releases.md#desktop-releases).
