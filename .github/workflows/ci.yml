@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [canary, main]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Run macOS arm64 native checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,21 +70,22 @@ jobs:
           cache-dependency-path: go.sum
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Compile the Go host without writing an application
         run: go build -trimpath -buildvcs=false -o NUL ./apps/desktop
       - name: Test Windows profile, locks and terminal
         run: go test -trimpath -buildvcs=false -count=1 -timeout=60s -run '^TestWindows' ./internal/host
-      - name: Check Clippy and test the Rust helper on Windows
+      - name: Check Rust formatting, Clippy and helper tests on Windows
         run: |
+          cargo fmt --all --check
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo test --locked -p kipivo-core
 
   macos:
     name: macOS arm64 native checks
     needs: check
-    if: needs.check.outputs.desktop == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.macos
     runs-on: macos-15
     timeout-minutes: 15
     env:

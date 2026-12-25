@@ -25,9 +25,9 @@ The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux 
 
 ## Start here (desktop)
 
-Regular branch pushes and pull requests run [CI](.github/workflows/ci.yml) without packaging a desktop app. For a preview, open **Actions → Release → Run workflow**. The [release workflow](.github/workflows/release.yml) defaults to an unsigned **Windows x64** portable ZIP. Extract the artifact, then extract the versioned ZIP and run **Kipivo MyGo.exe** alongside its Helpers and Resources folders. Use Windows 11 with WebView2. Interactive terminals run `cmd.exe` with AutoRun disabled. ACP sandbox commands and isolated browser automation are unavailable in this preview. Choose `macos-15` for a manual macOS run.
+Regular branch pushes and pull requests run [CI](.github/workflows/ci.yml) without packaging a desktop app or allocating macOS runners by default (enable `macos` in a manual CI run if needed). For a preview, open **Actions → Release → Run workflow**. The [release workflow](.github/workflows/release.yml) defaults to an unsigned **Windows x64** portable ZIP. Extract the artifact, then extract the versioned ZIP and run **Kipivo MyGo.exe** alongside its Helpers and Resources folders. Use Windows 11 with WebView2. Interactive terminals run `cmd.exe` with AutoRun disabled. ACP sandbox commands and isolated browser automation are unavailable in this preview. Choose `macos-15` or `all` for a manual macOS run.
 
-Pushing a `v*` tag publishes the verified Windows ZIP and its `.release.json` manifest to GitHub Releases. Manual runs never publish a release.
+Pushing a `v*` tag builds and publishes both the verified Windows x64 and macOS arm64 ZIP archives and their `.release.json` manifests to GitHub Releases. Manual runs never publish a release.
 
 Local builds use the host platform. On macOS, follow these steps.
 

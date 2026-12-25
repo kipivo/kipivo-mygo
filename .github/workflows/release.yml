@@ -8,7 +8,7 @@ on:
       runner:
         description: Desktop build runner
         type: choice
-        options: [windows-2025, macos-15]
+        options: [windows-2025, macos-15, all]
         default: windows-2025
       package:
         description: Upload the verified desktop archive
@@ -19,16 +19,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event_name }}-${{ github.ref }}-${{ inputs.runner || 'windows-2025' }}
+  group: release-${{ github.event_name }}-${{ github.ref }}-${{ inputs.runner || 'all' }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   build:
-    outputs:
-      artifact: ${{ steps.upload.outputs.artifact-id }}
-    name: Desktop (${{ inputs.runner || 'windows-2025' }})
-    runs-on: ${{ inputs.runner || 'windows-2025' }}
+    name: Desktop (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ (github.event_name == 'push' || inputs.runner == 'all') && fromJSON('["windows-2025","macos-15"]') || fromJSON(format('["{0}"]', inputs.runner || 'windows-2025')) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,7 +90,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          artifact-ids: ${{ needs.build.outputs.artifact }}
+          pattern: kipivo-mygo-*
           merge-multiple: true
           path: dist
       - name: Attach the verified ZIP and manifest to the existing tag
