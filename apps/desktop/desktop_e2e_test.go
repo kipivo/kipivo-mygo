@@ -326,10 +326,13 @@ func TestHotReload(t *testing.T) {
 	v := view{t, testWindow}
 	v.wait("development shell", `document.querySelector("textarea")&&location.hostname==="127.0.0.1"`)
 	v.fill("textarea", "Keep the draft")
-	filename := filepath.Join(root, "src", "composer.tsx")
+	filename := filepath.Join(root, "src", "features", "workbench", "composer.tsx")
 	source, err := os.ReadFile(filename)
 	check(t, err)
 	modified := strings.Replace(string(source), "<textarea", `<textarea data-hot="applied"`, 1)
+	if modified == string(source) {
+		t.Fatal("composer fixture has no textarea to refresh")
+	}
 	check(t, os.WriteFile(filename, []byte(modified), 0600))
 	v.wait("React refresh retains draft", `document.querySelector("[data-hot=applied]")?.value==="Keep the draft"`)
 }

@@ -101,6 +101,8 @@ export async function runDesktopDev({ testing = false } = {}) {
       server: {
         host: "127.0.0.1",
         port: 0,
+        // Delayed copy events from the disposable fixture can reload the whole page mid-test.
+        watch: testing ? { usePolling: true } : undefined,
         cors: false,
         fs: { allow: [ui, resolve("node_modules"), resolve("../../node_modules")] },
       },
