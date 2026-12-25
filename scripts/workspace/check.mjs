@@ -1,29 +1,52 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 
-function run(command, ...args) {
-  const result = spawnSync(command, args, { stdio: "inherit" });
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+const independent = [
+  ["bun", "run", "lint"],
+  ["bun", "x", "--no-install", "oxfmt", "--check", "."],
+  [process.execPath, "scripts/cli.mjs", "check", "arch"],
+  [process.execPath, "scripts/cli.mjs", "check", "skills"],
+  [process.execPath, "scripts/cli.mjs", "check", "docs"],
+  ["bun", "run", "db:check"],
+];
+
+const ordered = [
+  ["bun", "run", "typecheck"],
+  ["bun", "x", "--no-install", "tsc", "--noEmit"],
+  ["bun", "run", "test"],
+  ["bun", "run", "build"],
+];
+const desktop = ["bun", "run", "--filter", "desktop", "check:desktop"];
+
+export async function runCheck([command, ...args]) {
+  try {
+    const child = spawn(command, args, { stdio: "inherit" });
+    const [code, signal] = await once(child, "close");
+    if (code !== 0) console.error("Check failed:", command, ...args, signal ?? code);
+    return code ?? 1;
+  } catch (error) {
+    console.error("Cannot start check:", command, ...args, error.message);
+    return 1;
+  }
 }
 
-export function runBun(...args) {
-  run("bun", ...args);
+export function runDesktopChecks() {
+  return runCheck(desktop);
 }
 
-export function runWorkspaceChecks({ all = false } = {}) {
-  runBun("run", "lint");
-  runBun("x", "--no-install", "oxfmt", "--check", ".");
-  run("node", "scripts/cli.mjs", "check", "arch");
-  run("node", "scripts/cli.mjs", "check", "skills");
-  run("node", "scripts/cli.mjs", "check", "docs");
-  runBun("run", "db:check");
-  runBun("run", "typecheck");
-  runBun("x", "--no-install", "tsc", "--noEmit");
-  runBun("run", "test");
-  runBun("run", "build");
-  if (all) runBun("run", "--filter", "desktop", "check:desktop");
+export async function runWorkspaceChecks({ all = false, run = runCheck } = {}) {
+  // Wait for every reader. Report the first failure in the original command order.
+  const codes = await Promise.all(independent.map((task) => run(task)));
+  const failure = codes.find((code) => code !== 0);
+  if (failure !== undefined) return failure;
+
+  for (const task of ordered) {
+    const code = await run(task);
+    if (code !== 0) return code;
+  }
+  return all ? run(desktop) : 0;
 }
 
 if (import.meta.main) {
-  runWorkspaceChecks({ all: process.argv[2] === "all" });
+  process.exitCode = await runWorkspaceChecks({ all: process.argv[2] === "all" });
 }

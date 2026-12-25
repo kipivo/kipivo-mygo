@@ -25,7 +25,7 @@ const checkCommand = defineCommand({
       meta: { name: "js", description: "Run JS/TS workspace checks (bun run check)" },
       async run() {
         const { runWorkspaceChecks } = await import("./workspace/check.mjs");
-        runWorkspaceChecks({ all: false });
+        process.exitCode = await runWorkspaceChecks();
       },
     }),
     all: defineCommand({
@@ -35,7 +35,7 @@ const checkCommand = defineCommand({
       },
       async run() {
         const { runWorkspaceChecks } = await import("./workspace/check.mjs");
-        runWorkspaceChecks({ all: true });
+        process.exitCode = await runWorkspaceChecks({ all: true });
       },
     }),
     arch: defineCommand({
@@ -86,8 +86,8 @@ const checkCommand = defineCommand({
     desktop: defineCommand({
       meta: { name: "desktop", description: "Run desktop host, bindings, and Rust checks" },
       async run() {
-        const { runBun } = await import("./workspace/check.mjs");
-        runBun("run", "--filter", "desktop", "check:desktop");
+        const { runDesktopChecks } = await import("./workspace/check.mjs");
+        process.exitCode = await runDesktopChecks();
       },
     }),
   },
