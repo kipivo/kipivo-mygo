@@ -5,7 +5,7 @@ import { helperDownloadInfo } from "./release.mjs";
 
 const sha256Pattern = /^[a-f0-9]{64}$/;
 
-export function parseNodeShasums(text, version, targets) {
+export function parseBunShasums(text, version, targets) {
   const byFile = new Map();
   for (const line of text.split(/\r?\n/)) {
     const match = line.trim().match(/^([a-f0-9]{64})\s+(.+)$/);
@@ -13,9 +13,9 @@ export function parseNodeShasums(text, version, targets) {
   }
   const hashes = {};
   for (const [triple, entry] of Object.entries(targets)) {
-    const { archive } = helperDownloadInfo("node", version, triple, entry.nodePlatform);
+    const { archive } = helperDownloadInfo("bun", version, triple, entry.bunPlatform);
     const digest = byFile.get(archive);
-    if (!digest) throw new Error(`Missing Node SHA-256 for ${archive}`);
+    if (!digest) throw new Error(`Missing Bun SHA-256 for ${archive}`);
     hashes[triple] = digest;
   }
   return hashes;
@@ -43,16 +43,16 @@ function applyHelperHashes(next, { label, versionKey, targetKey, version, hashes
 
 export function updateReleaseCatalog(
   catalog,
-  { nodeVersion, nodeHashes, ripgrepVersion, rgHashes, bumpBuild = false },
+  { bunVersion, bunHashes, ripgrepVersion, rgHashes, bumpBuild = false },
 ) {
   const next = structuredClone(catalog);
   if (bumpBuild) next.buildNumber += 1;
   applyHelperHashes(next, {
-    label: "Node",
-    versionKey: "node",
-    targetKey: "node",
-    version: nodeVersion,
-    hashes: nodeHashes,
+    label: "Bun",
+    versionKey: "bun",
+    targetKey: "bun",
+    version: bunVersion,
+    hashes: bunHashes,
   });
   applyHelperHashes(next, {
     label: "ripgrep",
@@ -64,11 +64,11 @@ export function updateReleaseCatalog(
   return next;
 }
 
-export function updateMiseNodeVersion(miseText, nodeVersion) {
-  if (!/^node\s*=\s*"[^"]+"/m.test(miseText)) {
-    throw new Error("Could not locate node pin in mise.toml");
+export function updateMiseBunVersion(miseText, bunVersion) {
+  if (!/^bun\s*=\s*"[^"]+"/m.test(miseText)) {
+    throw new Error("Could not locate bun pin in mise.toml");
   }
-  return miseText.replace(/^node\s*=\s*"[^"]+"/m, `node = "${nodeVersion}"`);
+  return miseText.replace(/^bun\s*=\s*"[^"]+"/m, `bun = "${bunVersion}"`);
 }
 
 async function fetchText(url) {
@@ -79,37 +79,39 @@ async function fetchText(url) {
 
 export async function runBumpHelper({
   root,
-  nodeVersion,
+  bunVersion,
   ripgrepVersion,
   bumpBuild = false,
   dryRun = false,
   fetcher = fetchText,
 }) {
-  if (!nodeVersion && !ripgrepVersion && !bumpBuild) {
-    throw new Error("Specify at least one of --node, --ripgrep, or --bump-build");
+  if (!bunVersion && !ripgrepVersion && !bumpBuild) {
+    throw new Error("Specify at least one of --bun, --ripgrep, or --bump-build");
   }
   const releasePath = path.join(root, "apps/desktop/scripts/release.json");
   const misePath = path.join(root, "mise.toml");
   const catalog = JSON.parse(await readFile(releasePath, "utf8"));
 
-  let nodeHashes;
-  if (nodeVersion) {
-    const shasums = await fetcher(`https://nodejs.org/dist/v${nodeVersion}/SHASUMS256.txt`);
-    nodeHashes = parseNodeShasums(shasums, nodeVersion, catalog.targets);
+  let bunHashes;
+  if (bunVersion) {
+    const shasums = await fetcher(
+      `https://github.com/oven-sh/bun/releases/download/bun-v${bunVersion}/SHASUMS256.txt`,
+    );
+    bunHashes = parseBunShasums(shasums, bunVersion, catalog.targets);
   }
 
   let rgHashes;
   if (ripgrepVersion) {
     rgHashes = {};
     for (const [triple, entry] of Object.entries(catalog.targets)) {
-      const { archive, url } = helperDownloadInfo("rg", ripgrepVersion, triple, entry.nodePlatform);
+      const { archive, url } = helperDownloadInfo("rg", ripgrepVersion, triple, entry.bunPlatform);
       rgHashes[triple] = parseRipgrepSha256(await fetcher(`${url}.sha256`), archive);
     }
   }
 
   const next = updateReleaseCatalog(catalog, {
-    nodeVersion,
-    nodeHashes,
+    bunVersion,
+    bunHashes,
     ripgrepVersion,
     rgHashes,
     bumpBuild,
@@ -117,9 +119,9 @@ export async function runBumpHelper({
 
   if (!dryRun) {
     await writeFile(releasePath, JSON.stringify(next, null, 2) + "\n");
-    if (nodeVersion) {
+    if (bunVersion) {
       const mise = await readFile(misePath, "utf8");
-      await writeFile(misePath, updateMiseNodeVersion(mise, nodeVersion));
+      await writeFile(misePath, updateMiseBunVersion(mise, bunVersion));
     }
   }
   return next;

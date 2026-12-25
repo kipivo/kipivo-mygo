@@ -27,7 +27,6 @@ function bundleFiles(layout) {
   return [
     ...DESKTOP_HELPERS.map((name) => "Helpers/" + layout.helper(name)),
     layout.host,
-    "Resources/agent.mjs",
     ...Object.values(helperNotices).map((name) => "Resources/licenses/" + name + ".txt"),
     "Resources/licenses/THIRD-PARTY.txt",
     ...(layout.windows
@@ -91,18 +90,6 @@ export function verifyStrippedGoHost(binary) {
   if (/segname __DWARF\b/.test(loadCommands)) {
     throw new Error("Packaged Go host still contains a __DWARF debug segment (missing -w)");
   }
-}
-
-export function verifyNodeSymbols(nodeBinary) {
-  const names = (flags) =>
-    execFileSync("/usr/bin/nm", [flags, nodeBinary], {
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024,
-    });
-  // Defined symbols should all be global, including the Node-API entry points used by addons.
-  const globals = names("-gjU");
-  if (!/^_napi_create_string_utf8$/m.test(globals)) throw new Error("Missing Node-API export");
-  if (names("-jU") !== globals) throw new Error("Packaged Node still contains local symbols");
 }
 
 // Go omits the production linker assignment from the stripped build info.
@@ -187,9 +174,7 @@ export async function verifyExtractedBundle({
   console.log("Verified packaged Go target and build settings");
   if (!layout.windows) {
     verifyStrippedGoHost(bin);
-
-    verifyNodeSymbols(join(appDir, "Contents", "Helpers", "node"));
-    console.log("Verified stripped host and packaged Node symbols");
+    console.log("Verified stripped host symbols");
   }
   await verifyProductionMode(bin, webOrigin);
   console.log("Verified MyGo production mode and desktop version");

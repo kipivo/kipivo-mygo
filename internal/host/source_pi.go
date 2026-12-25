@@ -30,11 +30,14 @@ func startPi(j job) (session, error) {
 	if j.diff != nil {
 		env = append(env, "KIPIVO_DIFF=1")
 	}
+	if !executable(r.Worker) {
+		return nil, errRuntime
+	}
 	info, err := os.Lstat(r.Worker)
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, errRuntime
 	}
-	c, err := launch(j.folder.path, env, r.Node, r.Worker, mode, r.Profile)
+	c, err := launch(j.folder.path, env, r.Worker, mode, r.Profile)
 	if err != nil {
 		return nil, err
 	}

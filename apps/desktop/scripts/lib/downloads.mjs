@@ -40,8 +40,11 @@ export async function verifiedArchive(release, directory, temp) {
 
 export async function extractTool(release, directory, temp) {
   const file = await verifiedArchive(release, directory, temp);
-  const files = [release.binary, release.license];
+  const files = release.license ? [release.binary, release.license] : [release.binary];
   // Both desktop platforms ship libarchive's tar, including ZIP support.
   execFileSync("tar", ["-xf", file, "-C", temp, ...files]);
-  return { binary: join(temp, release.binary), license: join(temp, release.license) };
+  return {
+    binary: join(temp, release.binary),
+    license: release.license ? join(temp, release.license) : undefined,
+  };
 }

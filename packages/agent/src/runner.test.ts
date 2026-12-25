@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,6 +9,15 @@ import { fileURLToPath } from "node:url";
 import { onTestFinished, test } from "vitest";
 import { settings } from "./providers.js";
 import { endpoint, stream } from "./test-support/server.js";
+
+test("the worker reports its version line for bundle verification", () => {
+  const runner = fileURLToPath(import.meta.resolve("@kipivo/agent/worker"));
+  const loader = new URL("../../../scripts/workspace/typescript.mjs", import.meta.url).href;
+  const output = execFileSync(process.execPath, ["--import", loader, runner, "--version"], {
+    encoding: "utf8",
+  });
+  assert.equal(output, "kipivo-agent 0.2.0\n");
+});
 
 test("the isolated runner uses only the selected profile and rejects a mid-process provider change", async () => {
   const root = await mkdtemp(join(tmpdir(), "kipivo-runner-"));

@@ -1,6 +1,6 @@
 # Architecture
 
-Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent desktop application powered by a Go host, a replaceable MyGo WebView layer, an embedded Node.js 24 Pi worker, and a single bundled Rust helper (`kipivo-core`).
+Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent desktop application powered by a Go host, a replaceable MyGo WebView layer, a standalone Bun 1.5 AOT-compiled `kipivo-agent` worker, and a single bundled Rust helper (`kipivo-core`).
 
 ## Workspace Units
 
@@ -11,7 +11,7 @@ Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with a
 | `apps/relay`        | WebSocket relay service                                                           | `@kipivo/protocol`                                                                                    |
 | `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                           | `@kipivo/agent/worker` in the desktop build only                                                      |
 | `internal/`         | Go packages for the window, native tray UI, host, diff, agent events and browser  | Imported by `apps/desktop` under root `go.mod`                                                        |
-| `packages/agent`    | Node.js Pi worker, model profiles, context and project tools                      | None                                                                                                  |
+| `packages/agent`    | Built-in Pi agent worker, model profiles, context and project tools               | None                                                                                                  |
 | `packages/auth`     | Better Auth server/client/proxy adapters                                          | `@kipivo/db`                                                                                          |
 | `packages/contract` | Shared oRPC API contract                                                          | None                                                                                                  |
 | `packages/db`       | Drizzle schema, migrations, and PGlite test harness                               | None                                                                                                  |
@@ -33,7 +33,7 @@ internal/host (Go control plane: permissions, sessions, PTYs, diff/patch, device
     ├── internal/agent (CLI frames, public events and bounded replies)
     ├── internal/diff (pure bit-parallel LCS line counts and unified diff generation)
     ├── internal/browser (chromedp + single-host allowlist proxy + ephemeral Chrome profiles)
-    ├── Contents/Helpers/node + Resources/agent.mjs (Pi Agent Core over framed stdio)
+    ├── Contents/Helpers/kipivo-agent (Bun 1.5 AOT standalone Pi Agent Core over framed stdio)
     ├── Contents/Helpers/rg (ripgrep search)
     └── Contents/Helpers/kipivo-core (Rust: Git reads + Seatbelt sandbox + Tree-sitter)
 ```
@@ -50,7 +50,7 @@ The [workspace controller](./apps/desktop/src/app/controller.ts) owns drafts, se
 
 The [agent runtime guide](./docs/desktop/agent-runtime.md) traces a complete tool call and explains which state survives cancellation, a worker restart or a new chat. The [run identity design note](./docs/design/run-identity.md) explains why retries at the same workspace revision have different cancellation targets.
 
-The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [Node.js worker](./packages/agent/src/kernel.ts) runs the built-in model loop (supporting OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and Google Gemini) together with [request recovery](./packages/agent/src/recovery.ts), [session output paging](./packages/agent/src/spill.ts) and [JIT subdirectory `AGENTS.md` loading](./packages/agent/src/jit-instructions.ts). The [desktop build](./apps/desktop/scripts/agent.config.ts) resolves the Node-only `@kipivo/agent/worker` entry and bundles it as `agent.mjs`. Go launches that file with the bundled Node.js runtime.
+The [IPC facade](./apps/desktop/main.go) delegates to [Host](./internal/host/host.go). The host owns the selected agent, permissions and process lifetime. Both foreground turns and detached tasks use [`internal/agent`](./internal/agent/) to assemble replies. The [built-in worker](./packages/agent/src/kernel.ts) runs the model loop (supporting OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and Google Gemini) together with [request recovery](./packages/agent/src/recovery.ts), [session output paging](./packages/agent/src/spill.ts) and [JIT subdirectory `AGENTS.md` loading](./packages/agent/src/jit-instructions.ts). The [desktop agent compiler](./apps/desktop/scripts/agent.mjs) resolves `@kipivo/agent/worker` and compiles it with the pinned Bun 1.5 toolchain (`--compile --aot --trim`) into a standalone `kipivo-agent` executable launched directly by Go.
 
 | Component                                                 | Owns                                                                           |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -100,7 +100,7 @@ Each [ACP connection](./internal/host/acp.go) can serve several prompts. The hos
 
 The host binds each [ACP approval](./internal/host/acp_permissions.go), [file request](./internal/host/acp_files.go) and new [terminal command](./internal/host/acp_terminal.go) to the active prompt. Session shutdown closes its sandboxed commands independently of the workbench PTYs. A page reload or close invalidates an in-flight device login even if the issuer has yet to return a code.
 
-The [tool frame examples](./tests/fixtures/desktop-tools.json) run through both Go and TypeScript tests. The [packaged service test](./internal/host/packaged_test.go) exercises the signed executable and its own Node, ripgrep and Rust helpers against disposable fixtures.
+The [tool frame examples](./tests/fixtures/desktop-tools.json) run through both Go and TypeScript tests. The [packaged service test](./internal/host/packaged_test.go) exercises the signed executable and its own `kipivo-agent`, ripgrep and Rust helpers against disposable fixtures.
 
 The [desktop release resolver](./apps/desktop/scripts/lib/release.mjs) supplies download pins, helper versions and output names for development, packaging and verification. The [build](./apps/desktop/scripts/bundle.mjs) generates a separate [release manifest](./apps/desktop/scripts/lib/release-manifest.mjs) from the signed app and ZIP. CI uploads the two verified files. See [desktop releases](./docs/desktop/releases.md#desktop-releases) for ownership and upgrade steps.
 

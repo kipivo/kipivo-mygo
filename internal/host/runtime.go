@@ -37,8 +37,8 @@ var (
 var packagedSite string
 
 type Runtime struct {
-	Site                                                 string
-	Node, Worker, RG, Core, Profile, External, Codex, Pi string
+	Site                                           string
+	Worker, RG, Core, Profile, External, Codex, Pi string
 }
 
 func Discover() (Runtime, error) {
@@ -66,7 +66,6 @@ func Discover() (Runtime, error) {
 			return r, errRuntime
 		}
 		r = runtimeTools(filepath.Join(dir, ".cache", "runtime"))
-		r.Worker = filepath.Join(dir, ".cache", "worker", "agent.mjs")
 		r.Profile = filepath.Join(home, ".kipivo-mygo", "development")
 		r.Site = "http://127.0.0.1:3100"
 	}
@@ -81,23 +80,18 @@ func Discover() (Runtime, error) {
 
 func runtimeTools(dir string) Runtime {
 	return Runtime{
-		Node: filepath.Join(dir, "node"+exeSuffix),
-		RG:   filepath.Join(dir, "rg"+exeSuffix),
-		Core: filepath.Join(dir, "kipivo-core"+exeSuffix),
+		Worker: filepath.Join(dir, "kipivo-agent"+exeSuffix),
+		RG:     filepath.Join(dir, "rg"+exeSuffix),
+		Core:   filepath.Join(dir, "kipivo-core"+exeSuffix),
 	}
 }
 
 // Bundle resolves private helpers relative to a relocated desktop application.
 func Bundle(path string) Runtime {
 	if runtime.GOOS == "windows" {
-		r := runtimeTools(filepath.Join(path, "Helpers"))
-		r.Worker = filepath.Join(path, "Resources", "agent.mjs")
-		return r
+		return runtimeTools(filepath.Join(path, "Helpers"))
 	}
-	contents := filepath.Join(path, "Contents")
-	r := runtimeTools(filepath.Join(contents, "Helpers"))
-	r.Worker = filepath.Join(contents, "Resources", "agent.mjs")
-	return r
+	return runtimeTools(filepath.Join(path, "Contents", "Helpers"))
 }
 
 type identity struct {
@@ -226,10 +220,7 @@ func (r Runtime) runSettingsCommand(ctx context.Context, input ProviderInput, ti
 	if err := ensureProfile(r.Profile); err != nil {
 		return nil, err
 	}
-	if !executable(r.Node) {
-		return nil, errRuntime
-	}
-	if info, err := os.Lstat(r.Worker); err != nil || !info.Mode().IsRegular() {
+	if !executable(r.Worker) {
 		return nil, errRuntime
 	}
 	request, err := json.Marshal(input)
@@ -238,7 +229,7 @@ func (r Runtime) runSettingsCommand(ctx context.Context, input ProviderInput, ti
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	cmd := command(ctx, r.Profile, serviceEnv(r.Profile), r.Node, r.Worker, "settings", r.Profile)
+	cmd := command(ctx, r.Profile, serviceEnv(r.Profile), r.Worker, "settings", r.Profile)
 	data, large, err := output(cmd, request, limit)
 	if large || err != nil {
 		return nil, errConfig

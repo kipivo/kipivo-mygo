@@ -17,7 +17,7 @@ export async function validArtifact(file, { executable = false } = {}) {
 }
 
 const versionLines = new Map([
-  ["node", "v" + helperVersions.node],
+  ["kipivo-agent", "kipivo-agent " + helperVersions["kipivo-agent"]],
   ["rg", "ripgrep " + helperVersions.rg],
   ["kipivo-core", "kipivo-core " + helperVersions["kipivo-core"]],
 ]);

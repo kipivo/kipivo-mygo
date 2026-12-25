@@ -45,11 +45,24 @@ func (f identity) trusted() bool {
 // Use the CLI's own on-disk login. Do not inherit unrelated service secrets,
 // project-relative PATH entries or arbitrary Node startup hooks.
 func toolEnv(j job) []string {
-	paths := []string{filepath.Dir(j.runtime.Node), filepath.Dir(j.program.path)}
+	var paths []string
+	for _, p := range []string{j.program.path, j.runtime.RG} {
+		if p != "" {
+			paths = append(paths, filepath.Dir(p))
+		}
+	}
 	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
 		if filepath.IsAbs(d) {
 			paths = append(paths, d)
 		}
+	}
+	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
+		for _, sub := range []string{".local/share/mise/shims", ".bun/bin", ".local/bin", "Library/pnpm", ".pi/agent/bin", ".npm-global/bin"} {
+			paths = append(paths, filepath.Join(home, sub))
+		}
+		nodes, _ := filepath.Glob(filepath.Join(home, ".nvm/versions/node/*/bin"))
+		slices.Reverse(nodes)
+		paths = append(paths, nodes...)
 	}
 	if runtime.GOOS == "darwin" {
 		paths = append(paths, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")

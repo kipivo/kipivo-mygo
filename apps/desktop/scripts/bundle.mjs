@@ -20,6 +20,16 @@ import { writeNotices } from "./notices.mjs";
 
 const bundleId = "com.kipivo.mygo";
 
+const agentEntitlementsPlist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.cs.allow-jit</key><true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+</dict>
+</plist>
+`;
+
 function buildInfoPlist() {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -52,7 +62,7 @@ function run(bin, args) {
   execFileSync(bin, args, { stdio: "inherit" });
 }
 
-function sign(file, identifier) {
+function sign(file, identifier, entitlements) {
   run("/usr/bin/codesign", [
     "--force",
     "--sign",
@@ -60,6 +70,7 @@ function sign(file, identifier) {
     "--timestamp=none",
     "--identifier",
     identifier,
+    ...(entitlements ? ["--entitlements", entitlements] : []),
     file,
   ]);
 }
@@ -80,11 +91,15 @@ export async function runDesktopBundle() {
     for (const folder of ["Resources", "Helpers"]) {
       await mkdir(join(root, folder), { recursive: true });
     }
+    let agentEntitlements;
     if (!layout.windows) {
       await mkdir(join(root, "MacOS"));
       const info = join(root, "Info.plist");
       await writeFile(info, buildInfoPlist());
       run("/usr/bin/plutil", ["-lint", info]);
+      agentEntitlements = join(stage, "kipivo-agent.entitlements");
+      await writeFile(agentEntitlements, agentEntitlementsPlist);
+      run("/usr/bin/plutil", ["-lint", agentEntitlements]);
     }
     runGo(planRelease({ target, webOrigin, output: join(root, layout.host) }), {
       cwd: inputs.host,
@@ -94,14 +109,16 @@ export async function runDesktopBundle() {
       const file = join(root, "Helpers", filename);
       await copyFile(join(inputs.runtime, filename), file);
       if (layout.windows) continue;
-      // Strip only the staged Node binary and keep its exports for native addons.
-      if (helper === "node") run("/usr/bin/strip", ["-S", "-x", file]);
-      sign(file, bundleId + "." + helper);
+      // Never strip kipivo-agent: Bun embeds its compiled program segment inside the Mach-O binary.
+      sign(
+        file,
+        bundleId + "." + helper,
+        helper === "kipivo-agent" ? agentEntitlements : undefined,
+      );
     }
     if (!layout.windows) {
       await copyFile("resources/icon.icns", join(root, "Resources", "icon.icns"));
     }
-    await copyFile(inputs.worker, join(root, "Resources", "agent.mjs"));
     await writeNotices(join(root, "Resources", "licenses"), inputs);
     if (!layout.windows) sign(app, bundleId);
     await verifyExtractedBundle({ appDir: app, target, webOrigin });

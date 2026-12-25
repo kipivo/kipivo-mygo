@@ -7,35 +7,39 @@ import nodeTypes from "@types/node/package.json" with { type: "json" };
 import { test, vi } from "vitest";
 import workspace from "../../../../package.json" with { type: "json" };
 import { verifiedArchive } from "./downloads.mjs";
-import { toolReleases } from "./release.mjs";
+import { bunVersion, toolReleases } from "./release.mjs";
 
 const tools = await readFile(new URL("../../../../mise.toml", import.meta.url), "utf8");
-const version = tools.match(/^node = "([^"]+)"/m)[1];
+const nodePin = tools.match(/^node = "([^"]+)"/m)[1];
+const bunPin = tools.match(/^bun = "([^"]+)"/m)[1];
 
-test("the workspace, runtime and Node types follow the pinned Node.js major", () => {
-  const major = version.split(".")[0];
+test("the workspace and Node types follow the pinned Node.js major while Bun matches mise.toml", () => {
+  const major = nodePin.split(".")[0];
   assert.equal(workspace.engines.node, `${major}.x`);
   assert.equal(process.versions.node.split(".")[0], major);
   assert.equal(nodeTypes.version.split(".")[0], major);
+  assert.equal(bunVersion, bunPin);
 });
 
-test("installer runtimes follow the workspace version and target architecture", () => {
+test("desktop tool archives follow the pinned Bun and ripgrep versions and target architecture", () => {
   const targets = [
-    ["aarch64-apple-darwin", "darwin-arm64.tar.gz"],
-    ["x86_64-apple-darwin", "darwin-x64.tar.gz"],
-    ["aarch64-pc-windows-msvc", "win-arm64.zip"],
-    ["x86_64-pc-windows-msvc", "win-x64.zip"],
-    ["x86_64-pc-windows-gnu", "win-x64.zip"],
+    ["aarch64-apple-darwin", "darwin-aarch64", false],
+    ["x86_64-apple-darwin", "darwin-x64", false],
+    ["aarch64-pc-windows-msvc", "windows-aarch64", true],
+    ["x86_64-pc-windows-msvc", "windows-x64", true],
+    ["x86_64-pc-windows-gnu", "windows-x64", true],
   ];
-  for (const [target, suffix] of targets) {
-    const { node, rg } = toolReleases(target);
-    const { url, hash } = node;
-    assert.equal(url, "https://nodejs.org/dist/v" + version + "/node-v" + version + "-" + suffix);
-    assert.match(hash, /^[a-f0-9]{64}$/);
+  for (const [target, bunPlatform, windows] of targets) {
+    const { bun, rg } = toolReleases(target);
+    assert.equal(
+      bun.url,
+      `https://github.com/oven-sh/bun/releases/download/bun-v${bunPin}/bun-${bunPlatform}.zip`,
+    );
+    assert.match(bun.hash, /^[a-f0-9]{64}$/);
     assert.match(rg.hash, /^[a-f0-9]{64}$/);
-    assert.equal(rg.archive.endsWith(".zip"), suffix.endsWith(".zip"));
-    assert.equal(node.binary.endsWith(".exe"), suffix.endsWith(".zip"));
-    assert.equal(rg.binary.endsWith(".exe"), suffix.endsWith(".zip"));
+    assert.equal(rg.archive.endsWith(".zip"), windows);
+    assert.equal(bun.binary.endsWith(".exe"), windows);
+    assert.equal(rg.binary.endsWith(".exe"), windows);
     assert.ok(rg.archive.includes(target.replace(/-windows-gnu$/, "-windows-msvc")));
   }
   for (const target of [
@@ -51,7 +55,7 @@ test("installer runtimes follow the workspace version and target architecture", 
 test("downloaded archives are verified before publication and rechecked offline", async ({
   onTestFinished,
 }) => {
-  const cache = await mkdtemp(join(tmpdir(), "kipivo-node-"));
+  const cache = await mkdtemp(join(tmpdir(), "kipivo-bun-"));
   const staging = await mkdtemp(join(cache, "stage-"));
   onTestFinished(async () => {
     vi.unstubAllGlobals();
@@ -79,8 +83,8 @@ test("downloaded archives are verified before publication and rechecked offline"
 
 test("rejects incomplete download pins and path components before fetching", () => {
   const triple = "aarch64-apple-darwin";
-  const entry = { nodePlatform: "darwin-arm64", node: "a".repeat(64), rg: "b".repeat(64) };
-  for (const invalid of [{ node: "a" }, { rg: undefined }, { nodePlatform: "../other" }]) {
+  const entry = { bunPlatform: "darwin-aarch64", bun: "a".repeat(64), rg: "b".repeat(64) };
+  for (const invalid of [{ bun: "a" }, { rg: undefined }, { bunPlatform: "../other" }]) {
     assert.throws(() => toolReleases(triple, { [triple]: { ...entry, ...invalid } }), /Invalid/);
   }
 });

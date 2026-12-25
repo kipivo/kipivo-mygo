@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -25,11 +27,34 @@ func testRuntime() (host.Runtime, error) {
 	return host.Discover()
 }
 
+var resolveTestNode = sync.OnceValues(func() (string, error) {
+	bin, err := exec.LookPath("node")
+	if err != nil {
+		return "", err
+	}
+	out, err := exec.Command(bin, "-p", "process.execPath").Output()
+	if err != nil {
+		return bin, nil
+	}
+	resolved := strings.TrimSpace(string(out))
+	if resolved == "" {
+		return bin, nil
+	}
+	return resolved, nil
+})
+
+func testNode(t *testing.T) string {
+	t.Helper()
+	bin, err := resolveTestNode()
+	check(t, err)
+	return bin
+}
+
 func fixtureRuntime(t *testing.T) (host.Runtime, string) {
 	t.Helper()
 	r, err := testRuntime()
 	check(t, err)
-	for _, p := range []string{r.Node, r.RG, r.Core, r.Worker} {
+	for _, p := range []string{r.RG, r.Core, r.Worker} {
 		if _, err := os.Stat(p); err != nil {
 			t.Fatal("run pnpm prepare:runtime before the desktop integration tests")
 		}

@@ -23,16 +23,24 @@ async function describeBundle(appDir, target) {
   const downloads = toolReleases(target.rustTriple);
   const helpers = {};
   for (const name of DESKTOP_HELPERS) {
-    const source = downloads[name];
+    const source =
+      name === "kipivo-agent"
+        ? {
+            package: "@kipivo/agent",
+            archive: downloads.bun.archive,
+            sha256: downloads.bun.hash,
+          }
+        : downloads[name]
+          ? { archive: downloads[name].archive, sha256: downloads[name].hash }
+          : { crate: name };
     helpers[name] = {
       version: helperVersions[name],
-      source: source ? { archive: source.archive, sha256: source.hash } : { crate: name },
+      source,
       ...(await describe(join(contents, "Helpers", layout.helper(name)))),
     };
   }
   return {
     host: await describe(join(contents, layout.host)),
-    worker: await describe(join(contents, "Resources", "agent.mjs")),
     helpers,
   };
 }

@@ -27,9 +27,7 @@ export async function stageHost(moduleRoot, desktop = resolve(".")) {
 export async function prepareReleaseInputs(stage, target) {
   const host = await stageHost(join(stage, "module"));
   const runtime = join(stage, "runtime");
-  const workerDir = join(stage, "worker");
   await prepareRuntime(runtime, target);
-  await build({ configFile: "scripts/agent.config.ts", build: { outDir: workerDir } });
   await build({ configFile: "scripts/web.config.ts", build: { outDir: join(host, "embed/app") } });
-  return { host, runtime, worker: join(workerDir, "agent.mjs") };
+  return { host, runtime };
 }

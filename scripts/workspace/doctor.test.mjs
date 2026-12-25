@@ -14,6 +14,7 @@ test("doctor passes when required toolchains satisfy repository pins including m
     exists: () => true,
     exec: (cmd) => {
       if (cmd === "pnpm") return "12.30.1";
+      if (cmd === "bun") return "1.5.0";
       if (cmd === "go") return "go version go1.100.0 darwin/arm64";
       if (cmd === "cargo") return "cargo 1.101.0";
       if (cmd === "rustc") return "rustc 1.101.0";

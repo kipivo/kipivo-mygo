@@ -2,7 +2,7 @@
 
 A **turn** starts when the user sends one request. A single turn can include several model requests and tool calls. A **session** can serve several turns. Its lifetime depends on the selected agent and the current grants.
 
-Go owns admission, native consent, cancellation, process lifetime and the visible conversation. For a built-in model, the Node worker uses Pi Agent Core to decide when to call the model again. Codex, Pi CLI and ACP programs each run their own loop. The WebView uses the same [desktop API](../../apps/desktop/main.go) for all four paths.
+Go owns admission, native consent, cancellation, process lifetime and the visible conversation. For a built-in model, the `kipivo-agent` worker uses Pi Agent Core to decide when to call the model again. Codex, Pi CLI and ACP programs each run their own loop. The WebView uses the same [desktop API](../../apps/desktop/main.go) for all four paths.
 
 ## Follow one tool call
 
@@ -12,7 +12,7 @@ Consider a read-only turn where the model asks for the symbols in `demo.ts`. The
 sequenceDiagram
     participant UI as WebView
     participant G as Go host
-    participant P as Pi in Node
+    participant P as kipivo-agent
     participant M as Model endpoint
     participant R as kipivo-core
     UI->>G: Turn at current revision

@@ -20,18 +20,8 @@
     },
     "desktop#build": {
       "dependsOn": ["^build"],
-      "inputs": [
-        "index.html",
-        "src/**",
-        "$TURBO_ROOT$/packages/agent/package.json",
-        "$TURBO_ROOT$/packages/agent/tsconfig.json",
-        "$TURBO_ROOT$/packages/agent/src/**",
-        "scripts/web.config.ts",
-        "scripts/agent.config.ts",
-        "package.json",
-        "tsconfig.json"
-      ],
-      "outputs": ["embed/app/**", ".cache/worker/**"]
+      "inputs": ["index.html", "src/**", "scripts/web.config.ts", "package.json", "tsconfig.json"],
+      "outputs": ["embed/app/**"]
     },
     "web#build": {
       "dependsOn": ["^build", "generate"],

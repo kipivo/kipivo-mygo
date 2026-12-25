@@ -25,7 +25,7 @@ func TestReferenceAccount(t *testing.T) {
 	r, _ := fixtureRuntime(t)
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, r.Node, "tests/auth-site.mjs", root)
+	cmd := exec.CommandContext(ctx, testNode(t), "tests/auth-site.mjs", root)
 	cmd.Env = []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", "NODE_ENV=test"}
 	stdout, err := cmd.StdoutPipe()
 	check(t, err)

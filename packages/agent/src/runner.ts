@@ -8,6 +8,10 @@ const maxPromptChars = 16_000;
 const maxInstructionsChars = 4_000;
 const RunnerConfigFailure = "KIPIVO_CONFIG" as const;
 
+declare const __KIPIVO_AGENT_VERSION__: string | undefined;
+const agentVersion =
+  typeof __KIPIVO_AGENT_VERSION__ === "string" ? __KIPIVO_AGENT_VERSION__ : "0.2.0";
+
 type IncomingCommand =
   | { id: number; type: "abort" }
   | { id: number; type: "compact" }
@@ -157,6 +161,10 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
 async function main() {
   stripProviderEnv();
   const [, , mode, profile] = process.argv;
+  if (mode === "--version") {
+    process.stdout.write(`kipivo-agent ${agentVersion}\n`);
+    return;
+  }
   if (!profile) throw new Error();
   if (mode === "settings") {
     let raw = "";

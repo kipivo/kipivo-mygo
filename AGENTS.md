@@ -49,14 +49,14 @@ Split parallel feature work along runtime and package boundaries so contributors
 
 Before handing off changes, run `pnpm check` from the repository root. It covers lint, formatting, architecture, skills, migration history, TypeScript, JS/TS tests, and workspace builds. A single `pnpm check:all` covers both `pnpm check` and `pnpm check:desktop`, including `gofmt`, generated WebView bindings, `go vet -tags=e2e`, `go test -race`, `cargo fmt --check`, `cargo clippy`, and `cargo test`.
 
-| Change                      | Additional verification                                                                                                                                                                |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API, auth, or database      | Run `pnpm --filter api test` and verify relevant requests against a disposable database.                                                                                               |
-| Web or shared UI            | Run `pnpm test:e2e`. Walk the changed flow in a browser, including keyboard navigation and a narrow viewport.                                                                          |
-| Desktop UI, Go host or Rust | Run `pnpm check:desktop` and `pnpm test:desktop:e2e`. For packaging, runtime or helper changes run `pnpm build:desktop`, `pnpm verify:bundle` and `pnpm test:bundle`.                  |
-| Agent worker and streams    | Run `pnpm --filter @kipivo/agent test` for the Node worker. Use `pnpm test:integrations` for CLI changes with `KIPIVO_TEST_CODEX` and `KIPIVO_TEST_PI` pointing to installed programs. |
-| Localization                | Run `pnpm test --project @kipivo/i18n` for web catalogs or `pnpm test --project desktop` for WebView labels. Follow the relevant UI checks above.                                      |
-| Desktop ↔ API auth flow     | Run `pnpm test:integrations` to verify live device login against this repository's `apps/api` with PGlite.                                                                             |
+| Change                      | Additional verification                                                                                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API, auth, or database      | Run `pnpm --filter api test` and verify relevant requests against a disposable database.                                                                                                |
+| Web or shared UI            | Run `pnpm test:e2e`. Walk the changed flow in a browser, including keyboard navigation and a narrow viewport.                                                                           |
+| Desktop UI, Go host or Rust | Run `pnpm check:desktop` and `pnpm test:desktop:e2e`. For packaging, runtime or helper changes run `pnpm build:desktop`, `pnpm verify:bundle` and `pnpm test:bundle`.                   |
+| Agent worker and streams    | Run `pnpm --filter @kipivo/agent test` for the agent worker. Use `pnpm test:integrations` for CLI changes with `KIPIVO_TEST_CODEX` and `KIPIVO_TEST_PI` pointing to installed programs. |
+| Localization                | Run `pnpm test --project @kipivo/i18n` for web catalogs or `pnpm test --project desktop` for WebView labels. Follow the relevant UI checks above.                                       |
+| Desktop ↔ API auth flow     | Run `pnpm test:integrations` to verify live device login against this repository's `apps/api` with PGlite.                                                                              |
 
 Report what passed and explain the impact of anything left unverified.
 

@@ -1,26 +1,26 @@
 {
   "buildNumber": 2,
-  "node": "24.24.0",
+  "bun": "1.5.0",
   "ripgrep": "16.0.0",
   "targets": {
     "aarch64-apple-darwin": {
-      "nodePlatform": "darwin-arm64",
-      "node": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+      "bunPlatform": "darwin-aarch64",
+      "bun": "f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67",
       "rg": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
     },
     "x86_64-apple-darwin": {
-      "nodePlatform": "darwin-x64",
-      "node": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
+      "bunPlatform": "darwin-x64",
+      "bun": "02fc11bf84ae4fc0ff8b63e744f4e25599a277109e144f65b0e2f491bc9e29d5",
       "rg": "aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa"
     },
     "aarch64-pc-windows-msvc": {
-      "nodePlatform": "win-arm64",
-      "node": "e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f",
+      "bunPlatform": "windows-aarch64",
+      "bun": "57487677cf4310a3770b6eab8758611cb267a40b50df5f13eefd0bcdff2e42c5",
       "rg": "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a"
     },
     "x86_64-pc-windows-msvc": {
-      "nodePlatform": "win-x64",
-      "node": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+      "bunPlatform": "windows-x64",
+      "bun": "a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511",
       "rg": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931"
     }
   }

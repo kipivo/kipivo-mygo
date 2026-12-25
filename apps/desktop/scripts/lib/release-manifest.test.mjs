@@ -24,8 +24,7 @@ async function fixture(t) {
     await mkdir(join(contents, name), { recursive: true });
   for (const file of [
     "MacOS/Kipivo MyGo",
-    "Resources/agent.mjs",
-    "Helpers/node",
+    "Helpers/kipivo-agent",
     "Helpers/rg",
     "Helpers/kipivo-core",
   ])
@@ -42,13 +41,20 @@ test("release metadata separates upstream hashes from final binaries and contain
   const { archive, bundle } = JSON.parse(text);
   assert.equal(archive.bytes, 7);
   assert.equal(archive.sha256, hash("archive"));
+  assert.equal(bundle.worker, undefined);
   const downloads = toolReleases(target.rustTriple);
-  for (const name of ["node", "rg", "kipivo-core"]) {
+  for (const name of ["kipivo-agent", "rg", "kipivo-core"]) {
     const item = bundle.helpers[name];
     assert.equal(item.version, helperVersions[name]);
     assert.equal(item.sha256, hash("Helpers/" + name));
     if (name === "kipivo-core") assert.deepEqual(item.source, { crate: name });
-    else assert.equal(item.source.sha256, downloads[name].hash);
+    else if (name === "kipivo-agent") {
+      assert.deepEqual(item.source, {
+        package: "@kipivo/agent",
+        archive: downloads.bun.archive,
+        sha256: downloads.bun.hash,
+      });
+    } else assert.equal(item.source.sha256, downloads[name].hash);
   }
   const expected = await checkReleaseArchive(files, target);
   await checkReleaseBundle(dir, target, expected);

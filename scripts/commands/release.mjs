@@ -13,10 +13,10 @@ export const releaseCommand = defineCommand({
       meta: {
         name: "bump-helper",
         description:
-          "Fetch verified Node/ripgrep SHA-256 digests and update release.json (+ mise.toml)",
+          "Fetch verified Bun/ripgrep SHA-256 digests and update release.json (+ mise.toml)",
       },
       args: {
-        node: { type: "string", description: "Target Node.js semver (e.g. 24.25.0)" },
+        bun: { type: "string", description: "Target Bun semver (e.g. 1.5.1)" },
         ripgrep: { type: "string", description: "Target ripgrep semver (e.g. 16.1.0)" },
         "bump-build": {
           type: "boolean",
@@ -33,7 +33,7 @@ export const releaseCommand = defineCommand({
         const { runBumpHelper } = await import("../../apps/desktop/scripts/lib/bump-helper.mjs");
         const next = await runBumpHelper({
           root,
-          nodeVersion: args.node ? String(args.node) : undefined,
+          bunVersion: args.bun ? String(args.bun) : undefined,
           ripgrepVersion: args.ripgrep ? String(args.ripgrep) : undefined,
           bumpBuild: Boolean(args["bump-build"]),
           dryRun: Boolean(args["dry-run"]),
@@ -42,7 +42,7 @@ export const releaseCommand = defineCommand({
           console.log(JSON.stringify(next, null, 2));
         } else {
           console.log(
-            `Updated release catalog: buildNumber=${next.buildNumber}, node=${next.node}, ripgrep=${next.ripgrep}`,
+            `Updated release catalog: buildNumber=${next.buildNumber}, bun=${next.bun}, ripgrep=${next.ripgrep}`,
           );
         }
       },

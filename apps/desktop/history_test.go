@@ -72,8 +72,11 @@ func TestNewWorkerAfterRebuild(t *testing.T) {
 	r, dir := fixtureRuntime(t)
 	data, err := os.ReadFile(r.Worker)
 	check(t, err)
-	r.Worker = filepath.Join(t.TempDir(), "worker.mjs")
-	check(t, os.WriteFile(r.Worker, data, 0600))
+	workDir := t.TempDir()
+	node := filepath.Join(workDir, "node")
+	check(t, os.Symlink(testNode(t), node))
+	r.Worker = filepath.Join(workDir, "kipivo-agent")
+	check(t, os.WriteFile(r.Worker, data, 0700))
 	server := fakeProvider(t, "readOnly")
 	defer server.Close()
 	h, s := testHost(t, r, dir, true)
@@ -83,14 +86,16 @@ func TestNewWorkerAfterRebuild(t *testing.T) {
 	s, err = h.Send(t.Context(), host.TurnRequest{Revision: s.Revision, Question: "original turn", Locale: "en"}, func(e host.TurnEvent) error {
 		if !replaced && e.Type == "step" {
 			replaced = true
-			const worker = `import {createInterface} from 'node:readline'
-for await (const l of createInterface({input:process.stdin})){
- const {id,text}=JSON.parse(l);
- if(!text.includes('Assistant: sample complete') || !text.endsWith('next turn'))process.exit(3);
- console.log(JSON.stringify({id,type:'delta',text:'reloaded'}))
- console.log(JSON.stringify({id,type:'done'}))
-}`
-			check(t, os.WriteFile(r.Worker+".tmp", []byte(worker), 0600))
+			worker := "#!" + node + "\n" + `const {createInterface} = require('node:readline');
+(async () => {
+ for await (const l of createInterface({input:process.stdin})){
+  const {id,text}=JSON.parse(l);
+  if(!text.includes('Assistant: sample complete') || !text.endsWith('next turn'))process.exit(3);
+  console.log(JSON.stringify({id,type:'delta',text:'reloaded'}));
+  console.log(JSON.stringify({id,type:'done'}));
+ }
+})();`
+			check(t, os.WriteFile(r.Worker+".tmp", []byte(worker), 0700))
 			check(t, os.Rename(r.Worker+".tmp", r.Worker))
 		}
 		return nil

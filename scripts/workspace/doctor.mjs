@@ -31,6 +31,7 @@ export function parseExpectedVersions(root) {
   const coreCargoPath = path.join(root, "crates/core/Cargo.toml");
   const coreCargo = existsSync(coreCargoPath) ? parseToml(readFileSync(coreCargoPath, "utf8")) : {};
   const miseNode = typeof mise.tools?.node === "string" ? mise.tools.node : null;
+  const miseBun = typeof mise.tools?.bun === "string" ? mise.tools.bun : null;
   const miseGo = typeof mise.tools?.go === "string" ? mise.tools.go : null;
   const rustVersion =
     typeof coreCargo.package?.["rust-version"] === "string"
@@ -40,6 +41,7 @@ export function parseExpectedVersions(root) {
     nodeEngine: pkg.engines?.node ?? "24.x",
     pnpm: pkg.packageManager?.replace(/^pnpm@/, "") ?? null,
     miseNode,
+    bun: miseBun,
     go: goMod.match(/^go\s+([0-9.]+)/m)?.[1] ?? miseGo,
     rust: rustVersion,
   };
@@ -100,6 +102,25 @@ function checkRust(exec, expected) {
   };
 }
 
+function checkBun(exec, expected) {
+  const version = exec("bun", ["--version"]);
+  if (!version) {
+    return {
+      name: "bun",
+      status: "info",
+      detail: `not on PATH (desktop builds fetch pinned Bun ${expected.bun ?? "1.5.x"})`,
+    };
+  }
+  const actual = semver.coerce(version);
+  const required = semver.coerce(expected.bun);
+  const outdated = Boolean(actual && required && semver.lt(actual, required));
+  return {
+    name: "bun",
+    status: outdated ? "info" : "ok",
+    detail: `${version}${expected.bun ? ` (pinned ${expected.bun} in release.json)` : ""}`,
+  };
+}
+
 function checkDocker(exec) {
   const version = exec("docker", ["--version"]);
   return {
@@ -146,6 +167,7 @@ export function collectDiagnostics({
   const checks = [
     checkNode(nodeVersion, expected),
     checkPnpm(exec, expected),
+    checkBun(exec, expected),
     checkGo(exec, expected),
     checkRust(exec, expected),
     checkDocker(exec),

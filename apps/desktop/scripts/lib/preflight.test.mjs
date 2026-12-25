@@ -24,15 +24,15 @@ test("preflight reports missing artifacts and passes once all prepared files exi
 
     await chmod(join(root, ".cache/runtime/kipivo-core"), 0o644);
     await rm(join(root, ".cache/runtime/rg"));
-    await symlink("node", join(root, ".cache/runtime/rg"));
+    await symlink("kipivo-agent", join(root, ".cache/runtime/rg"));
     await rm(join(root, "embed/app/index.html"));
     await mkdir(join(root, "embed/app/index.html"));
-    await writeFile(join(root, ".cache/worker/agent.mjs"), "");
+    await writeFile(join(root, ".cache/runtime/kipivo-agent"), "");
     assert.deepEqual(await checkHostArtifacts(root), [
       "embed/app/index.html",
+      ".cache/runtime/kipivo-agent",
       ".cache/runtime/rg",
       ".cache/runtime/kipivo-core",
-      ".cache/worker/agent.mjs",
     ]);
     await assert.rejects(
       () => assertHostArtifacts(root),

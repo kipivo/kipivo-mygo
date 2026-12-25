@@ -35,11 +35,10 @@ test("Windows packages use a GUI host and one portable directory with native hel
   assert.equal(target.rustTriple, "x86_64-pc-windows-msvc");
   for (const name of [
     "Kipivo MyGo.exe",
-    "Helpers/node.exe",
+    "Helpers/kipivo-agent.exe",
     "Helpers/rg.exe",
     "Helpers/kipivo-core.exe",
-    "Resources/agent.mjs",
-    "Resources/licenses/NODE-LICENSE.txt",
+    "Resources/licenses/BUN-LICENSE.txt",
     "Resources/licenses/TOOLS-LICENSE.txt",
     "Resources/licenses/THIRD-PARTY.txt",
   ]) {
@@ -54,7 +53,7 @@ test("Windows packages use a GUI host and one portable directory with native hel
   await writeFile(files.zipPath, "archive");
   await writeReleaseManifest(files, app, target);
   const record = await checkReleaseArchive(files, target);
-  assert.equal(record.helpers.node.name, "node.exe");
+  assert.equal(record.helpers["kipivo-agent"].name, "kipivo-agent.exe");
   await checkReleaseBundle(app, target, record);
   await writeFile(join(app, ".env"), "unexpected");
   await assert.rejects(verifyBundleContents(app, layout), /unexpected/);

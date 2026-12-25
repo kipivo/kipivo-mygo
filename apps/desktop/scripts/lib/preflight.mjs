@@ -6,11 +6,7 @@ const executables = new Set(
   DESKTOP_HELPERS.map((name) => ".cache/runtime/" + bundleLayout(process).helper(name)),
 );
 
-export const REQUIRED_HOST_ARTIFACTS = Object.freeze([
-  "embed/app/index.html",
-  ...executables,
-  ".cache/worker/agent.mjs",
-]);
+export const REQUIRED_HOST_ARTIFACTS = Object.freeze(["embed/app/index.html", ...executables]);
 
 export async function checkHostArtifacts(rootDir = ".") {
   const invalid = [];

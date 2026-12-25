@@ -75,7 +75,7 @@ test("verifyBundleContents accepts the exact file list and rejects missing, extr
     for (const relative of [
       "Helpers/kipivo-core",
       "Helpers/rg",
-      "Helpers/node",
+      "Helpers/kipivo-agent",
       "MacOS/Kipivo MyGo",
     ]) {
       const executable = join(appDir, "Contents", relative);
@@ -83,7 +83,7 @@ test("verifyBundleContents accepts the exact file list and rejects missing, extr
       await assert.rejects(() => verifyBundleContents(appDir), /invalid/);
       await chmod(executable, 0o755);
     }
-    const empty = join(appDir, "Contents", "Resources", "agent.mjs");
+    const empty = join(appDir, "Contents", "Resources", "licenses", "BUN-LICENSE.txt");
     await writeFile(empty, "");
     await assert.rejects(() => verifyBundleContents(appDir), /invalid/);
     await writeFile(empty, "ok");
@@ -100,7 +100,7 @@ test("verifyBundleContents accepts the exact file list and rejects missing, extr
     await rm(removed);
     await assert.rejects(() => verifyBundleContents(appDir), /missing: Helpers\/rg/);
 
-    await symlink("node", removed);
+    await symlink("kipivo-agent", removed);
     await assert.rejects(() => verifyBundleContents(appDir), /unexpected: Helpers\/rg/);
   } finally {
     await rm(root, { recursive: true, force: true });

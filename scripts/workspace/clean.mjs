@@ -11,7 +11,7 @@ export function planCleanTargets(
   const selectAll = all || (!cache && !dist && !turbo);
   const candidates = [];
   if (selectAll || cache) {
-    candidates.push("apps/desktop/.cache/worker", "apps/desktop/.cache/runtime", "coverage");
+    candidates.push("apps/desktop/.cache/runtime", "coverage");
   }
   if (selectAll || dist) {
     candidates.push(

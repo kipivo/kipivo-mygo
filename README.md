@@ -88,7 +88,7 @@ pnpm install --frozen-lockfile
 pnpm dev:desktop
 ```
 
-The first desktop run checks the [pinned Node and ripgrep archives](./apps/desktop/scripts/release.json) against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. Vite watches `packages/agent/src` and rebuilds the Pi worker separately. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
+The first desktop run checks the [pinned Bun and ripgrep archives](./apps/desktop/scripts/release.json) against SHA-256 hashes and caches them under `apps/desktop/.cache/downloads`. Vite serves the desktop React UI on loopback with Fast Refresh. The desktop dev runner watches `packages/agent/src` and recompiles the standalone `kipivo-agent` binary with Bun 1.5. A successful rebuild takes effect on the next turn and retains completed conversation context. Restart the dev process for Go changes. The packaged UI uses embedded assets.
 
 Keep the versioned ZIP and its matching `.release.json` together for verification. Only the ZIP is needed to install. Rebuild older archives without a manifest before running the new verifier. See [desktop releases](./docs/desktop/releases.md#desktop-releases) for version updates and checksums.
 
@@ -98,7 +98,7 @@ Run `pnpm --filter @kipivo/agent test` to test the Pi worker without building th
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm cli`                | Run internal workspace/desktop automation (`pnpm cli --help`, `doctor`, `clean`, `check`, `db`, `ci detect-desktop`, `release bump-helper`). |
 | `pnpm dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                  |
-| `pnpm prepare:host`       | Build the Pi worker, runtime helpers (`node`, `rg`, `kipivo-core`), and embedded UI without running full Go/Rust checks.                     |
+| `pnpm prepare:host`       | Build runtime helpers (`kipivo-agent`, `rg`, `kipivo-core`) and the embedded UI without running full Go/Rust checks.                         |
 | `pnpm dev:host`           | Rebuild and run only the Go host against prepared embedded UI assets (no Cargo or Vite Fast Refresh; requires `pnpm prepare:host`).          |
 | `pnpm dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                   |
 | `pnpm dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                               |

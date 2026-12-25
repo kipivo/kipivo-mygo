@@ -1,41 +1,70 @@
 import { randomBytes } from "node:crypto";
-import { cp, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { watch } from "node:fs";
+import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { build, createServer } from "vite";
+import { createServer } from "vite";
+import { buildAgent, stageBunCompiler } from "./agent.mjs";
+import { validArtifact } from "./lib/artifacts.mjs";
 import { GoPurpose, planGo, spawnGo, waitForGoProcess } from "./lib/go.mjs";
+import { bundleLayout } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
-// Only publish complete bundles. A syntax error must never replace the last good worker.
-async function workerWatch(directory) {
-  const ready = Promise.withResolvers();
+const agentSourceDir = fileURLToPath(new URL("../../../packages/agent/src", import.meta.url));
+
+// Only publish complete executables. A compile error must never replace the last good worker.
+async function workerWatch(directory, target, { skipInitialIfPresent = false } = {}) {
+  const cache = resolve(".cache/downloads");
+  await mkdir(cache, { recursive: true });
   await mkdir(directory, { recursive: true });
-  const watcher = await build({
-    configFile: "scripts/agent.config.ts",
-    build: { watch: {}, write: false, emptyOutDir: false },
-    plugins: [
-      {
-        name: "publish-worker",
-        enforce: "post",
-        async generateBundle(_opts, bundle) {
-          const worker = bundle["agent.mjs"];
-          if (!worker || worker.type !== "chunk") throw new Error("Missing agent entry");
-          const tmp = join(directory, ".worker-" + process.pid);
-          await writeFile(tmp, worker.code, { mode: 0o600 });
-          await rename(tmp, join(directory, "agent.mjs"));
-        },
+  const compilerDir = await mkdtemp(join(directory, ".bun-compiler-"));
+  let fsWatcher;
+  let timer;
+  let closed = false;
+  let queue = Promise.resolve();
+  try {
+    const compiler = await stageBunCompiler(target, cache, compilerDir);
+    const existing = join(directory, bundleLayout(target).helper("kipivo-agent"));
+    if (!skipInitialIfPresent || !(await validArtifact(existing, { executable: true }))) {
+      await buildAgent(directory, target, { cache, compiler });
+    }
+    const scheduleRebuild = () => {
+      if (closed) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        queue = queue.then(async () => {
+          if (closed) return;
+          try {
+            await buildAgent(directory, target, { cache, compiler });
+          } catch {
+            console.error("Worker build failed. Waiting for a fix.");
+          }
+        });
+      }, 150);
+    };
+    fsWatcher = watch(agentSourceDir, { recursive: true }, (_event, filename) => {
+      if (!filename || filename.endsWith(".test.ts")) return;
+      scheduleRebuild();
+    });
+    return {
+      async close() {
+        closed = true;
+        clearTimeout(timer);
+        fsWatcher?.close();
+        await queue;
+        await rm(compilerDir, { recursive: true, force: true });
       },
-    ],
-  });
-  watcher.on("event", (event) => {
-    if (event.code === "END") ready.resolve();
-    if (event.code === "ERROR") console.error("Worker build failed. Waiting for a fix.");
-  });
-  await ready.promise;
-  return watcher;
+    };
+  } catch (error) {
+    fsWatcher?.close();
+    await rm(compilerDir, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 export async function runDesktopDev({ testing = false } = {}) {
+  const target = resolveDesktopTarget();
   const testDir = testing ? await mkdtemp(resolve(".cache/hmr-")) : undefined;
   const ui = testDir ? join(testDir, "web") : resolve(".");
   if (testDir) {
@@ -44,8 +73,9 @@ export async function runDesktopDev({ testing = false } = {}) {
     await cp("src", join(ui, "src"), { recursive: true });
   }
   const nonce = randomBytes(24).toString("base64");
-  const watcher = await workerWatch(resolve(".cache/worker"));
-  // The worker build sets NODE_ENV=production, which disables React Fast Refresh.
+  const watcher = await workerWatch(resolve(".cache/runtime"), target, {
+    skipInitialIfPresent: true,
+  });
   process.env.NODE_ENV = "development";
   let server;
   try {
@@ -98,7 +128,7 @@ export async function runDesktopDev({ testing = false } = {}) {
       ? ["test", "-tags=e2e", "-count=1", "-timeout=80s", ...flags, ".", "-run", "^TestHotReload$"]
       : ["run", ...flags, "."];
     const plan = planGo({
-      target: resolveDesktopTarget(),
+      target,
       purpose: testing ? GoPurpose.TEST : GoPurpose.DEV,
       args,
       extraEnv: testDir ? { KIPIVO_TEST_UI: ui } : {},

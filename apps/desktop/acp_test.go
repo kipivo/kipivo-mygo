@@ -19,9 +19,9 @@ func addACPIn(t *testing.T, r *host.Runtime, dir string) {
 	script, err := os.ReadFile("tests/acp-fixture.mjs")
 	check(t, err)
 	r.External = filepath.Join(dir, "test-agent")
-	// The bundle's path can contain spaces. Give the test shebang a private alias.
+	// The interpreter path can contain spaces. Give the test shebang a private alias.
 	node := filepath.Join(dir, "node")
-	check(t, os.Symlink(r.Node, node))
+	check(t, os.Symlink(testNode(t), node))
 	check(t, os.WriteFile(r.External, append([]byte("#!"+node+"\n"), script...), 0700))
 }
 
