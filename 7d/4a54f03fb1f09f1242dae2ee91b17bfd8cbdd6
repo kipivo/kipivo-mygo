@@ -1,0 +1,278 @@
+AGENTS.md
+  h_f0766e80fd3864 21,27-47
+ARCHITECTURE.md
+  h_f0766e80fd3864 9,13,34,43,45-47,55-85,95,97,112,114
+apps/api/package.json
+  h_f0766e80fd3864 17,19
+apps/api/src/app.test.ts
+  h_f0766e80fd3864 115,122,528-613
+apps/api/src/app.ts
+  h_f0766e80fd3864 8-11,23,35-39
+apps/api/src/desktop.ts
+  h_f0766e80fd3864 3-8,22-23,29,40,42,46,51
+apps/api/src/device.test.ts
+  h_f0766e80fd3864 314-415
+apps/api/src/openapi.test.ts
+  h_f0766e80fd3864 1-161
+apps/api/src/openapi.ts
+  h_f0766e80fd3864 1-41
+apps/api/src/routes/auth.ts
+  h_f0766e80fd3864 1-8
+apps/api/src/routes/desktop.ts
+  h_f0766e80fd3864 1-48
+apps/api/src/routes/orpc.ts
+  h_f0766e80fd3864 1-59
+apps/api/src/routes/system.ts
+  h_f0766e80fd3864 1-15
+apps/api/src/rpc.ts
+  h_f0766e80fd3864 1-6,8,11-16
+apps/api/src/rpc/account.ts
+  h_f0766e80fd3864 1-40
+apps/api/src/rpc/base.ts
+  h_f0766e80fd3864 1-35
+apps/api/src/rpc/preferences.ts
+  h_f0766e80fd3864 1-21
+apps/api/src/rpc/relay.ts
+  h_f0766e80fd3864 1-28
+apps/api/src/rpc/sessions.ts
+  h_f0766e80fd3864 1-33
+apps/api/src/rpc/viewer.ts
+  h_f0766e80fd3864 1-20
+apps/desktop/account_test.go
+  h_f0766e80fd3864 34-53
+apps/desktop/dialogs.go
+  h_f0766e80fd3864 54-55,79-80
+apps/desktop/main.go
+  h_f0766e80fd3864 48-50,82-102,142-143
+apps/desktop/src/app/controller.ts
+  h_f0766e80fd3864 2-3,6,9,12-13,27-29,140-157,161,166-173
+apps/desktop/src/app/turn-stream.ts
+  h_f0766e80fd3864 1
+apps/desktop/src/app/use-desktop-session.ts
+  h_f0766e80fd3864 2-3
+apps/desktop/src/app/use-preferences.ts
+  h_f0766e80fd3864 2-10,12-24,26-35,38-40,45-53
+apps/desktop/src/app/use-turn.ts
+  h_f0766e80fd3864 3-4
+apps/desktop/src/bindings.gen.ts
+  h_f0766e80fd3864 53-62,108-109,125-131,140-144,147-149,231-242,255,259,261,264,267,269,272,275
+apps/desktop/src/features/settings/account.tsx
+  h_f0766e80fd3864 2,74,87-105
+apps/desktop/src/features/settings/settings-data.tsx
+  h_f0766e80fd3864 1-219
+apps/desktop/src/features/settings/settings-models.tsx
+  h_f0766e80fd3864 1-253
+apps/desktop/src/features/settings/settings-preferences.tsx
+  h_f0766e80fd3864 1-258
+apps/desktop/src/features/settings/settings.tsx
+  h_f0766e80fd3864 4-5,12-14,16-18,216,240-241
+apps/desktop/src/features/workbench/changes.tsx
+  h_f0766e80fd3864 3,10-12
+apps/desktop/src/features/workbench/composer.tsx
+  h_f0766e80fd3864 21,174,184-186,213-218
+apps/desktop/src/features/workbench/header.tsx
+  h_f0766e80fd3864 1-118
+apps/desktop/src/features/workbench/sidebar.tsx
+  h_f0766e80fd3864 1-198
+apps/desktop/src/features/workbench/tasks.tsx
+  h_f0766e80fd3864 12-15
+apps/desktop/src/features/workbench/terminal.tsx
+  h_f0766e80fd3864 5-9,27-37,40-41,66,80,132,135-139,296
+apps/desktop/src/features/workbench/transcript.tsx
+  h_f0766e80fd3864 20-23,135-145,152,215
+apps/desktop/src/i18n/en.ts
+  h_f0766e80fd3864 170-214,235-246,258,328
+apps/desktop/src/i18n/i18n.test.ts
+  h_f0766e80fd3864 2
+apps/desktop/src/i18n/index.ts
+  h_f0766e80fd3864 1-38
+apps/desktop/src/i18n/zh-CN.ts
+  h_f0766e80fd3864 1-305
+apps/desktop/src/main.tsx
+  h_f0766e80fd3864 1-2,4-11,13-15
+apps/desktop/src/styles/surfaces.css
+  h_f0766e80fd3864 289,468-530
+apps/desktop/tray.go
+  h_f0766e80fd3864 1-132
+apps/desktop/window_boundary_test.go
+  h_f0766e80fd3864 9-31,41,45-50,52,56-66,70-73
+apps/web/src/features/account/delete-account-section.tsx
+  h_f0766e80fd3864 1-134
+apps/web/src/features/account/preferences-section.tsx
+  h_f0766e80fd3864 1-284
+apps/web/src/features/account/profile-section.tsx
+  h_f0766e80fd3864 2,5,9,14-19,21,79-83
+apps/web/src/features/account/session-utils.ts
+  h_f0766e80fd3864 30-38
+apps/web/src/features/console/account-dialog.tsx
+  h_f0766e80fd3864 2-7,11,14,19,21-27,38-40,48,62-64,72,108,180,195,214-219,241-246,250-267
+apps/web/src/features/console/console-device-card.tsx
+  h_f0766e80fd3864 1-72
+apps/web/src/features/console/console-overview.tsx
+  h_f0766e80fd3864 1-205
+apps/web/src/features/console/console-page.tsx
+  h_f0766e80fd3864 2-7,11,15,17-18,47-49,137-149,154-155,357-370,411,453-455,463
+apps/web/src/features/llms/llms.test.ts
+  h_f0766e80fd3864 1-48
+apps/web/src/features/llms/llms.ts
+  h_f0766e80fd3864 1-119
+apps/web/src/routes/__root.tsx
+  h_f0766e80fd3864 30
+apps/web/src/routes/api.$.ts
+  h_f0766e80fd3864 10-12
+apps/web/src/routes/console.tsx
+  h_f0766e80fd3864 7-13
+apps/web/src/routes/llm[.]txt.ts
+  h_f0766e80fd3864 1-11
+apps/web/src/routes/llms-full[.]txt.ts
+  h_f0766e80fd3864 1-11
+apps/web/src/routes/llms[.]txt.ts
+  h_f0766e80fd3864 1-11
+docs/agent-runtime.md
+  h_f0766e80fd3864 40-41,71,75-80,86-87,92,98,101
+docs/design/run-identity.md
+  h_f0766e80fd3864 16,22,33,39-40
+docs/scope.md
+  h_f0766e80fd3864 33,37-38,43-45,47,59
+go.mod
+  h_f0766e80fd3864 25
+go.sum
+  h_f0766e80fd3864 21-22
+internal/diff/diff.go
+  h_f0766e80fd3864 1,8,10,12-13,23,25,33,36,40
+internal/diff/diff_bench_test.go
+  h_f0766e80fd3864 1,6,10,13,39,42-43,50-51,70
+internal/diff/diff_test.go
+  h_f0766e80fd3864 1,14,26,28,34-36,39,45,60-61,95-96,100,104,106,111
+internal/diff/unified.go
+  h_f0766e80fd3864 1,39,95-96
+internal/host/account.go
+  h_f0766e80fd3864 267-269,283
+internal/host/account_device.go
+  h_f0766e80fd3864 25-45,51,76,91,93,100-103,105-114,116,119-121,123,128-129,131-132,136,144-164,172-173,179,183,197,234,239-281
+internal/host/changes.go
+  h_f0766e80fd3864 14-15,130
+internal/host/changes_diff_bench_test.go
+  h_f0766e80fd3864 1-47
+internal/host/changes_diff_test.go
+  h_f0766e80fd3864 1-47
+internal/host/doc.go
+  h_f0766e80fd3864 1-17
+internal/host/host.go
+  h_f0766e80fd3864 75,82,86
+internal/host/host_tray.go
+  h_f0766e80fd3864 1-80
+internal/host/runtime.go
+  h_f0766e80fd3864 200-207,210-222,225,239,242-253,255,260-272
+internal/host/settings.go
+  h_f0766e80fd3864 1-281
+internal/host/settings_privacy.go
+  h_f0766e80fd3864 1-132
+internal/host/settings_sources.go
+  h_f0766e80fd3864 44,104-116,126
+internal/host/settings_sync.go
+  h_f0766e80fd3864 1-160
+internal/host/settings_test.go
+  h_f0766e80fd3864 1-254
+internal/host/source_pi.go
+  h_f0766e80fd3864 59-63
+internal/host/sources.go
+  h_f0766e80fd3864 7-8,119-120
+internal/host/task_queue.go
+  h_f0766e80fd3864 123-136
+internal/host/terminal.go
+  h_f0766e80fd3864 110-111,125,128-130,134
+internal/host/terminal_darwin.go
+  h_f0766e80fd3864 21-44
+internal/host/terminal_windows.go
+  h_f0766e80fd3864 28-79,143-149
+internal/host/tools.go
+  h_f0766e80fd3864 155
+internal/host/turn.go
+  h_f0766e80fd3864 75-76
+internal/host/workspace.go
+  h_f0766e80fd3864 6-7,21-23,27-40,45-47,69-73
+internal/host/workspace_conversation.go
+  h_f0766e80fd3864 83,126
+internal/ui/icon.go
+  h_f0766e80fd3864 1-74
+internal/ui/tray.go
+  h_f0766e80fd3864 1-369
+internal/ui/tray_test.go
+  h_f0766e80fd3864 1-120
+internal/window/mygo.go
+  h_f0766e80fd3864 9,38,56-91,133-141,144-182
+internal/window/window.go
+  h_f0766e80fd3864 49-54,59-101,112-113,116-117
+packages/agent/src/config.ts
+  h_f0766e80fd3864 1-3,10-11,15-21,27-31
+packages/agent/src/kernel.test.ts
+  h_f0766e80fd3864 215-233
+packages/agent/src/kernel.ts
+  h_f0766e80fd3864 38-48,51,65
+packages/agent/src/model.ts
+  h_f0766e80fd3864 2-3,8-14,16-18,20,24-26,29,32-50,52,54,60-64,85-101
+packages/agent/src/providers.test.ts
+  h_f0766e80fd3864 7,114-151
+packages/agent/src/providers.ts
+  h_f0766e80fd3864 6,10-17,22-41,44,53-55,61-68,93,149-173,175-188,190,198,201-202,204-205
+packages/agent/src/runner.ts
+  h_f0766e80fd3864 8-75,85,96,102-107,110-114,116,133-135,142,144,154
+packages/auth/src/server.ts
+  h_f0766e80fd3864 5,121-173
+packages/contract/package.json
+  h_f0766e80fd3864 13
+packages/contract/src/api.ts
+  h_f0766e80fd3864 1-6,8-27,30-35
+packages/contract/src/routes/account.ts
+  h_f0766e80fd3864 1-35
+packages/contract/src/routes/preferences.ts
+  h_f0766e80fd3864 1-40
+packages/contract/src/routes/relay.ts
+  h_f0766e80fd3864 1-17
+packages/contract/src/routes/sessions.ts
+  h_f0766e80fd3864 1-41
+packages/contract/src/routes/viewer.ts
+  h_f0766e80fd3864 1-25
+packages/contract/src/schemas.ts
+  h_f0766e80fd3864 1-79
+packages/db/drizzle/20261224232232_user_preferences/migration.sql
+  h_f0766e80fd3864 1-12
+packages/db/drizzle/20261224232232_user_preferences/snapshot.json
+  h_f0766e80fd3864 1-225
+packages/db/package.json
+  h_f0766e80fd3864 7
+packages/db/src/preferences.ts
+  h_f0766e80fd3864 1-128
+packages/db/src/schema.ts
+  h_f0766e80fd3864 104-116
+packages/i18n/src/messages/en/common.json
+  h_f0766e80fd3864 184-188,222-252,326-328,339,342-343
+packages/i18n/src/messages/zh-CN/common.json
+  h_f0766e80fd3864 184-188,222-252,326-328,339,342-343
+pnpm-lock.yaml
+  h_f0766e80fd3864 228-230,234-236,433-435,439-441,694-696,1237-1245,1252-1268,1283-1287,4536-4543,4557-4584,4605-4612
+pnpm-workspace.yaml
+  h_f0766e80fd3864 15,17
+skills/kipivo-api/references/auth.md
+  h_f0766e80fd3864 8
+skills/kipivo-desktop/SKILL.md
+  h_f0766e80fd3864 8
+skills/kipivo-desktop/references/i18n.md
+  h_f0766e80fd3864 3-5
+skills/kipivo-desktop/references/runtime.md
+  h_f0766e80fd3864 4,9
+tests/web.spec.ts
+  h_f0766e80fd3864 660-741
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "7d4a54f03fb1f09f1242dae2ee91b17bfd8cbdd6",
+  "prompts": {},
+  "humans": {
+    "h_f0766e80fd3864": {
+      "author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
