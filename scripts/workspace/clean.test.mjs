@@ -5,6 +5,25 @@ import path from "node:path";
 import { test } from "vitest";
 import { planCleanTargets, runClean } from "./clean.mjs";
 
+test.for([false, true])(
+  "clean respects runtime publication in the cache root (deep=%s)",
+  async (deep, t) => {
+    const root = mkdtempSync(path.join(tmpdir(), "kipivo-publish-"));
+    t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    const cache = path.join(root, "apps/desktop/.cache");
+    mkdirSync(path.join(cache, ".publishing"), { recursive: true });
+    mkdirSync(path.join(cache, "runtime"), { recursive: true });
+    const plan = await runClean({ root, cache: true, deep });
+    assert.deepEqual(plan.remove, []);
+    assert.deepEqual(
+      plan.skipped.map((item) => item.path),
+      [deep ? "apps/desktop/.cache" : "apps/desktop/.cache/runtime"],
+    );
+    assert(existsSync(path.join(cache, "runtime")));
+    assert(existsSync(path.join(cache, ".publishing")));
+  },
+);
+
 test("clean removes targeted caches and preserves active .publishing reservations", async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), "kipivo-clean-"));
   t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
