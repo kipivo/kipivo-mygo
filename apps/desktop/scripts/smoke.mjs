@@ -10,7 +10,6 @@ import { GoPurpose, planGo, runGo } from "./lib/go.mjs";
 import { APP_EXECUTABLE_NAME } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 
-const target = resolveDesktopTarget();
 // Check only this process's window geometry. No screen capture or Apple Events.
 function visible(pid) {
   const check = `ObjC.import("CoreGraphics");
@@ -63,20 +62,27 @@ async function launch({ appDir, home }) {
   }
 }
 
-await extractAndVerifyBundle({
-  target,
-  exercise: async ({ appDir, home }) => {
-    await launch({ appDir, home });
-    // These suites use a freshly compiled test host with packaged helpers.
-    const extraEnv = { KIPIVO_TEST_BUNDLE: appDir };
-    runGo(
-      planGo({
-        target,
-        purpose: GoPurpose.TEST,
-        args: ["test", "-count=1", "-timeout=90s", "."],
-        extraEnv,
-      }),
-    );
-    testDesktop({ target, extraEnv });
-  },
-});
+export async function runDesktopSmoke() {
+  const target = resolveDesktopTarget();
+  await extractAndVerifyBundle({
+    target,
+    exercise: async ({ appDir, home }) => {
+      await launch({ appDir, home });
+      // These suites use a freshly compiled test host with packaged helpers.
+      const extraEnv = { KIPIVO_TEST_BUNDLE: appDir };
+      runGo(
+        planGo({
+          target,
+          purpose: GoPurpose.TEST,
+          args: ["test", "-count=1", "-timeout=90s", "."],
+          extraEnv,
+        }),
+      );
+      testDesktop({ target, extraEnv });
+    },
+  });
+}
+
+if (import.meta.main) {
+  await runDesktopSmoke();
+}

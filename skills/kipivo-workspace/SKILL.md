@@ -16,6 +16,12 @@ Start with the root [package.json](../../package.json), [pnpm-workspace.yaml](..
 - Check the [shared presets](../../packages/tsconfig/) before adding a compiler override in one package.
 - [vitest.config.ts](../../vitest.config.ts) creates one project per workspace package plus `scripts`. Use `pnpm test --project <package-name>` for targeted runs. Keep Playwright browser tests under `tests/`.
 
+## Internal workspace CLI (`pnpm cli`)
+
+- Workspace and desktop automation share lazy-loaded `citty` entry points in [scripts/cli.mjs](../../scripts/cli.mjs) and [apps/desktop/scripts/cli.mjs](../../apps/desktop/scripts/cli.mjs). Run `pnpm cli --help` to list command groups (`check`, `db`, `browser`, `start`, `turbo`, `desktop`, `doctor`, `ci`, `clean`, `release`).
+- Keep `commands/*.mjs` thin (metadata, args, delegation only) and put testable logic in `scripts/<domain>/*.mjs` or `apps/desktop/scripts/lib/*.mjs` with adjacent `*.test.mjs` coverage. Keep `citty` out of `apps/*/src` and `packages/*`.
+- Use `pnpm cli doctor` to verify local toolchains, `pnpm cli ci detect-desktop` to preview desktop CI triggers, `pnpm cli clean --dry-run` to inspect removable caches/outputs without touching `.publishing` reservations, and `pnpm cli release bump-helper` to update pinned Node/ripgrep SHA-256 digests.
+
 ## Build cache and hooks
 
 - Check [turbo.json](../../turbo.json) and [scripts/workspace/turbo.mjs](../../scripts/workspace/turbo.mjs) together. Include all inputs that change output, including assets outside the package.

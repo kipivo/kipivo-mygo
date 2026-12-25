@@ -6,22 +6,29 @@ function run(command, ...args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-function pnpm(...args) {
+export function runPnpm(...args) {
   const cli = process.env.npm_execpath;
   if (cli && /\.[cm]?js$/.test(cli)) run(process.execPath, cli, ...args);
   else run(cli ?? "pnpm", ...args);
 }
 
-for (const script of [
-  "lint",
-  "format:check",
-  "check:arch",
-  "check:skills",
-  "db:check",
-  "typecheck",
-  "typecheck:tests",
-  "test",
-  "build",
-])
-  pnpm("run", script);
-if (process.argv[2] === "all") pnpm("run", "check:desktop");
+export function runWorkspaceChecks({ all = false } = {}) {
+  for (const script of [
+    "lint",
+    "format:check",
+    "check:arch",
+    "check:skills",
+    "db:check",
+    "typecheck",
+    "typecheck:tests",
+    "test",
+    "build",
+  ]) {
+    runPnpm("run", script);
+  }
+  if (all) runPnpm("run", "check:desktop");
+}
+
+if (import.meta.main) {
+  runWorkspaceChecks({ all: process.argv[2] === "all" });
+}

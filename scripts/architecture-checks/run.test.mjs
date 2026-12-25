@@ -92,3 +92,19 @@ test("blocks forbidden server imports inside web browser code and requires publi
   assert(errors.some((e) => e.includes("use @kipivo/auth/client")));
   assert(errors.some((e) => e.includes("use a public package entry")));
 });
+
+test("keeps script-only CLI libraries restricted to workspace and desktop devDependencies", (t) => {
+  const errors = check(
+    t,
+    "apps/web",
+    { name: "web", devDependencies: { citty: "catalog:dev", "smol-toml": "catalog:dev" } },
+    {
+      "src/bad-cli.ts": 'import { defineCommand } from "citty";\nexport { defineCommand };',
+      "src/bad-toml.ts": 'import { parse } from "smol-toml";\nexport { parse };',
+    },
+  );
+  assert(errors.some((e) => e.includes('keep "citty" limited to root/desktop')));
+  assert(errors.some((e) => e.includes('keep "smol-toml" limited to root/desktop')));
+  assert(errors.some((e) => e.includes('keep "citty" inside workspace/desktop scripts')));
+  assert(errors.some((e) => e.includes('keep "smol-toml" inside workspace/desktop scripts')));
+});

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, rename, rm, writeFile, cp, mkdtemp } from "node:fs/promises";
-import { resolve, join } from "node:path";
+import { cp, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { build, createServer } from "vite";
 import { GoPurpose, planGo, spawnGo, waitForGoProcess } from "./lib/go.mjs";
@@ -35,87 +35,92 @@ async function workerWatch(directory) {
   return watcher;
 }
 
-const testing = process.argv.includes("--test");
-const testDir = testing ? await mkdtemp(resolve(".cache/hmr-")) : undefined;
-const ui = testDir ? join(testDir, "web") : resolve(".");
-if (testDir) {
-  await mkdir(ui, { recursive: true });
-  await cp("index.html", join(ui, "index.html"));
-  await cp("src", join(ui, "src"), { recursive: true });
-}
-const nonce = randomBytes(24).toString("base64");
-const watcher = await workerWatch(resolve(".cache/worker"));
-// The worker build sets NODE_ENV=production, which disables React Fast Refresh.
-process.env.NODE_ENV = "development";
-let server;
-try {
-  server = await createServer({
-    root: ui,
-    configFile: false,
-    envDir: false,
-    html: { cspNonce: nonce },
-    plugins: [
-      react(),
-      {
-        name: "local-development-csp",
-        transformIndexHtml: {
-          order: "pre",
-          handler(html) {
-            return html
-              .replace("script-src 'self'", "script-src 'self' 'nonce-" + nonce + "'")
-              .replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:*");
+export async function runDesktopDev({ testing = false } = {}) {
+  const testDir = testing ? await mkdtemp(resolve(".cache/hmr-")) : undefined;
+  const ui = testDir ? join(testDir, "web") : resolve(".");
+  if (testDir) {
+    await mkdir(ui, { recursive: true });
+    await cp("index.html", join(ui, "index.html"));
+    await cp("src", join(ui, "src"), { recursive: true });
+  }
+  const nonce = randomBytes(24).toString("base64");
+  const watcher = await workerWatch(resolve(".cache/worker"));
+  // The worker build sets NODE_ENV=production, which disables React Fast Refresh.
+  process.env.NODE_ENV = "development";
+  let server;
+  try {
+    server = await createServer({
+      root: ui,
+      configFile: false,
+      envDir: false,
+      html: { cspNonce: nonce },
+      plugins: [
+        react(),
+        {
+          name: "local-development-csp",
+          transformIndexHtml: {
+            order: "pre",
+            handler(html) {
+              return html
+                .replace("script-src 'self'", "script-src 'self' 'nonce-" + nonce + "'")
+                .replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:*");
+            },
           },
         },
-      },
-    ],
-    server: {
-      host: "127.0.0.1",
-      port: 0,
-      cors: false,
-      fs: { allow: [ui, resolve("node_modules"), resolve("../../node_modules")] },
-    },
-    optimizeDeps: {
-      include: [
-        "@tanstack/react-hotkeys",
-        "react",
-        "react-dom/client",
-        "mygo-runtime",
-        "lucide-react",
-        "react-markdown",
-        "remark-gfm",
-        "@xterm/xterm",
-        "@xterm/addon-fit",
       ],
-    },
-  });
-  await server.listen();
-  const port = server.httpServer.address().port;
-  const flags = [
-    "-ldflags",
-    "-X main.devPort=" + port + " -X kipivo-mygo/apps/desktop.devPort=" + port,
-  ];
-  const args = testing
-    ? ["test", "-tags=e2e", "-count=1", "-timeout=80s", ...flags, ".", "-run", "^TestHotReload$"]
-    : ["run", ...flags, "."];
-  const plan = planGo({
-    target: resolveDesktopTarget(),
-    purpose: testing ? GoPurpose.TEST : GoPurpose.DEV,
-    args,
-    extraEnv: testDir ? { KIPIVO_TEST_UI: ui } : {},
-  });
-  const proc = spawnGo(plan);
-  const interrupt = () => proc.kill("SIGINT");
-  process.once("SIGINT", interrupt);
-  process.once("SIGTERM", interrupt);
-  try {
-    const [code, signal] = await waitForGoProcess(proc);
-    process.exitCode = code ?? (signal === "SIGINT" ? 0 : 1);
+      server: {
+        host: "127.0.0.1",
+        port: 0,
+        cors: false,
+        fs: { allow: [ui, resolve("node_modules"), resolve("../../node_modules")] },
+      },
+      optimizeDeps: {
+        include: [
+          "@tanstack/react-hotkeys",
+          "react",
+          "react-dom/client",
+          "mygo-runtime",
+          "lucide-react",
+          "react-markdown",
+          "remark-gfm",
+          "@xterm/xterm",
+          "@xterm/addon-fit",
+        ],
+      },
+    });
+    await server.listen();
+    const port = server.httpServer.address().port;
+    const flags = [
+      "-ldflags",
+      "-X main.devPort=" + port + " -X kipivo-mygo/apps/desktop.devPort=" + port,
+    ];
+    const args = testing
+      ? ["test", "-tags=e2e", "-count=1", "-timeout=80s", ...flags, ".", "-run", "^TestHotReload$"]
+      : ["run", ...flags, "."];
+    const plan = planGo({
+      target: resolveDesktopTarget(),
+      purpose: testing ? GoPurpose.TEST : GoPurpose.DEV,
+      args,
+      extraEnv: testDir ? { KIPIVO_TEST_UI: ui } : {},
+    });
+    const proc = spawnGo(plan);
+    const interrupt = () => proc.kill("SIGINT");
+    process.once("SIGINT", interrupt);
+    process.once("SIGTERM", interrupt);
+    try {
+      const [code, signal] = await waitForGoProcess(proc);
+      process.exitCode = code ?? (signal === "SIGINT" ? 0 : 1);
+    } finally {
+      process.off("SIGINT", interrupt);
+      process.off("SIGTERM", interrupt);
+    }
   } finally {
-    process.off("SIGINT", interrupt);
-    process.off("SIGTERM", interrupt);
+    await server?.close();
+    await watcher.close();
+    if (testDir) await rm(testDir, { recursive: true, force: true });
   }
-} finally {
-  await server?.close();
-  await watcher.close();
-  if (testDir) await rm(testDir, { recursive: true, force: true });
+}
+
+if (import.meta.main) {
+  await runDesktopDev({ testing: process.argv.includes("--test") });
 }

@@ -8,23 +8,20 @@ import { prepareReleaseInputs } from "./lib/release-inputs.mjs";
 import { writeReleaseManifest } from "./lib/release-manifest.mjs";
 import { readReleaseSite } from "./lib/release-site.mjs";
 import {
-  bundleLayout,
   APP_EXECUTABLE_NAME as name,
   DESKTOP_HELPERS,
   appVersion,
   buildNumber,
+  bundleLayout,
   releaseFiles,
 } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
 import { writeNotices } from "./notices.mjs";
 
-const target = resolveDesktopTarget();
-const layout = bundleLayout(target);
-const appName = layout.directory;
-const webOrigin = readReleaseSite();
+const bundleId = "com.kipivo.mygo";
 
-const id = "com.kipivo.mygo";
-const plist = `<?xml version="1.0" encoding="UTF-8"?>
+function buildInfoPlist() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -45,10 +42,11 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>
 `
-  .replaceAll("%ID%", id)
-  .replaceAll("%NAME%", name)
-  .replaceAll("%BUILD%", String(buildNumber))
-  .replaceAll("%VERSION%", appVersion);
+    .replaceAll("%ID%", bundleId)
+    .replaceAll("%NAME%", name)
+    .replaceAll("%BUILD%", String(buildNumber))
+    .replaceAll("%VERSION%", appVersion);
+}
 
 function run(bin, args) {
   execFileSync(bin, args, { stdio: "inherit" });
@@ -66,64 +64,78 @@ function sign(file, identifier) {
   ]);
 }
 
-await mkdir("dist", { recursive: true });
-const stage = await mkdtemp(resolve("dist/.stage-"));
-try {
-  const inputs = await prepareReleaseInputs(stage, target);
-  const app = join(stage, appName);
-  const files = releaseFiles(target, stage);
-  const root = join(app, layout.contents);
-  for (const folder of ["Resources", "Helpers"]) {
-    await mkdir(join(root, folder), { recursive: true });
+export async function runDesktopBundle() {
+  const target = resolveDesktopTarget();
+  const layout = bundleLayout(target);
+  const appName = layout.directory;
+  const webOrigin = readReleaseSite();
+
+  await mkdir("dist", { recursive: true });
+  const stage = await mkdtemp(resolve("dist/.stage-"));
+  try {
+    const inputs = await prepareReleaseInputs(stage, target);
+    const app = join(stage, appName);
+    const files = releaseFiles(target, stage);
+    const root = join(app, layout.contents);
+    for (const folder of ["Resources", "Helpers"]) {
+      await mkdir(join(root, folder), { recursive: true });
+    }
+    if (!layout.windows) {
+      await mkdir(join(root, "MacOS"));
+      const info = join(root, "Info.plist");
+      await writeFile(info, buildInfoPlist());
+      run("/usr/bin/plutil", ["-lint", info]);
+    }
+    runGo(planRelease({ target, webOrigin, output: join(root, layout.host) }), {
+      cwd: inputs.host,
+    });
+    for (const helper of DESKTOP_HELPERS) {
+      const filename = layout.helper(helper);
+      const file = join(root, "Helpers", filename);
+      await copyFile(join(inputs.runtime, filename), file);
+      if (layout.windows) continue;
+      // Strip only the staged Node binary and keep its exports for native addons.
+      if (helper === "node") run("/usr/bin/strip", ["-S", "-x", file]);
+      sign(file, bundleId + "." + helper);
+    }
+    if (!layout.windows) {
+      await copyFile("resources/icon.icns", join(root, "Resources", "icon.icns"));
+    }
+    await copyFile(inputs.worker, join(root, "Resources", "agent.mjs"));
+    await writeNotices(join(root, "Resources", "licenses"), inputs);
+    if (!layout.windows) sign(app, bundleId);
+    await verifyExtractedBundle({ appDir: app, target, webOrigin });
+    if (layout.windows) {
+      run(join(process.env.SystemRoot, "System32", "tar.exe"), [
+        "-a",
+        "-c",
+        "-f",
+        files.zipPath,
+        "-C",
+        stage,
+        appName,
+      ]);
+    } else {
+      run("/usr/bin/ditto", [
+        "-c",
+        "-k",
+        "--keepParent",
+        "--norsrc",
+        "--noextattr",
+        app,
+        files.zipPath,
+      ]);
+    }
+    await writeReleaseManifest(files, app, target);
+    await extractAndVerifyBundle({ directory: stage, target, webOrigin });
+    const names = [appName, basename(files.zipPath), basename(files.manifestPath)];
+    await publishOutputs({ stage, destination: "dist", names });
+    console.log("Built " + names.join(", "));
+  } finally {
+    await rm(stage, { recursive: true, force: true });
   }
-  if (!layout.windows) {
-    await mkdir(join(root, "MacOS"));
-    const info = join(root, "Info.plist");
-    await writeFile(info, plist);
-    run("/usr/bin/plutil", ["-lint", info]);
-  }
-  runGo(planRelease({ target, webOrigin, output: join(root, layout.host) }), {
-    cwd: inputs.host,
-  });
-  for (const helper of DESKTOP_HELPERS) {
-    const filename = layout.helper(helper);
-    const file = join(root, "Helpers", filename);
-    await copyFile(join(inputs.runtime, filename), file);
-    if (layout.windows) continue;
-    // Strip only the staged Node binary and keep its exports for native addons.
-    if (helper === "node") run("/usr/bin/strip", ["-S", "-x", file]);
-    sign(file, id + "." + helper);
-  }
-  if (!layout.windows) await copyFile("resources/icon.icns", join(root, "Resources", "icon.icns"));
-  await copyFile(inputs.worker, join(root, "Resources", "agent.mjs"));
-  await writeNotices(join(root, "Resources", "licenses"), inputs);
-  if (!layout.windows) sign(app, id);
-  await verifyExtractedBundle({ appDir: app, target, webOrigin });
-  if (layout.windows)
-    run(join(process.env.SystemRoot, "System32", "tar.exe"), [
-      "-a",
-      "-c",
-      "-f",
-      files.zipPath,
-      "-C",
-      stage,
-      appName,
-    ]);
-  else
-    run("/usr/bin/ditto", [
-      "-c",
-      "-k",
-      "--keepParent",
-      "--norsrc",
-      "--noextattr",
-      app,
-      files.zipPath,
-    ]);
-  await writeReleaseManifest(files, app, target);
-  await extractAndVerifyBundle({ directory: stage, target, webOrigin });
-  const names = [appName, basename(files.zipPath), basename(files.manifestPath)];
-  await publishOutputs({ stage, destination: "dist", names });
-  console.log("Built " + names.join(", "));
-} finally {
-  await rm(stage, { recursive: true, force: true });
+}
+
+if (import.meta.main) {
+  await runDesktopBundle();
 }

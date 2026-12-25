@@ -88,7 +88,7 @@ function run(command, args, env = process.env, capture = false) {
   return result.stdout?.trim();
 }
 
-async function main(task) {
+export async function runCompose(task) {
   if (!["up", "setup", "down"].includes(task)) throw new Error("Expected up, setup or down.");
   const endpoint = run(
     "docker",
@@ -147,7 +147,7 @@ async function main(task) {
 
 if (import.meta.main) {
   try {
-    await main(process.argv[2]);
+    await runCompose(process.argv[2]);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

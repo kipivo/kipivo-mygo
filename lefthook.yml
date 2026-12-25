@@ -11,7 +11,7 @@ pre-commit:
       run: test -z "$(gofmt -l {staged_files})"
     - name: rustfmt
       glob: "*.rs"
-      run: node scripts/workspace/check-rust.mjs fmt
+      run: node scripts/cli.mjs check rust fmt
 
 pre-push:
   jobs:

@@ -27,6 +27,8 @@ const expectedEntries = {
   "apps/web": { "@kipivo/auth": "@kipivo/auth/client", "@kipivo/contract": "@kipivo/contract/api" },
 };
 
+const scriptOnlyDevDependencies = new Set(["citty", "picocolors", "semver", "smol-toml", "yaml"]);
+
 function isBrowserCompatible(unit, file) {
   switch (unit) {
     case "apps/desktop":
@@ -128,6 +130,9 @@ export function checkWorkspaceArchitecture(root) {
       for (const [name, version] of Object.entries(pkg[section] ?? {})) {
         const production = section !== "devDependencies";
         if (production) declared.add(name);
+        if (scriptOnlyDevDependencies.has(name) && (production || unit !== "apps/desktop")) {
+          errors.push(`${manifest}: keep "${name}" limited to root/desktop script devDependencies`);
+        }
         if (!name.startsWith("@kipivo/")) {
           if (packages.has(name) || version.startsWith("workspace:")) {
             errors.push(`${manifest}: forbidden dependency "${name}"`);
@@ -206,6 +211,12 @@ export function checkWorkspaceArchitecture(root) {
         if (spec.startsWith("@tauri-apps/")) {
           errors.push(`${location}: Tauri imports are not used in this MyGo workspace ("${spec}")`);
         }
+        const pkgRoot = spec.startsWith("@") ? spec.split("/", 2).join("/") : spec.split("/", 1)[0];
+        if (scriptOnlyDevDependencies.has(pkgRoot)) {
+          errors.push(
+            `${location}: keep "${pkgRoot}" inside workspace/desktop scripts, not "${unit}/src"`,
+          );
+        }
         if (browser && isServerImport(spec)) {
           errors.push(`${location}: runtime-specific import "${spec}"`);
         }
@@ -215,12 +226,17 @@ export function checkWorkspaceArchitecture(root) {
   return errors;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const errors = checkWorkspaceArchitecture(path.resolve(import.meta.dirname, "../.."));
+export function runArchitectureChecks(root = path.resolve(import.meta.dirname, "../..")) {
+  const errors = checkWorkspaceArchitecture(root);
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exitCode = 1;
-  } else {
-    console.log("Architecture checks passed.");
+    return false;
   }
+  console.log("Architecture checks passed.");
+  return true;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runArchitectureChecks();
 }

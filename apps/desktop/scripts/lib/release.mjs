@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parse as parseToml } from "smol-toml";
 import manifest from "../../package.json" with { type: "json" };
 import pins from "../release.json" with { type: "json" };
 
 // The locally built helper reports CARGO_PKG_VERSION. Read the literal package
 // version without requiring Cargo on machines that only inspect an archive.
-const cargo = readFileSync(new URL("../../../../crates/core/Cargo.toml", import.meta.url), "utf8");
-const pkg = cargo.split(/^\[package\]\s*$/m)[1]?.split(/^\[/m, 1)[0];
+const cargo = parseToml(
+  readFileSync(new URL("../../../../crates/core/Cargo.toml", import.meta.url), "utf8"),
+);
 
 export const appVersion = manifest.version;
 export const buildNumber = pins.buildNumber;
@@ -16,7 +18,7 @@ if (!/^\d+\.\d+\.\d+$/.test(appVersion) || !Number.isSafeInteger(buildNumber) ||
 export const helperVersions = Object.freeze({
   node: pins.node,
   rg: pins.ripgrep,
-  "kipivo-core": pkg?.match(/^version\s*=\s*"([^"]+)"/m)?.[1],
+  "kipivo-core": typeof cargo.package?.version === "string" ? cargo.package.version : undefined,
 });
 for (const [name, version] of Object.entries(helperVersions)) {
   if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version))
@@ -42,6 +44,32 @@ export function releaseFiles(target, directory = "dist") {
   return { zipPath: prefix + ".zip", manifestPath: prefix + ".release.json" };
 }
 
+export function helperDownloadInfo(tool, version, triple, nodePlatform) {
+  const windows = triple.includes("-windows-");
+  const extension = windows ? ".zip" : ".tar.gz";
+  if (tool === "node") {
+    const base = `node-v${version}-${nodePlatform}`;
+    const archive = base + extension;
+    return {
+      base,
+      archive,
+      url: `https://nodejs.org/dist/v${version}/${archive}`,
+      windows,
+    };
+  }
+  if (tool === "rg") {
+    const base = `ripgrep-${version}-${triple}`;
+    const archive = base + extension;
+    return {
+      base,
+      archive,
+      url: `https://github.com/BurntSushi/ripgrep/releases/download/${version}/${archive}`,
+      windows,
+    };
+  }
+  throw new Error("Unknown downloadable helper: " + tool);
+}
+
 // Only the download catalog accepts platform aliases. Desktop builds still
 // require the host and architecture approved by resolveDesktopTarget.
 export function toolReleases(target, targets = pins.targets) {
@@ -54,30 +82,23 @@ export function toolReleases(target, targets = pins.targets) {
     if (!/^[a-f0-9]{64}$/.test(entry[name]))
       throw new Error("Invalid SHA-256 for " + name + " on " + triple);
   }
-  const windows = triple.includes("-windows-");
-  const extension = windows ? ".zip" : ".tar.gz";
-  const node = "node-v" + helperVersions.node + "-" + entry.nodePlatform;
-  const rg = "ripgrep-" + helperVersions.rg + "-" + triple;
+  const node = helperDownloadInfo("node", helperVersions.node, triple, entry.nodePlatform);
+  const rg = helperDownloadInfo("rg", helperVersions.rg, triple, entry.nodePlatform);
   return {
     node: {
-      archive: node + extension,
-      url: "https://nodejs.org/dist/v" + helperVersions.node + "/" + node + extension,
+      archive: node.archive,
+      url: node.url,
       hash: entry.node,
-      binary: node + (windows ? "/node.exe" : "/bin/node"),
-      license: node + "/LICENSE",
+      binary: node.base + (node.windows ? "/node.exe" : "/bin/node"),
+      license: node.base + "/LICENSE",
       notice: helperNotices.node,
     },
     rg: {
-      archive: rg + extension,
-      url:
-        "https://github.com/BurntSushi/ripgrep/releases/download/" +
-        helperVersions.rg +
-        "/" +
-        rg +
-        extension,
+      archive: rg.archive,
+      url: rg.url,
       hash: entry.rg,
-      binary: rg + (windows ? "/rg.exe" : "/rg"),
-      license: rg + "/LICENSE-MIT",
+      binary: rg.base + (rg.windows ? "/rg.exe" : "/rg"),
+      license: rg.base + "/LICENSE-MIT",
       notice: helperNotices.rg,
     },
   };

@@ -37,7 +37,8 @@ jobs:
           if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null &&
             git diff --quiet "$BASE" HEAD -- \
               apps/desktop/ crates/ internal/ packages/agent/ packages/tsconfig/ \
-              scripts/architecture-checks/ scripts/workspace/ tests/fixtures/ \
+              scripts/architecture-checks/ scripts/workspace/ scripts/commands/ scripts/cli.mjs \
+              tests/fixtures/ \
               .github/actions/setup-workspace/ .github/workflows/ \
               'Cargo.*' 'go.*' package.json 'pnpm-*.yaml' turbo.json mise.toml; then
             desktop=false
