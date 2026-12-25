@@ -1,0 +1,25 @@
+apps/desktop/src/features/settings/settings-models.tsx
+  s_0ff1841af4e6cc::t_64016ae7baaa92 1,6,15-46,68,201-205,327,372,379
+apps/relay/src/server.ts
+  s_0ff1841af4e6cc::t_4a521e965722f2 9-10,67-79,81-89,96-102,105-113,149,153,157,159-160
+internal/host/source_cli.go
+  s_0ff1841af4e6cc::t_c74a43e4af7088 11-31,36,72
+packages/agent/src/kernel.ts
+  s_0ff1841af4e6cc::t_189a854909325f 22-23,37,50-66,94-97,115,133-172,196,199,226-268,290,307,329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "f489173fe107aebfb70803d967eafb5f21bad1ac",
+  "prompts": {},
+  "sessions": {
+    "s_0ff1841af4e6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac51-1ec8-7593-b95a-ceaae3acae3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
