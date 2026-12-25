@@ -1,0 +1,61 @@
+.github/actions/setup-workspace/action.yml
+  s_0ff1841af4e6cc::t_93bb3706f0ce3d 2,5,10-13,18-24,29,31-32,35
+.github/workflows/ci.yml
+  s_0ff1841af4e6cc::t_72f516ee03be02 43,48,128-129,132-133
+.github/workflows/release.yml
+  s_0ff1841af4e6cc::t_f8f82a9de08fdc 47,50,54,65,68
+apps/desktop/desktop_e2e_test.go
+  s_0ff1841af4e6cc::t_4b7fc10591556a 319
+apps/desktop/pi_test.go
+  s_0ff1841af4e6cc::t_b97c666305009e 59
+apps/desktop/scripts/check-host.mjs
+  s_0ff1841af4e6cc::t_1904d2821ab309 23
+apps/desktop/scripts/lib/preflight.mjs
+  s_0ff1841af4e6cc::t_deec1105acc521 26
+apps/desktop/scripts/lib/preflight.test.mjs
+  s_0ff1841af4e6cc::t_0815b03845a8cf 12,39
+compose.yaml
+  s_0ff1841af4e6cc::t_042c022a962132 7
+docker/Dockerfile.api
+  s_0ff1841af4e6cc::t_84f1273bf70241 1-2,4-5,9,17,26-28
+docker/Dockerfile.relay
+  s_0ff1841af4e6cc::t_17f1044589b623 1-2,4-5,9,14,20
+docker/Dockerfile.web
+  s_0ff1841af4e6cc::t_ddda086ee6efb5 1-2,4-5,9,19,29
+lefthook.yml
+  s_0ff1841af4e6cc::t_a9c41bcd006943 6,8,19
+package.json
+  s_0ff1841af4e6cc::t_eaab80cb68e6f6 4-74,77,79-84,86-92,96-99,103,111-114,116-117,145,148-151
+scripts/commands/check.mjs
+  s_0ff1841af4e6cc::t_61d0bffbfd47c7 22,31
+scripts/commands/doctor.mjs
+  s_0ff1841af4e6cc::t_63cd0a10668a1c 7
+scripts/workspace/skills.mjs
+  s_0ff1841af4e6cc::t_caf7213319d7f1 42,72
+skills/kipivo-api/SKILL.md
+  s_0ff1841af4e6cc::t_ec3b1181fbe971 10,17
+skills/kipivo-api/references/database.md
+  s_0ff1841af4e6cc::t_d72db26f5c028a 3-5
+skills/kipivo-desktop/SKILL.md
+  s_0ff1841af4e6cc::t_c797e90771c33e 8,14
+skills/kipivo-desktop/references/i18n.md
+  s_0ff1841af4e6cc::t_4ccbb40cf3e2d5 7
+skills/kipivo-desktop/references/packaging.md
+  s_0ff1841af4e6cc::t_7d3a432d8cc6dc 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "89de16a9ab27a88b9876afb55b0833a90ec7e0f1",
+  "prompts": {},
+  "sessions": {
+    "s_0ff1841af4e6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac51-1ec8-7593-b95a-ceaae3acae3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
