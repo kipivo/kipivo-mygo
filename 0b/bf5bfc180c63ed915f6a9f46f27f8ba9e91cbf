@@ -1,0 +1,22 @@
+.github/workflows/ci.yml
+  h_f0766e80fd3864 62,67-68,74-77,91,152-153
+.github/workflows/release.yml
+  h_f0766e80fd3864 37,72,89
+crates/core/src/sandbox.rs
+  h_f0766e80fd3864 1-3,7,102,119,209,233
+crates/core/tests/git.rs
+  h_f0766e80fd3864 147,152
+tests/web.spec.ts
+  h_f0766e80fd3864 6-17,24-31,165,192,198-204,236,238,490,495,543-545,552-554,616-621,706,711,757-759
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "0bbf5bfc180c63ed915f6a9f46f27f8ba9e91cbf",
+  "prompts": {},
+  "humans": {
+    "h_f0766e80fd3864": {
+      "author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
