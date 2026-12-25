@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { loadEnvFile } from "node:process";
 
 export async function runStartService(name) {
   if (name !== "web" && name !== "api") throw new Error("Expected web or api");
-  const file = new URL("../../.env", import.meta.url);
+  const file = resolve(import.meta.dirname, "../../.env");
   if (existsSync(file)) loadEnvFile(file);
 
   const { env } = process;

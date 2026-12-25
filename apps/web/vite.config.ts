@@ -28,7 +28,7 @@ export default defineConfig(({ command, mode }) => {
       voidmix(),
       tailwindcss(),
       tanstackStart({ router }),
-      command === "build" && nitro({ preset: "node-server", publicAssets: [{ dir: publicDir }] }),
+      command === "build" && nitro({ preset: "bun", publicAssets: [{ dir: publicDir }] }),
       react(),
     ],
     server: { host: "127.0.0.1", port: WEB_PORT, strictPort: true, cors: false },

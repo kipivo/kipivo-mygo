@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --import ../../scripts/workspace/typescript.mjs src/index.ts",
-    "build": "vite build",
-    "start": "node dist/index.mjs",
-    "test": "vitest run --project relay",
+    "dev": "bun --no-env-file src/index.ts",
+    "build": "bun build src/index.ts --target=bun --minify --outfile=dist/index.mjs",
+    "start": "bun --no-env-file dist/index.mjs",
+    "test": "vitest run --root ../.. --project relay",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -18,7 +18,6 @@
     "@types/node": "catalog:dev",
     "@types/ws": "catalog:dev",
     "typescript": "catalog:dev",
-    "vite": "catalog:dev",
     "vitest": "catalog:dev"
   }
 }

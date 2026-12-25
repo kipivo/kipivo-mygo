@@ -9,10 +9,10 @@
     "./web": "./src/web.ts"
   },
   "scripts": {
-    "generate": "node scripts/generate.mjs",
-    "postinstall": "node scripts/generate.mjs",
+    "generate": "bun scripts/generate.mjs",
+    "postinstall": "bun scripts/generate.mjs",
     "test": "vitest run --project @kipivo/i18n",
-    "typecheck": "node scripts/generate.mjs && tsc --noEmit"
+    "typecheck": "bun scripts/generate.mjs && tsc --noEmit"
   },
   "dependencies": {
     "@voidmix/intl": "catalog:"

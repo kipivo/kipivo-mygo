@@ -1,11 +1,5 @@
-FROM oven/bun:1.5.0-slim AS bun
-
-FROM node:24-slim AS base
-COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
-COPY --from=bun /usr/local/bin/bunx /usr/local/bin/bunx
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /app
-
-FROM base AS build
 COPY package.json bun.lock bunfig.toml tsconfig.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY packages/auth/package.json packages/auth/package.json
@@ -24,10 +18,10 @@ COPY packages/protocol packages/protocol
 COPY packages/tsconfig packages/tsconfig
 
 RUN bun run --filter api build
-RUN bun build packages/db/src/migrate.ts --target=node --minify --outfile=/tmp/db-runtime/src/migrate.mjs && \
+RUN bun build packages/db/src/migrate.ts --target=bun --minify --outfile=/tmp/db-runtime/src/migrate.mjs && \
     cp -R packages/db/drizzle /tmp/db-runtime/drizzle
 
-FROM node:24-slim AS runtime
+FROM oven/bun:1.5.0-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=::
@@ -37,4 +31,4 @@ COPY --from=build /app/apps/api/.output /app/apps/api/.output
 COPY --from=build /tmp/db-runtime /app/packages/db
 
 EXPOSE 3101
-CMD ["node", "apps/api/.output/server/index.mjs"]
+CMD ["bun", "--no-env-file", "apps/api/.output/server/index.mjs"]

@@ -131,8 +131,13 @@ const startCommand = defineCommand({
     service: { type: "positional", description: "Service to start: web or api", required: true },
   },
   async run({ args }) {
-    const { runStartService } = await import("./workspace/start.mjs");
-    await runStartService(String(args.service));
+    const { runCheck } = await import("./workspace/check.mjs");
+    process.exitCode = await runCheck([
+      "bun",
+      "--no-env-file",
+      path.join(root, "scripts/workspace/start.mjs"),
+      String(args.service),
+    ]);
   },
 });
 

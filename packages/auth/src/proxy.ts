@@ -53,7 +53,7 @@ export const trustedProxyIps = z
     return peers;
   });
 
-// Nitro's Node adapter exposes the connected peer on request.ip.
+// Nitro exposes the directly connected peer on request.ip.
 export function clientIp(request: Request & { ip?: string }, trustedPeers: BlockList) {
   const peer = request.ip;
   if (!peer || !isIP(peer)) return;

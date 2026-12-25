@@ -13,7 +13,7 @@ The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux 
 | Path                                                    | Role                                                                                                                  |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `apps/desktop`                                          | MyGo desktop entry (`main.go`), React WebView (`src/`) and desktop builds (`scripts/`)                                |
-| [`packages/agent`](packages/agent/)                     | Node.js 24 worker for Pi, model profiles, context and project tools                                                   |
+| [`packages/agent`](packages/agent/)                     | Bun AOT worker for Pi, model profiles, context and project tools                                                      |
 | [`internal/agent`](internal/agent/)                     | Go event handling and reply assembly shared by foreground chats and background tasks                                  |
 | `internal/{window,ui,host,diff,browser}`                | Root Go module packages for windowing, native tray UI, desktop host, pure Go diff engine, and isolated Chrome browser |
 | `apps/web`                                              | TanStack Start web application and account views                                                                      |
@@ -80,6 +80,8 @@ The app saves **unencrypted local files** under `~/.kipivo-mygo/desktop`, with p
 Switching accounts clears drafts, grants, active projects and terminal tabs. If a saved session cannot be verified at startup, use local chat without history or tasks until verification succeeds. Local files, CLI credentials, shell history and provider settings share the same operating system user. Models may retain submitted prompts and permitted tool results under their own policies.
 
 ## Develop
+
+The API, web app, relay and database migrations run on Bun 1.5.0. Their production images use Bun throughout. Node.js 24 is still required for workspace tools, tests and desktop automation. See [the API deployment guide](./docs/services/database-and-api.md#railway-api-deployment) for the packaged migration command.
 
 Use macOS with Xcode Command Line Tools, Go 1.27.3, Node.js 24.24.0, Bun 1.5.0 and a Rust toolchain with Cargo. Install the Rust target matching Node's architecture (`aarch64-apple-darwin` or `x86_64-apple-darwin`). Desktop commands build the Go host with CGO disabled and ignore settings from `go env -w` and parent Go workspaces. Export any required Go cache or proxy settings in your shell.
 

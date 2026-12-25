@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -16,7 +16,8 @@ export function runTurbo(args = []) {
 
   // Only share deterministic workspace tasks. Keep native targets local to each checkout.
   env.TURBO_CACHE_DIR ??= env.CI ? ".turbo/cache" : path.join(base, "kipivo-mygo", "turbo");
-  env.KIPIVO_BUILD_PLATFORM = `${platform}-${arch}-${process.version}`;
+  const bun = execFileSync("bun", ["--version"], { encoding: "utf8" }).trim();
+  env.KIPIVO_BUILD_PLATFORM = `${platform}-${arch}-${process.version}-bun${bun}`;
 
   const turbo = createRequire(import.meta.url).resolve("turbo");
   const result = spawnSync(process.execPath, [turbo, "run", ...args], {

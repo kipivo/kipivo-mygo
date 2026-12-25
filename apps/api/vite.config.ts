@@ -16,7 +16,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       nitro({
-        preset: "node-server",
+        preset: "bun",
         serverEntry: "./src/index.ts",
         plugins: ["./src/database.ts"],
       }),

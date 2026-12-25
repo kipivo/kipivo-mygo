@@ -1,26 +1,48 @@
 import assert from "node:assert/strict";
+import { fork } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import type { AddressInfo } from "node:net";
+import { once } from "node:events";
 import {
   RelayErrorCode,
+  relayMaxPayloadBytes,
   relaySubprotocol,
   relayTicketProtocolPrefix,
   signRelayTicket,
   type RelayRole,
   type RelayServerMessage,
 } from "@kipivo/protocol/relay";
-import { test } from "vitest";
+import { test, type TestContext } from "vitest";
 import { WebSocket } from "ws";
-import { createRelayServer, resolveRelayConfig } from "./server.js";
+import { type RelayServerOptions, resolveRelayConfig } from "./server.js";
 
 const secret = "relay-test-ticket-secret-must-be-32-chars-minimum";
 
-async function startServer(ticketSecret?: string) {
-  const server = createRelayServer({ ticketSecret });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
+async function startServer(
+  onTestFinished: TestContext["onTestFinished"],
+  options: RelayServerOptions = {},
+) {
+  const server = fork(new URL("../scripts/test-server.mjs", import.meta.url), {
+    execPath: "bun",
+    execArgv: ["--no-env-file"],
+    serialization: "json",
+    env: { PATH: process.env.PATH },
+  });
+  const exited = once(server, "exit");
+  onTestFinished(async () => {
+    if (server.connected) server.disconnect();
+    const [code] = await exited;
+    assert.equal(code, 0);
+  });
+  const ready = once(server, "message");
+  server.send(options);
+  const [port] = await Promise.race([
+    ready,
+    exited.then(() => {
+      throw new Error("Bun relay exited before listening");
+    }),
+  ]);
+  assert(Number.isInteger(port) && port > 0);
   return {
-    server,
     httpBase: `http://127.0.0.1:${port}`,
     wsUrl: `ws://127.0.0.1:${port}/ws`,
   };
@@ -76,8 +98,7 @@ async function issueTicket(input: {
 test("serves /health and rejects /ws without a configured secret or valid ticket", async ({
   onTestFinished,
 }) => {
-  const unconfigured = await startServer();
-  onTestFinished(() => new Promise<void>((resolve) => unconfigured.server.close(() => resolve())));
+  const unconfigured = await startServer(onTestFinished);
 
   const health = await fetch(`${unconfigured.httpBase}/health`);
   assert.equal(health.status, 200);
@@ -97,8 +118,7 @@ test("serves /health and rejects /ws without a configured secret or valid ticket
 test("enforces one-time ticket auth, per-user isolation, and web-to-daemon routing", async ({
   onTestFinished,
 }) => {
-  const { server, httpBase, wsUrl } = await startServer(secret);
-  onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const { httpBase, wsUrl } = await startServer(onTestFinished, { ticketSecret: secret });
 
   const health = await fetch(`${httpBase}/health`);
   assert.deepEqual(await health.json(), { ok: true, service: "relay", configured: true });
@@ -115,6 +135,7 @@ test("enforces one-time ticket auth, per-user isolation, and web-to-daemon routi
   const webA = new WebSocket(wsUrl, [relaySubprotocol, `${relayTicketProtocolPrefix}${webTicket}`]);
   onTestFinished(() => webA.terminate());
   const webReady = await nextMessage(webA);
+  assert.equal(webA.protocol, relaySubprotocol);
   assert.deepEqual(webReady, { type: "ready", userId: "user-a", role: "web", devices: [] });
 
   // Replaying the exact same ticket is rejected with 401.
@@ -237,18 +258,13 @@ test("resolves host, port, and optional ticket secret from environment", () => {
 test("enforces room connection and pending request limits and evicts unresponsive zombie sockets", async ({
   onTestFinished,
 }) => {
-  const server = createRelayServer({
+  const { wsUrl } = await startServer(onTestFinished, {
     ticketSecret: secret,
     heartbeatIntervalMs: 40,
     maxWebClientsPerUser: 1,
     maxDaemonsPerUser: 1,
     maxPendingPerRoom: 1,
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())));
-  const { port } = server.address() as AddressInfo;
-  const wsUrl = `ws://127.0.0.1:${port}/ws`;
-
   const webTicket1 = await issueTicket({ sub: "user-cap", role: "web" });
   const web1 = new WebSocket(wsUrl, [
     relaySubprotocol,
@@ -317,4 +333,16 @@ test("enforces room connection and pending request limits and evicts unresponsiv
   // Because autoPong is false, the heartbeat timer terminates the zombie daemon and notifies web1.
   const offline = await nextMessage(web1);
   assert.deepEqual(offline, { type: "devices", devices: [] });
+});
+
+test("a message over the payload limit closes only its connection", async ({ onTestFinished }) => {
+  const { httpBase, wsUrl } = await startServer(onTestFinished, { ticketSecret: secret });
+  const ticket = await issueTicket({ sub: "user-size", role: "web" });
+  const ws = new WebSocket(wsUrl, [relaySubprotocol, relayTicketProtocolPrefix + ticket]);
+  onTestFinished(() => ws.terminate());
+  await nextMessage(ws);
+  const closed = once(ws, "close");
+  ws.send("x".repeat(relayMaxPayloadBytes + 1));
+  assert.equal((await closed)[0], 1009);
+  assert.equal((await fetch(httpBase + "/health")).status, 200);
 });

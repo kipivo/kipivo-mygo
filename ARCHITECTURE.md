@@ -2,6 +2,12 @@
 
 Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with an independent desktop application powered by a Go host, a replaceable MyGo WebView layer, a standalone Bun 1.5 AOT-compiled `kipivo-agent` worker, and a single bundled Rust helper (`kipivo-core`).
 
+## Service runtimes
+
+The API and web app use Nitro's Bun preset. Bun runs Vite for local development and production builds. The relay is a standalone Bun bundle using Bun's WebSocket compatibility layer. The service images build and run on the pinned Bun release. Node.js 24 remains a development dependency for workspace automation, Vitest, Playwright and desktop tooling.
+
+The API image includes a separate Bun migration bundle and its SQL files. Run it as a [pre-deploy step](./docs/services/database-and-api.md#railway-api-deployment) against the selected database. API startup checks connectivity without changing the schema.
+
 ## Workspace Units
 
 | Unit                | Role                                                                              | Allowed internal dependencies                                                                         |

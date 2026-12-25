@@ -45,9 +45,9 @@ Review the migration SQL and confirm the database target before running `bun run
 
 ### Railway API deployment
 
-Build the API service from the repository root with [docker/Dockerfile.api](../../docker/Dockerfile.api). Set its pre-deploy command to `node packages/db/src/migrate.mjs` and its health check path to `/api/health`. Leave the start command unset so Railway uses the image's `CMD`.
+Build the API service from the repository root with [docker/Dockerfile.api](../../docker/Dockerfile.api). Set its pre-deploy command to `bun packages/db/src/migrate.mjs` and its health check path to `/api/health`. Leave the start command unset so Railway uses the image's `CMD`.
 
-The runtime image contains the bundled migration entry point and the Drizzle migrations under `/app/packages/db`. The workspace command `bun run db:migrate` requires TypeScript sources and a loader that are only available in a checkout.
+Bun runs the bundled migration entry point and reads the Drizzle migrations under `/app/packages/db`. In a checkout, `bun run db:migrate` runs the TypeScript source directly. Keep the pre-deploy command in sync with the runtime image when rolling back across runtime versions.
 
 ## Device sign-in, preference sync and OpenAPI
 

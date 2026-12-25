@@ -107,6 +107,10 @@ export function createRelayServer(options: RelayServerOptions = {}) {
       liveness.set(ws, true);
     };
     markAlive();
+    // Protocol and payload errors belong to the offending connection.
+    ws.on("error", () => {
+      if (ws.readyState === WebSocket.OPEN) ws.terminate();
+    });
     ws.on("pong", markAlive);
     ws.on("message", markAlive);
   }

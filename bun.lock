@@ -89,7 +89,6 @@
         "@types/node": "catalog:dev",
         "@types/ws": "catalog:dev",
         "typescript": "catalog:dev",
-        "vite": "catalog:dev",
         "vitest": "catalog:dev",
       },
     },
