@@ -1,6 +1,7 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { bool, obj, opt, str } from "@earendil-works/pi-schema";
 import type { NativeTools } from "./native-tools.js";
+import { formatToolOutput, type OutputStore } from "./spill.js";
 
 const args = obj({
   pattern: str({ minLength: 1, maxLength: 512, description: "Single-line search pattern" }),
@@ -11,6 +12,7 @@ const args = obj({
 export function searchTool(
   native: NativeTools,
   read: (path: string) => Promise<string>,
+  store?: OutputStore,
 ): AgentTool<typeof args> {
   return {
     name: "search",
@@ -25,7 +27,6 @@ export function searchTool(
         const matches: string[] = [];
         let current: string | undefined;
         let lines: string[] | undefined;
-        let size = 0;
         let truncated = result.truncated;
         for (const record of result.text.split("\n")) {
           signal?.throwIfAborted();
@@ -54,16 +55,23 @@ export function searchTool(
           const text = line.trimEnd();
           const match =
             file + ":" + n + ":" + (text.length > 400 ? text.slice(0, 399) + "…" : text);
-          if (matches.length === 40 || size + match.length > 7900) {
+          if (matches.length === 40) {
             truncated = true;
             break;
           }
           matches.push(match);
-          size += match.length + 1;
         }
         if (truncated) matches.push("[truncated; narrow the pattern]");
+        const joined = matches.join("\n");
         return {
-          content: [{ type: "text", text: matches.join("\n") || "No matches." }],
+          content: [
+            {
+              type: "text",
+              text: joined
+                ? formatToolOutput({ store, tool: "search", text: joined, truncated })
+                : "No matches.",
+            },
+          ],
           details: undefined,
         };
       } catch {

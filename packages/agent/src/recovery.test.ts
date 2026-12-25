@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { test } from "vitest";
+import { classifyRecovery, createRecoveryAttempted } from "./recovery.js";
+
+function errorMessage(errorText: string): AssistantMessage {
+  return {
+    role: "assistant",
+    content: [],
+    api: "openai-completions",
+    provider: "kipivo",
+    model: "sample",
+    usage: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 0,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    },
+    stopReason: "error",
+    errorMessage: errorText,
+    timestamp: 0,
+  };
+}
+
+test("classifyRecovery triggers compact once on provider context overflow errors", () => {
+  const attempted = createRecoveryAttempted();
+  const samples = [
+    "400 context_length_exceeded: maximum context length is 128000 tokens",
+    "prompt is too long: 213462 tokens > 200000 maximum",
+    "The input token count (1196265) exceeds the maximum number of tokens allowed",
+  ];
+  for (const sample of samples) {
+    const fresh = createRecoveryAttempted();
+    assert.deepEqual(
+      classifyRecovery({
+        attempted: fresh,
+        message: errorMessage(sample),
+        contextWindow: 128_000,
+        hasStreamedOutput: false,
+      }),
+      { kind: "compact" },
+    );
+  }
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage(samples[0]!),
+      hasStreamedOutput: false,
+    }),
+    { kind: "compact" },
+  );
+  // Never retries the same recovery action twice in one request step.
+  assert.equal(
+    classifyRecovery({
+      attempted,
+      message: errorMessage(samples[0]!),
+      hasStreamedOutput: false,
+    }),
+    undefined,
+  );
+});
+
+test("classifyRecovery triggers strip_thinking on thinking signature rejections and ignores normal 400s", () => {
+  const attempted = createRecoveryAttempted();
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("messages.2.content.0: Invalid signature in thinking block"),
+      hasStreamedOutput: false,
+    }),
+    { kind: "strip_thinking" },
+  );
+  assert.equal(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("messages.2.content.0: Invalid signature in thinking block"),
+      hasStreamedOutput: false,
+    }),
+    undefined,
+  );
+  // Partial streamed output disables request-level retry.
+  assert.equal(
+    classifyRecovery({
+      attempted: createRecoveryAttempted(),
+      message: errorMessage("prompt is too long"),
+      hasStreamedOutput: true,
+    }),
+    undefined,
+  );
+  // Unrelated 400s must not trigger any recovery.
+  for (const benign of [
+    "Invalid parameter: temperature must be between 0 and 2",
+    "401 Unauthorized",
+    "429 Too Many Requests",
+  ]) {
+    assert.equal(
+      classifyRecovery({
+        attempted: createRecoveryAttempted(),
+        message: errorMessage(benign),
+        hasStreamedOutput: false,
+      }),
+      undefined,
+    );
+  }
+});

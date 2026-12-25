@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { once } from "node:events";
 import { chmod, lstat, mkdtemp, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
@@ -148,4 +150,147 @@ test("providers persist api protocol and reasoningEffort and support live connec
   });
   assert.equal(probe.ok, true);
   assert.ok(probe.latencyMs >= 1);
+});
+
+test("providers support anthropic-messages and google-generative-ai protocols and reject unknown apis", async () => {
+  const root = await workspace();
+  await assert.rejects(settings(root, { ...save, api: "unknown-protocol" }));
+
+  const server = createServer(async (request, response) => {
+    for await (const _chunk of request) {
+      // drain
+    }
+    if (request.url?.includes("/v1/messages")) {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.write(
+        "event: message_start\ndata: " +
+          JSON.stringify({
+            type: "message_start",
+            message: {
+              id: "msg_1",
+              type: "message",
+              role: "assistant",
+              model: "claude-test",
+              content: [],
+              stop_reason: null,
+              usage: { input_tokens: 4, output_tokens: 1 },
+            },
+          }) +
+          "\n\n",
+      );
+      response.write(
+        "event: content_block_start\ndata: " +
+          JSON.stringify({
+            type: "content_block_start",
+            index: 0,
+            content_block: { type: "text", text: "" },
+          }) +
+          "\n\n",
+      );
+      response.write(
+        "event: content_block_delta\ndata: " +
+          JSON.stringify({
+            type: "content_block_delta",
+            index: 0,
+            delta: { type: "text_delta", text: "OK" },
+          }) +
+          "\n\n",
+      );
+      response.write(
+        "event: content_block_stop\ndata: " +
+          JSON.stringify({ type: "content_block_stop", index: 0 }) +
+          "\n\n",
+      );
+      response.write(
+        "event: message_delta\ndata: " +
+          JSON.stringify({
+            type: "message_delta",
+            delta: { stop_reason: "end_turn" },
+            usage: { output_tokens: 2 },
+          }) +
+          "\n\n",
+      );
+      response.end(
+        "event: message_stop\ndata: " + JSON.stringify({ type: "message_stop" }) + "\n\n",
+      );
+      return;
+    }
+    if (request.url?.includes("streamGenerateContent")) {
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(
+        "data: " +
+          JSON.stringify({
+            candidates: [
+              {
+                content: { role: "model", parts: [{ text: "OK" }] },
+                finishReason: "STOP",
+              },
+            ],
+            usageMetadata: { promptTokenCount: 4, candidatesTokenCount: 2, totalTokenCount: 6 },
+          }) +
+          "\n\n",
+      );
+      return;
+    }
+    response.writeHead(404).end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  onTestFinished(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const [anthropic] = await settings(root, {
+    type: "save",
+    name: "Claude Local",
+    model: "claude-test",
+    baseUrl,
+    apiKey: "test-key",
+    contextWindow: 200_000,
+    api: "anthropic-messages",
+    reasoningEffort: "medium",
+  });
+  assert.equal(anthropic?.api, "anthropic-messages");
+  assert.equal((await connectionFor(root, anthropic.id)).model.api, "anthropic-messages");
+
+  const [gemini] = await settings(root, {
+    type: "save",
+    name: "Gemini Local",
+    model: "gemini-2.5-flash",
+    baseUrl,
+    apiKey: "test-key",
+    contextWindow: 1_000_000,
+    api: "google-generative-ai",
+    reasoningEffort: "low",
+  });
+  assert.equal(gemini?.api, "google-generative-ai");
+  assert.equal((await connectionFor(root, gemini.id)).model.api, "google-generative-ai");
+
+  const anthropicProbe = await settings(root, {
+    type: "test",
+    name: "Claude Probe",
+    model: "claude-test",
+    baseUrl,
+    apiKey: "test-key",
+    contextWindow: 200_000,
+    api: "anthropic-messages",
+    reasoningEffort: "off",
+  });
+  assert.equal(anthropicProbe.ok, true);
+
+  const geminiProbe = await settings(root, {
+    type: "test",
+    name: "Gemini Probe",
+    model: "gemini-2.5-flash",
+    baseUrl,
+    apiKey: "test-key",
+    contextWindow: 1_000_000,
+    api: "google-generative-ai",
+    reasoningEffort: "off",
+  });
+  assert.equal(geminiProbe.ok, true);
 });

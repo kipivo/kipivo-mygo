@@ -1,5 +1,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 
+export type CompactionMode = "auto" | "manual" | "overflow";
+
 function estimate(messages: AgentMessage[]) {
   // A conservative fallback for endpoints that omit usage, including non-ASCII text.
   return messages.length ? Math.ceil(Buffer.byteLength(JSON.stringify(messages)) / 2.5) : 0;
@@ -11,6 +13,21 @@ export function usedTokens(messages: AgentMessage[]) {
   if (reply?.role === "assistant" && reply.usage.totalTokens > 0)
     return reply.usage.totalTokens + estimate(messages.slice(last + 1));
   return estimate(messages);
+}
+
+export function stripThinkingBlocks(messages: AgentMessage[]): {
+  messages: AgentMessage[];
+  changed: boolean;
+} {
+  let changed = false;
+  const next = messages.map((message) => {
+    if (message.role !== "assistant" || !Array.isArray(message.content)) return message;
+    const filtered = message.content.filter((part) => part.type !== "thinking");
+    if (filtered.length === message.content.length) return message;
+    changed = true;
+    return { ...message, content: filtered };
+  });
+  return { messages: changed ? next : messages, changed };
 }
 
 function quote(message: AgentMessage) {
@@ -30,7 +47,7 @@ function quote(message: AgentMessage) {
 // code points intact when a single tool result must span multiple requests.
 function* parts(transcript: string, budget: number) {
   const bytes = Buffer.from(transcript);
-  const limit = Math.floor(budget * 1.8);
+  const limit = Math.max(2048, Math.floor(budget * 1.8));
   let start = 0;
   while (start < bytes.length) {
     let end = Math.min(start + limit, bytes.length);
@@ -46,24 +63,30 @@ function* parts(transcript: string, budget: number) {
 
 // Keep the current request verbatim, even across a long chain of tool calls.
 // Cut only at user/assistant boundaries, never between a call and its results.
-export function planCompaction(messages: AgentMessage[], budget: number, manual = false) {
-  if (!manual && usedTokens(messages) < budget * 0.85) return;
-  const current = manual
-    ? messages.length
-    : messages.findLastIndex((message) => message.role === "user");
+export function planCompaction(
+  messages: AgentMessage[],
+  budget: number,
+  mode: boolean | CompactionMode = "auto",
+) {
+  const resolved: CompactionMode = mode === true ? "manual" : mode === false ? "auto" : mode;
+  if (resolved === "auto" && usedTokens(messages) < budget * 0.85) return;
+  const current =
+    resolved === "manual"
+      ? messages.length
+      : messages.findLastIndex((message) => message.role === "user");
   const request = messages[current];
   const system = messages[0];
   if (system?.role !== "system" || current < 1) return;
   let cut = current;
   let tail = messages.slice(current);
-  const recentBudget = budget * 0.45;
+  const recentBudget = Math.max(1024, budget * 0.45);
   if (request && estimate(tail) > recentBudget) {
     const call = messages.findLastIndex((message) => message.role === "assistant");
     if (call > current + 1) {
       cut = call;
       tail = [request, ...messages.slice(call)];
     }
-  } else if (!manual) {
+  } else if (resolved !== "manual") {
     let size = estimate(tail);
     for (let i = current - 1; i > 1; i--) {
       const message = messages[i]!;

@@ -47,7 +47,7 @@ func (v view) workbench() {
 			return
 		}
 		last := string(body.Messages[len(body.Messages)-1].Content)
-		if len(body.Tools) != 5 {
+		if len(body.Tools) != 6 {
 			t.Error("unexpected tool grant")
 		}
 		answer := "Background result"

@@ -26,23 +26,38 @@ func (r Runtime) privateDir(name string) (string, error) {
 	return dir, nil
 }
 func loadPrivate(path string, limit int64) ([]byte, error) {
-	f, err := openPrivate(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+	// A concurrent atomic rename can unlink the old inode between open and fstat
+	// (dropping Nlink from 1 to 0). Retry briefly on that displaced snapshot;
+	// hard-linked files (Nlink > 1), symlinks, and bad permissions fail immediately.
+	for range 4 {
+		f, err := openPrivate(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, errStore
+		}
+		i, err := f.Stat()
+		if err != nil || !i.Mode().IsRegular() || i.Size() > limit {
+			_ = f.Close()
+			return nil, errStore
+		}
+		if !privateFile(f, i) {
+			displaced := unlinkedFile(f, i)
+			_ = f.Close()
+			if displaced {
+				continue
+			}
+			return nil, errStore
+		}
+		raw, err := io.ReadAll(io.LimitReader(f, limit+1))
+		_ = f.Close()
+		if err != nil || int64(len(raw)) > limit {
+			return nil, errStore
+		}
+		return raw, nil
 	}
-	if err != nil {
-		return nil, errStore
-	}
-	defer f.Close()
-	i, err := f.Stat()
-	if err != nil || !i.Mode().IsRegular() || !privateFile(f, i) || i.Size() > limit {
-		return nil, errStore
-	}
-	raw, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || int64(len(raw)) > limit {
-		return nil, errStore
-	}
-	return raw, nil
+	return nil, errStore
 }
 func atomicFile(path string, raw []byte) error {
 	f, err := os.CreateTemp(filepath.Dir(path), ".updating-*")

@@ -5,11 +5,18 @@ import { dirname, isAbsolute, join } from "node:path";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import { int, obj, opt, str } from "@earendil-works/pi-schema";
 import { browserTool } from "./browser.js";
+import { JitInstructionsTracker } from "./jit-instructions.js";
 import type { NativeTools } from "./native-tools.js";
 import { searchTool } from "./search.js";
+import { formatReadOutput, formatToolOutput, OutputStore, readOutputTool } from "./spill.js";
 import { outlineTool, repoMapTool } from "./structure.js";
 
 export type Access = "readOnly" | "workspaceWrite";
+
+export interface ProjectToolsOptions {
+  native?: NativeTools;
+  onGuidanceTracker?: (tracker: JitInstructionsTracker) => void;
+}
 
 const path = str({
   minLength: 1,
@@ -41,7 +48,17 @@ async function execute(
   }
 }
 
-export function projectTools(root: string, access: Access, native?: NativeTools) {
+export function projectTools(
+  root: string,
+  access: Access,
+  nativeOrOptions?: NativeTools | ProjectToolsOptions,
+) {
+  const native =
+    nativeOrOptions && "search" in nativeOrOptions ? nativeOrOptions : nativeOrOptions?.native;
+  const onGuidanceTracker =
+    nativeOrOptions && !("search" in nativeOrOptions)
+      ? nativeOrOptions.onGuidanceTracker
+      : undefined;
   // A user may select their profile itself or a parent of it as a project.
   if (root.split(/[\\/]/).some((part) => blocked.test(part))) return [];
   // A long-running worker must not follow a replacement directory at the same path.
@@ -108,6 +125,15 @@ export function projectTools(root: string, access: Access, native?: NativeTools)
     return "Saved.";
   }
 
+  const store = native ? new OutputStore() : undefined;
+  const guidance = new JitInstructionsTracker({ readFile: read });
+  onGuidanceTracker?.(guidance);
+
+  async function withGuidance(relPath: string, body: string): Promise<string> {
+    const extra = await guidance.collectForPath(relPath);
+    return extra ? `${body}\n\n${extra}` : body;
+  }
+
   const list: AgentTool<typeof listArgs> = {
     name: "list",
     label: "List files",
@@ -122,7 +148,7 @@ export function projectTools(root: string, access: Access, native?: NativeTools)
           entries.push(item.name + (item.isDirectory() ? "/" : ""));
           if (entries.length === 200) break;
         }
-        return entries.sort().join("\n").slice(0, 8000) || "(empty)";
+        return formatToolOutput({ store, tool: "list", text: entries.sort().join("\n") });
       }),
   };
   const readFile: AgentTool<typeof readArgs> = {
@@ -131,17 +157,20 @@ export function projectTools(root: string, access: Access, native?: NativeTools)
     parameters: readArgs,
     description: "Read a UTF-8 text file, starting at a 1-based line. Files up to 1 MiB.",
     execute: (_id, { path, startLine = 1 }, signal) =>
-      execute(signal, async () => {
-        const text = (await read(path))
-          .split("\n")
-          .slice(startLine - 1)
-          .join("\n");
-        return text.length > 8000 ? text.slice(0, 8000) + "\n[truncated]" : text || "(empty)";
-      }),
+      execute(signal, async () =>
+        withGuidance(path, formatReadOutput(await read(path), { startLine })),
+      ),
   };
   const tools: AgentTool[] = [list, readFile];
-  if (native) tools.push(searchTool(native, read), outlineTool(native), repoMapTool(native));
-  if (native?.browserHost) tools.push(browserTool(native));
+  if (native && store) {
+    tools.push(
+      searchTool(native, read, store),
+      outlineTool(native, store),
+      repoMapTool(native, store),
+      readOutputTool(store),
+    );
+  }
+  if (native?.browserHost) tools.push(browserTool(native, store));
   if (access === "readOnly") return tools;
   const writeFileTool: AgentTool<typeof writeArgs> = {
     name: "write",
@@ -149,7 +178,7 @@ export function projectTools(root: string, access: Access, native?: NativeTools)
     parameters: writeArgs,
     description: "Create or replace a project text file. Creates missing parent directories.",
     execute: (_id, { path, content }, signal) =>
-      execute(signal, () => write(path, content, signal)),
+      execute(signal, async () => withGuidance(path, await write(path, content, signal))),
   };
   const edit: AgentTool<typeof editArgs> = {
     name: "edit",
@@ -167,10 +196,13 @@ export function projectTools(root: string, access: Access, native?: NativeTools)
             ],
             details: undefined,
           };
-        return write(
+        return withGuidance(
           path,
-          original.replace(before, () => after),
-          signal,
+          await write(
+            path,
+            original.replace(before, () => after),
+            signal,
+          ),
         );
       }),
   };

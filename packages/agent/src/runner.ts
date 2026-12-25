@@ -66,11 +66,11 @@ function parseIncomingCommand(line: string): IncomingCommand {
   throw new Error();
 }
 
-function stripOpenAIEnv() {
-  // The SDK also reads custom headers, organization IDs and debug logging
-  // from the shell. This dedicated child only uses the selected local profile.
+function stripProviderEnv() {
+  // Provider SDKs also read custom headers, keys, organization IDs and debug
+  // flags from the shell. This dedicated child only uses the selected profile.
   for (const name of Object.keys(process.env)) {
-    if (/^OPENAI_/i.test(name)) delete process.env[name];
+    if (/^(?:OPENAI|ANTHROPIC|GEMINI|GOOGLE|PI_CACHE)_/i.test(name)) delete process.env[name];
   }
 }
 
@@ -151,7 +151,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
 }
 
 async function main() {
-  stripOpenAIEnv();
+  stripProviderEnv();
   const [, , mode, profile] = process.argv;
   if (!profile) throw new Error();
   if (mode === "settings") {

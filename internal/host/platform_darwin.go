@@ -15,7 +15,8 @@ const sandboxAvailable = true
 func openPrivate(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 }
-func singleLink(_ *os.File, i os.FileInfo) bool { return i.Sys().(*syscall.Stat_t).Nlink == 1 }
+func singleLink(_ *os.File, i os.FileInfo) bool   { return i.Sys().(*syscall.Stat_t).Nlink == 1 }
+func unlinkedFile(_ *os.File, i os.FileInfo) bool { return i.Sys().(*syscall.Stat_t).Nlink == 0 }
 func privateFile(f *os.File, i os.FileInfo) bool {
 	return i.Mode().Perm()&0077 == 0 && singleLink(f, i) && i.Sys().(*syscall.Stat_t).Uid == uint32(os.Geteuid())
 }

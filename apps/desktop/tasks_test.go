@@ -50,12 +50,12 @@ func TestDetachedTasks(t *testing.T) {
 		}
 		for _, v := range body.Tools {
 			switch v.Function.Name {
-			case "list", "outline", "read", "repo_map", "search":
+			case "list", "outline", "read", "read_output", "repo_map", "search":
 			default:
 				t.Error("inherited foreground tool")
 			}
 		}
-		if len(body.Tools) != 5 || !strings.Contains(string(body.Messages[len(body.Messages)-1].Content), "detached task") {
+		if len(body.Tools) != 6 || !strings.Contains(string(body.Messages[len(body.Messages)-1].Content), "detached task") {
 			t.Error("unexpected task context")
 		}
 		w.Header().Set("Content-Type", "text/event-stream")

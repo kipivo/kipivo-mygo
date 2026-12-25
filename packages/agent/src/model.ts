@@ -1,8 +1,16 @@
 import type { Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { streamSimple as streamAnthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
+import { streamSimple as streamGoogle } from "@earendil-works/pi-ai/api/google-generative-ai";
 import { streamSimple as streamCompletions } from "@earendil-works/pi-ai/api/openai-completions";
 import { streamSimple as streamResponses } from "@earendil-works/pi-ai/api/openai-responses";
 import { normalizeContext, type TranscriptContext } from "@earendil-works/pi-ai/utils/transcript";
 import { validateModel, type ModelConfig } from "./config.js";
+
+type ConfiguredModel =
+  | Model<"openai-completions">
+  | Model<"openai-responses">
+  | Model<"anthropic-messages">
+  | Model<"google-generative-ai">;
 
 export function configure(config: ModelConfig) {
   const {
@@ -29,24 +37,32 @@ export function configure(config: ModelConfig) {
     maxTokens,
   };
 
-  const model: Model<"openai-completions"> | Model<"openai-responses"> =
-    api === "openai-responses"
-      ? {
-          ...baseModel,
-          api: "openai-responses",
-        }
-      : {
-          ...baseModel,
-          api: "openai-completions",
-          compat: {
-            supportsStore: false,
-            ...(url.hostname === "api.deepseek.com" && {
-              requiresReasoningContentOnAssistantMessages: true,
-              thinkingFormat: "deepseek" as const,
-            }),
-            ...(url.hostname !== "api.openai.com" && { maxTokensField: "max_tokens" }),
-          },
-        };
+  let model: ConfiguredModel;
+  switch (api) {
+    case "openai-responses":
+      model = { ...baseModel, api: "openai-responses" };
+      break;
+    case "anthropic-messages":
+      model = { ...baseModel, api: "anthropic-messages" };
+      break;
+    case "google-generative-ai":
+      model = { ...baseModel, api: "google-generative-ai" };
+      break;
+    default:
+      model = {
+        ...baseModel,
+        api: "openai-completions",
+        compat: {
+          supportsStore: false,
+          ...(url.hostname === "api.deepseek.com" && {
+            requiresReasoningContentOnAssistantMessages: true,
+            thinkingFormat: "deepseek" as const,
+          }),
+          ...(url.hostname !== "api.openai.com" && { maxTokensField: "max_tokens" }),
+        },
+      };
+      break;
+  }
 
   function stream(context: TranscriptContext, options?: SimpleStreamOptions) {
     const sharedOptions: SimpleStreamOptions = {
@@ -58,10 +74,16 @@ export function configure(config: ModelConfig) {
       timeoutMs: 120_000,
       fetch: (input, init) => fetch(input, { ...init, redirect: "error" }),
     };
-    if (model.api === "openai-responses") {
-      return streamResponses(model, context, sharedOptions);
+    switch (model.api) {
+      case "openai-responses":
+        return streamResponses(model, context, sharedOptions);
+      case "anthropic-messages":
+        return streamAnthropic(model, context, sharedOptions);
+      case "google-generative-ai":
+        return streamGoogle(model, context, sharedOptions);
+      default:
+        return streamCompletions(model, context, sharedOptions);
     }
-    return streamCompletions(model, context, sharedOptions);
   }
 
   async function summarize(text: string, signal?: AbortSignal) {

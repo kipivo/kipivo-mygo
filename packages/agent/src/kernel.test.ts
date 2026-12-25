@@ -231,3 +231,42 @@ test("custom user instructions are appended to the system prompt as delimited gu
   assert.ok(system.includes("You are Kipivo"));
   assert.ok(system.includes("Prefer concise bullet points."));
 });
+
+test("provider context overflow triggers one reactive compaction retry without losing the current turn", async () => {
+  const requests: Request[] = [];
+  let overflowed = false;
+  const { kernel, events } = await setup((body, response) => {
+    requests.push(body);
+    if (!body.tools) {
+      stream(response, ["compacted notes"]);
+      return;
+    }
+    if (requests.length === 2 && !overflowed) {
+      overflowed = true;
+      response.writeHead(400, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          error: {
+            code: "context_length_exceeded",
+            message: "This model's maximum context length is 8192 tokens.",
+          },
+        }),
+      );
+      return;
+    }
+    stream(response, ["recovered"]);
+  });
+  assert.equal(await kernel.prompt("first turn"), undefined);
+  assert.equal(await kernel.prompt("second turn"), undefined);
+  // 1: first turn, 2: second turn (400 overflow), 3: summarize, 4: second turn retry
+  assert.equal(requests.length, 4);
+  assert.equal(requests[2]?.tools, undefined);
+  const retried = JSON.stringify(requests[3]?.messages);
+  assert.ok(retried.includes("compacted notes") && retried.includes("second turn"));
+  assert.equal(events.filter((event) => event.type === "compacting").length, 1);
+  assert.equal(
+    events.findLast((event) => event.type === "usage")?.type === "usage"
+      ? events.findLast((event) => event.type === "usage")?.compactions
+      : -1,
+    1,
+  );
+});

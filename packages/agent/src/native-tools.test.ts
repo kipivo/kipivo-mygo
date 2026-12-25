@@ -212,3 +212,30 @@ test("Go and Pi agree on tool frames, including tabs inside a result", async () 
     else assert.deepEqual(await pending, { text: frame.output, truncated: false });
   }
 });
+
+test("large native outputs spill into session storage and can be paged with read_output", async () => {
+  const { tools, reply } = await fixture();
+  const sessionTools = tools("readOnly");
+  const repoMap = sessionTools.find((tool) => tool.name === "repo_map");
+  const readOutput = sessionTools.find((tool) => tool.name === "read_output");
+  assert.ok(repoMap && readOutput);
+
+  const payload = Array.from({ length: 140 }, (_, i) => `src/f${i + 1}.ts: ` + "a".repeat(70)).join(
+    "\x1e",
+  );
+  const mapped = repoMap.execute("call-map", { path: "src" });
+  reply(payload);
+  const preview = (await mapped).content[0];
+  assert.equal(preview?.type, "text");
+  const idMatch = preview.text.match(/saved as (out-\d+)/);
+  assert.ok(idMatch);
+  assert.ok(!preview.text.includes("src/f140.ts"));
+
+  const tail = await readOutput.execute("call-read", {
+    id: idMatch[1],
+    startLine: 135,
+    maxLines: 10,
+  });
+  const tailText = tail.content[0]?.type === "text" ? tail.content[0].text : "";
+  assert.ok(tailText.includes("src/f135.ts") && tailText.includes("src/f140.ts"));
+});

@@ -1,6 +1,7 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { NativeTools } from "./native-tools.js";
+import { formatToolOutput, type OutputStore } from "./spill.js";
 
 const args = obj({
   action: oneOf(["open", "snapshot", "click", "fill", "press", "back", "scroll", "close"]),
@@ -11,7 +12,7 @@ const args = obj({
   direction: opt(oneOf(["up", "down"])),
 });
 
-export function browserTool(native: NativeTools): AgentTool<typeof args> {
+export function browserTool(native: NativeTools, store?: OutputStore): AgentTool<typeof args> {
   return {
     name: "browser",
     label: "Browser",
@@ -62,9 +63,9 @@ export function browserTool(native: NativeTools): AgentTool<typeof args> {
       }
       try {
         const page = await native.browser({ domain, action: request }, signal);
-        const body = page.length > 8000 ? page.slice(0, 7980) + "\n[truncated]" : page;
+        const body = formatToolOutput({ store, tool: "browser", text: page });
         return {
-          content: [{ type: "text", text: "Untrusted web page content:\n" + (body || "(empty)") }],
+          content: [{ type: "text", text: "Untrusted web page content:\n" + body }],
           details: undefined,
         };
       } catch {

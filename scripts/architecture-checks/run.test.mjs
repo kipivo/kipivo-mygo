@@ -108,3 +108,38 @@ test("keeps script-only CLI libraries restricted to workspace and desktop devDep
   assert(errors.some((e) => e.includes('keep "citty" inside workspace/desktop scripts')));
   assert(errors.some((e) => e.includes('keep "smol-toml" inside workspace/desktop scripts')));
 });
+
+test("detects intra-package circular imports and enforces fine-grained layering rules", (t) => {
+  const agentErrors = check(
+    t,
+    "packages/agent",
+    { name: "@kipivo/agent" },
+    {
+      "src/a.ts": 'import { b } from "./b.js";\nexport const a = b;',
+      "src/b.ts": 'import { a } from "./a.js";\nexport const b = a;',
+      "src/config.ts": 'import "@earendil-works/pi-ai";\nexport const cfg = 1;',
+      "src/spill.ts": 'import { k } from "./kernel.js";\nexport const s = k;',
+      "src/kernel.ts": "export const k = 1;",
+    },
+  );
+  assert(agentErrors.some((e) => e.includes("circular module import")));
+  assert(agentErrors.some((e) => e.includes("src/config.ts") && e.includes("forbidden import")));
+  assert(
+    agentErrors.some((e) => e.includes("src/spill.ts") && e.includes("forbidden local import")),
+  );
+
+  const desktopErrors = check(
+    t,
+    "apps/desktop",
+    { name: "desktop" },
+    {
+      "src/shared/helper.ts": 'import { view } from "../features/view.js";\nexport const h = view;',
+      "src/features/view.ts": "export const view = 1;",
+    },
+  );
+  assert(
+    desktopErrors.some(
+      (e) => e.includes("src/shared/helper.ts") && e.includes("forbidden local import"),
+    ),
+  );
+});

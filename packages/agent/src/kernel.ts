@@ -1,7 +1,16 @@
-import { Agent } from "@earendil-works/pi-agent-core";
-import { planCompaction, usedTokens } from "./context.js";
+import { Agent, type AgentMessage } from "@earendil-works/pi-agent-core";
+import {
+  createAssistantMessageEventStream,
+  type AssistantMessageEvent,
+  type Message,
+  type SimpleStreamOptions,
+} from "@earendil-works/pi-ai";
+import { normalizeContext, type TranscriptContext } from "@earendil-works/pi-ai/utils/transcript";
+import { planCompaction, stripThinkingBlocks, usedTokens } from "./context.js";
+import type { JitInstructionsTracker } from "./jit-instructions.js";
 import type { ModelConnection } from "./model.js";
 import type { NativeTools } from "./native-tools.js";
+import { classifyRecovery, createRecoveryAttempted, type RecoveryAttempted } from "./recovery.js";
 import { projectTools, type Access } from "./tools.js";
 
 export type Update =
@@ -46,6 +55,26 @@ function buildSystemPrompt(custom?: string) {
   ].join("\n");
 }
 
+function isLlmMessage(message: AgentMessage): message is Message {
+  return (
+    message.role === "system" ||
+    message.role === "user" ||
+    message.role === "assistant" ||
+    message.role === "toolResult"
+  );
+}
+
+function producesVisibleOutput(event: AssistantMessageEvent): boolean {
+  return (
+    event.type === "text_start" ||
+    event.type === "text_delta" ||
+    event.type === "thinking_start" ||
+    event.type === "thinking_delta" ||
+    event.type === "toolcall_start" ||
+    event.type === "toolcall_delta"
+  );
+}
+
 export function createKernel(
   connection: ModelConnection,
   project: { root: string; access: Access; native?: NativeTools; instructions?: string },
@@ -59,28 +88,129 @@ export function createKernel(
   let manual: AbortController | undefined;
   let failure: Failure | undefined;
   let streamed = "";
+  let activeMessages: AgentMessage[] | undefined;
+  let stepRecovery: RecoveryAttempted = createRecoveryAttempted();
+  let guidanceTracker: JitInstructionsTracker | undefined;
+
+  function syncMessages(next: AgentMessage[], compacted = false) {
+    if (activeMessages) activeMessages.splice(0, activeMessages.length, ...next);
+    agent.state.messages = next;
+    if (compacted) guidanceTracker?.reconcileAfterCompact(next);
+  }
+
+  function streamWithRecovery(context: TranscriptContext, options?: SimpleStreamOptions) {
+    const out = createAssistantMessageEventStream();
+    void (async () => {
+      let currentContext = context;
+      for (;;) {
+        const inner = connection.stream(currentContext, options);
+        let bufferedStart: AssistantMessageEvent | undefined;
+        let hasStreamedOutput = false;
+        let retryContext: TranscriptContext | undefined;
+
+        for await (const event of inner) {
+          if (event.type === "start") {
+            bufferedStart = event;
+            continue;
+          }
+          if (event.type === "error") {
+            const action = classifyRecovery({
+              attempted: stepRecovery,
+              message: event.error,
+              contextWindow: model.contextWindow,
+              hasStreamedOutput,
+            });
+            if (action && !options?.signal?.aborted) {
+              const source = activeMessages ?? agent.state.messages;
+              if (action.kind === "compact") {
+                const plan = planCompaction(
+                  source,
+                  model.contextWindow - model.maxTokens,
+                  "overflow",
+                );
+                if (plan) {
+                  emit({ type: "compacting" });
+                  try {
+                    const compacted = await plan.apply(connection.summarize, options?.signal);
+                    syncMessages(compacted, true);
+                    compactions++;
+                    emit({ type: "working" });
+                    retryContext = normalizeContext({ messages: compacted.filter(isLlmMessage) });
+                    break;
+                  } catch {
+                    failure = options?.signal?.aborted ? "STOPPED" : "KIPIVO_COMPACTION_FAILED";
+                  }
+                }
+              } else if (action.kind === "strip_thinking") {
+                const stripped = stripThinkingBlocks(source);
+                if (stripped.changed) {
+                  syncMessages(stripped.messages);
+                  retryContext = normalizeContext({
+                    messages: stripped.messages.filter(isLlmMessage),
+                  });
+                  break;
+                }
+              }
+            }
+            if (bufferedStart) {
+              out.push(bufferedStart);
+              bufferedStart = undefined;
+            }
+            out.push(event);
+            out.end(event.error);
+            return;
+          }
+          if (bufferedStart) {
+            out.push(bufferedStart);
+            bufferedStart = undefined;
+          }
+          if (producesVisibleOutput(event)) hasStreamedOutput = true;
+          out.push(event);
+          if (event.type === "done") {
+            out.end(event.message);
+            return;
+          }
+        }
+        if (retryContext) {
+          currentContext = retryContext;
+          continue;
+        }
+        out.end(await inner.result());
+        return;
+      }
+    })();
+    return out;
+  }
+
   const agent = new Agent({
     initialState: {
       model,
       systemPrompt: buildSystemPrompt(project.instructions),
-      tools: projectTools(project.root, project.access, project.native),
+      tools: projectTools(project.root, project.access, {
+        native: project.native,
+        onGuidanceTracker: (tracker) => {
+          guidanceTracker = tracker;
+        },
+      }),
     },
     toolExecution: "sequential",
-    streamFn: (_model, context, options) => connection.stream(context, options),
+    streamFn: (_model, context, options) => streamWithRecovery(context, options),
     async prepareRequest({ context }, signal) {
       signal?.throwIfAborted();
+      activeMessages = context.messages;
+      stepRecovery = createRecoveryAttempted();
       if (++requests > 32) {
         failure = "KIPIVO_LIMIT";
         throw new Error(failure);
       }
-      const plan = planCompaction(context.messages, model.contextWindow - model.maxTokens);
+      const plan = planCompaction(context.messages, model.contextWindow - model.maxTokens, "auto");
       if (!plan) return;
       emit({ type: "compacting" });
       try {
         const messages = await plan.apply(connection.summarize, signal);
         // prepareRequest replaces the active loop context. Keep the state used
         // by the next prompt in sync without exposing the notes to the UI.
-        agent.state.messages = messages;
+        syncMessages(messages, true);
         compactions++;
         emit({ type: "working" });
         return { context: { ...context, messages } };
@@ -101,8 +231,14 @@ export function createKernel(
       else calls.delete(event.toolCallId);
       const name = event.toolName;
       const kind =
-        name === "read" || name === "list" || name === "search" || name === "browser"
-          ? name
+        name === "read" ||
+        name === "read_output" ||
+        name === "list" ||
+        name === "search" ||
+        name === "browser"
+          ? name === "read_output"
+            ? "read"
+            : name
           : name === "write" || name === "edit"
             ? "edit"
             : "tool";
@@ -152,13 +288,15 @@ export function createKernel(
       const plan = planCompaction(
         agent.state.messages,
         model.contextWindow - model.maxTokens,
-        true,
+        "manual",
       );
       if (!plan) return "KIPIVO_COMPACTION_FAILED";
       manual = new AbortController();
       emit({ type: "compacting" });
       try {
-        agent.state.messages = await plan.apply(connection.summarize, manual.signal);
+        const compacted = await plan.apply(connection.summarize, manual.signal);
+        agent.state.messages = compacted;
+        guidanceTracker?.reconcileAfterCompact(compacted);
         compactions++;
         publishUsage();
       } catch {
@@ -173,6 +311,8 @@ export function createKernel(
       sequence = 0;
       calls.clear();
       failure = undefined;
+      activeMessages = undefined;
+      stepRecovery = createRecoveryAttempted();
       const previous = agent.state.messages.slice();
       const previousCompactions = compactions;
       let committed = false;
@@ -190,9 +330,11 @@ export function createKernel(
         }
         return failure ?? "KIPIVO_FAILED";
       } finally {
+        activeMessages = undefined;
         if (!committed) {
           agent.state.messages = previous;
           compactions = previousCompactions;
+          guidanceTracker?.reconcileAfterCompact(previous);
         }
       }
     },

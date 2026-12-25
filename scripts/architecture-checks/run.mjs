@@ -29,6 +29,68 @@ const expectedEntries = {
 
 const scriptOnlyDevDependencies = new Set(["citty", "picocolors", "semver", "smol-toml", "yaml"]);
 
+// Fine-grained file/layer dependency rules inspired by single-DAG architecture checks.
+const layeringRules = {
+  "packages/agent": [
+    {
+      match: (file) => file === "src/config.ts",
+      forbidLocal: () => true,
+      forbidExternal: (spec) => spec.startsWith("@earendil-works/"),
+      reason: "keep config validation free of model SDK and runtime dependencies",
+    },
+    {
+      match: (file) =>
+        ["src/spill.ts", "src/recovery.ts", "src/context.ts", "src/jit-instructions.ts"].includes(
+          file,
+        ),
+      forbidLocal: (target) =>
+        target === "src/kernel.ts" || target === "src/runner.ts" || target === "src/tools.ts",
+      reason: "pure agent helper modules must not depend upward on kernel, runner, or tools",
+    },
+  ],
+  "apps/desktop": [
+    {
+      match: (file) => file.startsWith("src/shared/"),
+      forbidLocal: (target) => target.startsWith("src/features/") || target.startsWith("src/app/"),
+      reason: "desktop shared modules must not depend upward on features or app orchestration",
+    },
+  ],
+};
+
+function findImportCycles(graph) {
+  const cycles = [];
+  const state = new Map();
+  const stack = [];
+  const reported = new Set();
+
+  function visit(node) {
+    state.set(node, 1);
+    stack.push(node);
+    for (const next of graph.get(node) ?? []) {
+      if (!graph.has(next)) continue;
+      const nextState = state.get(next) ?? 0;
+      if (nextState === 1) {
+        const start = stack.indexOf(next);
+        const loop = [...stack.slice(start), next];
+        const key = loop.slice(0, -1).sort().join("|");
+        if (!reported.has(key)) {
+          reported.add(key);
+          cycles.push(loop.join(" -> "));
+        }
+      } else if (nextState === 0) {
+        visit(next);
+      }
+    }
+    stack.pop();
+    state.set(node, 2);
+  }
+
+  for (const node of [...graph.keys()].sort()) {
+    if ((state.get(node) ?? 0) === 0) visit(node);
+  }
+  return cycles;
+}
+
 function isBrowserCompatible(unit, file) {
   switch (unit) {
     case "apps/desktop":
@@ -149,6 +211,8 @@ export function checkWorkspaceArchitecture(root) {
     }
 
     const visited = new Set();
+    const localGraph = new Map();
+    const unitRules = layeringRules[unit] ?? [];
     for (const relative of globSync("src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", { cwd: dir })) {
       const fullPath = realpathSync.native(path.join(dir, relative));
       const file = path.relative(dir, fullPath).split(path.sep).join("/");
@@ -165,6 +229,8 @@ export function checkWorkspaceArchitecture(root) {
         file === "src/bindings.gen.ts"
       )
         continue;
+      const localDeps = new Set();
+      localGraph.set(file, localDeps);
       const browser = isBrowserCompatible(unit, file);
       const location = `${unit}/${file}`;
       const module = parseModule(file, readFileSync(fullPath, "utf8"));
@@ -176,12 +242,24 @@ export function checkWorkspaceArchitecture(root) {
           const local = target.split(path.sep).join("/");
           if (target === ".." || target.startsWith(`..${path.sep}`) || path.isAbsolute(target)) {
             errors.push(`${location}: use a public package entry instead of "${spec}"`);
-          } else if (
-            browser &&
-            !isBrowserCompatible(unit, local) &&
-            !(unit === "apps/web" && isRouteHandlerImport(file, local, node, module.program))
-          ) {
-            errors.push(`${location}: keep the server adapter out of browser code`);
+          } else {
+            const isTypeOnly =
+              node.type === "TSImportType" ||
+              node.importKind === "type" ||
+              node.exportKind === "type";
+            if (!isTypeOnly && local !== file) localDeps.add(local);
+            if (
+              browser &&
+              !isBrowserCompatible(unit, local) &&
+              !(unit === "apps/web" && isRouteHandlerImport(file, local, node, module.program))
+            ) {
+              errors.push(`${location}: keep the server adapter out of browser code`);
+            }
+            for (const rule of unitRules) {
+              if (rule.match(file) && rule.forbidLocal?.(local)) {
+                errors.push(`${location}: forbidden local import "${local}" (${rule.reason})`);
+              }
+            }
           }
           continue;
         }
@@ -220,7 +298,15 @@ export function checkWorkspaceArchitecture(root) {
         if (browser && isServerImport(spec)) {
           errors.push(`${location}: runtime-specific import "${spec}"`);
         }
+        for (const rule of unitRules) {
+          if (rule.match(file) && rule.forbidExternal?.(spec)) {
+            errors.push(`${location}: forbidden import "${spec}" (${rule.reason})`);
+          }
+        }
       }
+    }
+    for (const cycle of findImportCycles(localGraph)) {
+      errors.push(`${unit}: circular module import (${cycle})`);
     }
   }
   return errors;

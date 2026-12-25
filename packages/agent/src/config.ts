@@ -1,5 +1,16 @@
-export type ModelApi = "openai-completions" | "openai-responses";
+export type ModelApi =
+  | "openai-completions"
+  | "openai-responses"
+  | "anthropic-messages"
+  | "google-generative-ai";
 export type ReasoningEffort = "off" | "low" | "medium" | "high";
+
+export const MODEL_APIS: readonly ModelApi[] = [
+  "openai-completions",
+  "openai-responses",
+  "anthropic-messages",
+  "google-generative-ai",
+];
 
 // Validating a stored connection does not need the model SDK.
 export interface ModelConfig {
@@ -9,6 +20,10 @@ export interface ModelConfig {
   contextWindow: number;
   api?: ModelApi;
   reasoningEffort?: ReasoningEffort;
+}
+
+export function isModelApi(value: unknown): value is ModelApi {
+  return typeof value === "string" && (MODEL_APIS as readonly string[]).includes(value);
 }
 
 export function validateModel(config: ModelConfig) {
@@ -24,7 +39,7 @@ export function validateModel(config: ModelConfig) {
   if (
     !id ||
     !/^[\w./:@+-]{1,188}$/.test(id) ||
-    (api !== "openai-completions" && api !== "openai-responses") ||
+    !isModelApi(api) ||
     (reasoningEffort !== "off" &&
       reasoningEffort !== "low" &&
       reasoningEffort !== "medium" &&

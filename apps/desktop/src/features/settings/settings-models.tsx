@@ -9,9 +9,17 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [changedAddress, setChanged] = useState(false);
+  const [selectedApi, setSelectedApi] = useState(profile?.api ?? "openai-completions");
   const [probing, setProbing] = useState(false);
   const [probeLatency, setProbeLatency] = useState<number>();
   const [probeError, setProbeError] = useState<string>();
+
+  const endpointPlaceholder =
+    selectedApi === "anthropic-messages"
+      ? "https://api.anthropic.com"
+      : selectedApi === "google-generative-ai"
+        ? "https://generativelanguage.googleapis.com/v1beta"
+        : "https://api.openai.com/v1";
 
   function collect(form: HTMLFormElement, type: "save" | "test"): ProviderInput {
     const data = new FormData(form);
@@ -119,7 +127,7 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
           type="url"
           spellCheck={false}
           required
-          placeholder="https://api.openai.com/v1"
+          placeholder={endpointPlaceholder}
           maxLength={512}
           onChange={(e) => {
             setChanged(e.target.value.trim().replace(/\/+$/, "") !== profile?.baseUrl);
@@ -131,9 +139,19 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
       <div className="form-pair">
         <label>
           {t.apiProtocol}
-          <select name="api" defaultValue={profile?.api ?? "openai-completions"}>
+          <select
+            name="api"
+            value={selectedApi}
+            onChange={(event) => {
+              setSelectedApi(event.target.value);
+              setProbeLatency(undefined);
+              setProbeError(undefined);
+            }}
+          >
             <option value="openai-completions">{t.apiCompletions}</option>
             <option value="openai-responses">{t.apiResponses}</option>
+            <option value="anthropic-messages">{t.apiAnthropic}</option>
+            <option value="google-generative-ai">{t.apiGemini}</option>
           </select>
         </label>
         <label>

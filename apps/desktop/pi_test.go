@@ -195,12 +195,12 @@ func fakeProvider(t *testing.T, mode string) *httptest.Server {
 			names = append(names, tool.Function.Name)
 		}
 		slices.Sort(names)
-		expected := []string{"list", "outline", "read", "repo_map", "search"}
+		expected := []string{"list", "outline", "read", "read_output", "repo_map", "search"}
 		if mode == "workspaceWrite" {
-			expected = []string{"edit", "list", "outline", "read", "repo_map", "search", "write"}
+			expected = []string{"edit", "list", "outline", "read", "read_output", "repo_map", "search", "write"}
 		}
 		if mode == "browser" {
-			expected = []string{"browser", "list", "outline", "read", "repo_map", "search"}
+			expected = []string{"browser", "list", "outline", "read", "read_output", "repo_map", "search"}
 		}
 		if !slices.Equal(names, expected) {
 			t.Error("unexpected tools for this grant")

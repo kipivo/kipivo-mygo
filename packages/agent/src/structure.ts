@@ -1,6 +1,7 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { obj, opt, str } from "@earendil-works/pi-schema";
 import type { NativeTools } from "./native-tools.js";
+import { formatToolOutput, type OutputStore } from "./spill.js";
 
 const outlineArgs = obj({
   path: str({
@@ -20,14 +21,10 @@ const mapArgs = obj({
   ),
 });
 
-function boundOutput(text: string, truncated: boolean): string {
-  const clean = text.trimEnd();
-  if (clean.length > 8000) return clean.slice(0, 8000) + "\n[truncated]";
-  if (truncated && !clean.includes("[truncated")) return clean + "\n[truncated]";
-  return clean || "(empty)";
-}
-
-export function outlineTool(native: NativeTools): AgentTool<typeof outlineArgs> {
+export function outlineTool(
+  native: NativeTools,
+  store?: OutputStore,
+): AgentTool<typeof outlineArgs> {
   return {
     name: "outline",
     label: "Outline file symbols",
@@ -38,7 +35,17 @@ export function outlineTool(native: NativeTools): AgentTool<typeof outlineArgs> 
       try {
         const result = await native.outline(path, signal);
         return {
-          content: [{ type: "text", text: boundOutput(result.text, result.truncated) }],
+          content: [
+            {
+              type: "text",
+              text: formatToolOutput({
+                store,
+                tool: "outline",
+                text: result.text,
+                truncated: result.truncated,
+              }),
+            },
+          ],
           details: undefined,
         };
       } catch {
@@ -51,7 +58,7 @@ export function outlineTool(native: NativeTools): AgentTool<typeof outlineArgs> 
   };
 }
 
-export function repoMapTool(native: NativeTools): AgentTool<typeof mapArgs> {
+export function repoMapTool(native: NativeTools, store?: OutputStore): AgentTool<typeof mapArgs> {
   return {
     name: "repo_map",
     label: "Map project symbols",
@@ -62,7 +69,17 @@ export function repoMapTool(native: NativeTools): AgentTool<typeof mapArgs> {
       try {
         const result = await native.repoMap(path, signal);
         return {
-          content: [{ type: "text", text: boundOutput(result.text, result.truncated) }],
+          content: [
+            {
+              type: "text",
+              text: formatToolOutput({
+                store,
+                tool: "repo_map",
+                text: result.text,
+                truncated: result.truncated,
+              }),
+            },
+          ],
           details: undefined,
         };
       } catch {

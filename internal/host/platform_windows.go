@@ -108,6 +108,10 @@ func singleLink(f *os.File, _ os.FileInfo) bool {
 	var st windows.ByHandleFileInformation
 	return windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &st) == nil && st.NumberOfLinks == 1 && st.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT == 0
 }
+func unlinkedFile(f *os.File, _ os.FileInfo) bool {
+	var st windows.ByHandleFileInformation
+	return windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &st) == nil && st.NumberOfLinks == 0
+}
 func privateFile(f *os.File, info os.FileInfo) bool {
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil || !singleLink(f, info) {
