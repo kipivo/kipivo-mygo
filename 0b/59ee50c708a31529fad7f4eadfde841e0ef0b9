@@ -1,0 +1,21 @@
+docs/services/database-and-api.md
+  s_4d5092d357e491::t_93045af4ee35be 50
+apps/docs/content/docs/services.mdx
+  s_4d5092d357e491::t_93045af4ee35be 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "0b59ee50c708a31529fad7f4eadfde841e0ef0b9",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
