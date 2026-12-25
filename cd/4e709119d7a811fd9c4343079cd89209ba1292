@@ -1,0 +1,37 @@
+apps/web/src/features/account/device-approval.tsx
+  s_23309ebdc4b2f1::t_f3ac564cb2aa0e 3,70-77,98-105
+apps/web/src/features/account/preferences-section.tsx
+  s_23309ebdc4b2f1::t_de05cd78d1799b 13,46,49,70,88,93,104,109,244,246,248,264,267-268,270-275
+apps/web/src/features/account/sessions-section.tsx
+  s_23309ebdc4b2f1::t_ee9f7a1ee3d86d 3,28-29,35-36,38,54,59,69,86,90-91,101,105-106,112-117,126,142,151,153,156-157,165,167,170,174
+apps/web/src/features/console/account-dialog.tsx
+  s_23309ebdc4b2f1::t_72e2f0affa90aa 9,145,147,150-151,169-174,176
+apps/web/src/features/console/console-overview.tsx
+  s_23309ebdc4b2f1::t_196beef35c1e9c 8,57-62,64,89-91,98-100,105,107
+apps/web/src/features/console/console-page.tsx
+  s_23309ebdc4b2f1::t_f94a1ea979d758 9,307-322,324-327,329-339,342,348,350,353
+apps/web/src/features/console/console-sessions-panel.tsx
+  s_23309ebdc4b2f1::t_152756e091fe6c 3,30-31,37,49,67,72,82,132-133,174-175,177,181,188,190,192-216,218-224,235,282,284,287,289,302,304,307-308
+packages/ui/src/status-banner.tsx
+  s_23309ebdc4b2f1::t_480671b01bd20e 1-47
+packages/ui/src/theme.css
+  s_23309ebdc4b2f1::t_e53c0a9b06a62c 24
+packages/ui/src/ui.test.tsx
+  s_23309ebdc4b2f1::t_7afe8921b8fd82 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "cd4e709119d7a811fd9c4343079cd89209ba1292",
+  "prompts": {},
+  "sessions": {
+    "s_23309ebdc4b2f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5e4-b864-7e91-91a7-7710c1e2905f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
