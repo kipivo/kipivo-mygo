@@ -129,7 +129,7 @@ func (v view) installedTools() {
 	}
 	for _, tool := range []string{"codex", "pi"} {
 		v.click("[data-test=settings]")
-		v.click(".tabs button:nth-child(2)")
+		v.click("[data-panel=agent]")
 		if tool == "codex" {
 			v.click("[data-test=discover]")
 		}
@@ -148,7 +148,7 @@ func (v view) installedTools() {
 func (v view) accountFlow() {
 	v.fill(".composer textarea", "Unsaved draft")
 	v.click("[data-test=settings]")
-	v.click(".tabs button:nth-child(4)")
+	v.click("[data-panel=account]")
 	v.click("[data-test=signin]")
 	v.wait("device code", `document.querySelector("[data-test=user-code]")?.textContent==="ABCDEFG2"`)
 	v.capture("device")

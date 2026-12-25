@@ -685,6 +685,13 @@ test("synced user preferences persist across reload and account deletion removes
   const dialog = page.getByRole("dialog", { name: "Account settings" });
   await expect(dialog).toBeVisible();
 
+  const search = dialog.getByPlaceholder("Search settings");
+  await search.fill("theme");
+  await expect(dialog.getByRole("tab", { name: "Preferences" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await search.fill("");
   await dialog.getByRole("tab", { name: "Preferences" }).click();
   await dialog.getByRole("combobox", { name: "Appearance" }).click();
   await page.getByRole("option", { name: "Dark" }).click();

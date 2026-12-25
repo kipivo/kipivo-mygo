@@ -1,5 +1,6 @@
 import { ArrowUpRight, CircleUserRound, LogOut, RefreshCw } from "lucide-react";
 import type { Workspace } from "../../app/controller.js";
+import { SettingsGroup, SettingsRow } from "./settings-group.js";
 
 export function Account({ app }: { app: Workspace }) {
   const {
@@ -8,73 +9,112 @@ export function Account({ app }: { app: Workspace }) {
     busy,
   } = app;
   const message = t.accountStatus[a.note as keyof typeof t.accountStatus];
+
   return (
-    <section className="stack account-section">
+    <div className="settings-sections account-section">
       {a.code ? (
-        <>
-          <h3>{t.waitingLogin}</h3>
-          <p>{t.deviceHint}</p>
-          <div className="device-code">
-            <strong data-test="user-code">{a.code}</strong>
-            <p>
-              {t.expires} · {new Date(a.expires).toLocaleTimeString(app.locale)}
-            </p>
+        <SettingsGroup title={t.waitingLogin}>
+          <div className="settings-block">
+            <p>{t.deviceHint}</p>
+            <div className="device-code">
+              <strong data-test="user-code">{a.code}</strong>
+              <p>
+                {t.expires} · {new Date(a.expires).toLocaleTimeString(app.locale)}
+              </p>
+            </div>
           </div>
-          <div className="site-address">{a.origin}/device</div>
-          <div className="buttons">
+          <SettingsRow label={t.accountService} description={`${a.origin}/device`}>
             <button
+              type="button"
               className="secondary"
               data-test="cancel-login"
               onClick={() => void app.cancelLogin()}
             >
               {t.stopLogin}
             </button>
-            <button className="primary" disabled={busy} onClick={() => void app.account("visit")}>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => void app.account("visit")}
+            >
               {t.visitSite}
               <ArrowUpRight />
             </button>
-          </div>
-        </>
+          </SettingsRow>
+        </SettingsGroup>
       ) : (
         <>
-          <div className="account-card">
-            <CircleUserRound />
-            <div>
-              <h3 data-test="viewer">
-                {a.status === "signedIn"
-                  ? a.name || t.signedIn
-                  : a.status === "guest"
-                    ? t.guest
-                    : t.account}
-              </h3>
-              {a.email && <p>{a.email}</p>}
-            </div>
-            {!!a.origin && (
-              <button
-                className="icon"
-                disabled={busy}
-                aria-label={t.refresh}
-                title={t.refresh}
-                onClick={() => void app.account("refresh")}
-              >
-                <RefreshCw />
-              </button>
+          <SettingsGroup title={t.sectionDetails}>
+            <SettingsRow
+              label={t.account}
+              description={
+                !a.origin
+                  ? t.accountOff
+                  : a.status === "offline"
+                    ? t.offlineAccount
+                    : t.accountDetails
+              }
+            >
+              <span className="viewer-chip">
+                <CircleUserRound />
+                <strong data-test="viewer">
+                  {a.status === "signedIn"
+                    ? a.name || t.signedIn
+                    : a.status === "guest"
+                      ? t.guest
+                      : t.account}
+                </strong>
+              </span>
+              {!!a.origin && (
+                <button
+                  type="button"
+                  className="icon"
+                  disabled={busy}
+                  aria-label={t.refresh}
+                  title={t.refresh}
+                  onClick={() => void app.account("refresh")}
+                >
+                  <RefreshCw />
+                </button>
+              )}
+            </SettingsRow>
+
+            {a.email && (
+              <SettingsRow label={t.emailLabel}>
+                <span className="row-value">{a.email}</span>
+              </SettingsRow>
             )}
-          </div>
-          <p>
-            {!a.origin
-              ? t.accountOff
-              : a.status === "offline"
-                ? t.offlineAccount
-                : t.accountDetails}
-          </p>
+
+            {!!a.origin && (
+              <SettingsRow label={t.accountService}>
+                <span className="row-value mono-value">{a.origin}</span>
+              </SettingsRow>
+            )}
+          </SettingsGroup>
+
+          {!!a.origin && a.status === "signedIn" && (
+            <SettingsGroup title={t.sectionSecurity}>
+              <SettingsRow label={t.manageWebAccount} description={t.webSecurityHint}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => app.openAccountPortal("security")}
+                >
+                  {t.openWebPortal}
+                  <ArrowUpRight />
+                </button>
+              </SettingsRow>
+            </SettingsGroup>
+          )}
+
           {!!a.origin && (
-            <>
-              <div className="site-address">{a.origin}</div>
-              {a.status === "signedIn" && <p className="footnote">{t.webSecurityHint}</p>}
-              <div className="buttons">
-                {a.status === "guest" ? (
+            <SettingsGroup title={t.sectionSystem}>
+              {a.status === "guest" ? (
+                <SettingsRow label={t.guest}>
                   <button
+                    type="button"
                     className="primary"
                     data-test="signin"
                     disabled={busy}
@@ -83,37 +123,31 @@ export function Account({ app }: { app: Workspace }) {
                     {t.signIn}
                     <ArrowUpRight />
                   </button>
-                ) : (
-                  <>
-                    <button
-                      className="secondary push"
-                      disabled={busy}
-                      onClick={() => app.openAccountPortal("security")}
-                    >
-                      {t.manageWebAccount}
-                      <ArrowUpRight />
-                    </button>
-                    <button
-                      className="secondary"
-                      data-test="signout"
-                      disabled={busy || (a.note === "storage" && a.status === "offline")}
-                      onClick={() => void app.account("signout")}
-                    >
-                      <LogOut />
-                      {t.signOut}
-                    </button>
-                  </>
-                )}
-              </div>
-            </>
+                </SettingsRow>
+              ) : (
+                <SettingsRow label={a.email ? `${t.signedIn} · ${a.email}` : t.signedIn}>
+                  <button
+                    type="button"
+                    className="secondary"
+                    data-test="signout"
+                    disabled={busy || (a.note === "storage" && a.status === "offline")}
+                    onClick={() => void app.account("signout")}
+                  >
+                    <LogOut />
+                    {t.signOut}
+                  </button>
+                </SettingsRow>
+              )}
+            </SettingsGroup>
           )}
         </>
       )}
+
       {message && (
         <p role="status" className="warning">
           {message}
         </p>
       )}
-    </section>
+    </div>
   );
 }

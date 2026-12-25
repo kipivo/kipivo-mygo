@@ -4,18 +4,23 @@ import {
   CircleUserRound,
   Database,
   Globe2,
-  Monitor,
   Plug,
+  Search,
   ShieldCheck,
+  SlidersHorizontal,
   Unplug,
+  X,
 } from "lucide-react";
-import { useState } from "react";
-import type { Workspace } from "../../app/controller.js";
+import { useEffect, useMemo, useState } from "react";
+import type { Panel, Workspace } from "../../app/controller.js";
 import { Dialog } from "../../components/dialog.js";
 import { Account } from "./account.js";
 import { DataPrivacy } from "./settings-data.js";
+import { SettingsGroup } from "./settings-group.js";
 import { Models } from "./settings-models.js";
 import { Appearance } from "./settings-preferences.js";
+
+type SettingsPanel = Exclude<Panel, "access">;
 
 function Access({ app }: { app: Workspace }) {
   const { state: s, t, busy } = app;
@@ -92,142 +97,340 @@ function Access({ app }: { app: Workspace }) {
 function Agent({ app }: { app: Workspace }) {
   const { state: s, t, busy } = app;
   return (
-    <section className="stack">
-      <div className="tool-title">
-        <h3>{t.installedCLI}</h3>
-        <button
-          className="secondary"
-          data-test="discover"
-          disabled={busy}
-          onClick={() => void app.tools("discover")}
-        >
-          {t.discover}
-        </button>
-      </div>
-      <p>{t.cliDetails}</p>
-      {(["codex", "pi"] as const).map((key) => (
-        <div key={key} className="tool-line" data-test={key + "-tool"}>
-          <div>
-            <b>{key === "codex" ? "Codex CLI" : "Pi CLI"}</b>
-            <small>{s[key] || t.cliMissing}</small>
-          </div>
-          {s[key] && (
-            <button
-              type="button"
-              className="icon"
-              aria-label={t.removeAgent}
-              title={t.removeAgent}
-              disabled={busy}
-              onClick={() => void app.tools("remove-" + key)}
-            >
-              <Unplug />
-            </button>
-          )}
+    <div className="settings-sections">
+      <SettingsGroup
+        title={t.installedCLI}
+        action={
           <button
             className="secondary"
-            type="button"
+            data-test="discover"
             disabled={busy}
-            onClick={() => void app.tools(key)}
+            onClick={() => void app.tools("discover")}
           >
-            {s[key] ? t.replaceAgent : t.chooseAgent}
+            {t.discover}
           </button>
-          {s[key] && (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => {
-                void app.chat("model", 0, key).then((ok) => {
-                  if (ok) app.openPanel();
-                });
-              }}
-            >
-              {s.active.source === key ? t.active : t.useCLI}
+        }
+      >
+        <div className="settings-block">
+          <p>{t.cliDetails}</p>
+        </div>
+        {(["codex", "pi"] as const).map((key) => (
+          <div key={key} className="settings-row tool-line" data-test={key + "-tool"}>
+            <div className="settings-row-meta">
+              <b>{key === "codex" ? "Codex CLI" : "Pi CLI"}</b>
+              <small>{s[key] || t.cliMissing}</small>
+            </div>
+            <div className="settings-row-control">
+              {s[key] && (
+                <button
+                  type="button"
+                  className="icon"
+                  aria-label={t.removeAgent}
+                  title={t.removeAgent}
+                  disabled={busy}
+                  onClick={() => void app.tools("remove-" + key)}
+                >
+                  <Unplug />
+                </button>
+              )}
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => void app.tools(key)}
+              >
+                {s[key] ? t.replaceAgent : t.chooseAgent}
+              </button>
+              {s[key] && (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    void app.chat("model", 0, key).then((ok) => {
+                      if (ok) app.openPanel();
+                    });
+                  }}
+                >
+                  {s.active.source === key ? t.active : t.useCLI}
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </SettingsGroup>
+
+      <SettingsGroup title={`${t.external} · ACP`}>
+        <div className="settings-row connection">
+          <div className="connection-lead">
+            <Plug />
+            <div className="settings-row-meta">
+              <strong>{s.external || t.noAgent}</strong>
+              <p>{t.externalDetails}</p>
+            </div>
+          </div>
+          <div className="settings-row-control">
+            {s.external && (
+              <button
+                className="icon"
+                disabled={busy}
+                aria-label={t.removeAgent}
+                title={t.removeAgent}
+                onClick={() => void app.external(true)}
+              >
+                <Unplug />
+              </button>
+            )}
+            <button className="secondary" disabled={busy} onClick={() => void app.external(false)}>
+              {s.external ? t.replaceAgent : t.chooseAgent}
             </button>
+          </div>
+        </div>
+        <div className="settings-block">
+          <p>{t.externalWarning}</p>
+          <p className="footnote">{t.externalSession}</p>
+          {s.external && (
+            <div className="buttons">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => {
+                  if (app.isExternal) {
+                    app.openPanel();
+                    return;
+                  }
+                  void app.chat("model", 0, "acp").then((ok) => {
+                    if (ok) app.openPanel();
+                  });
+                }}
+              >
+                <Check />
+                {app.isExternal ? t.active : t.save}
+              </button>
+            </div>
           )}
         </div>
-      ))}
-      <h3 className="tool-heading">{t.external} · ACP</h3>
-      <p>{t.externalDetails}</p>
-      <div className="connection">
-        <Plug />
-        <strong>{s.external || t.noAgent}</strong>
-        {s.external && (
-          <button
-            className="icon"
-            disabled={busy}
-            aria-label={t.removeAgent}
-            title={t.removeAgent}
-            onClick={() => void app.external(true)}
-          >
-            <Unplug />
-          </button>
-        )}
-        <button className="secondary" disabled={busy} onClick={() => void app.external(false)}>
-          {s.external ? t.replaceAgent : t.chooseAgent}
-        </button>
-      </div>
-      <p>{t.externalWarning}</p>
-      <p className="footnote">{t.externalSession}</p>
-      {s.external && (
-        <div className="buttons">
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => {
-              if (app.isExternal) {
-                app.openPanel();
-                return;
-              }
-              void app.chat("model", 0, "acp").then((ok) => {
-                if (ok) app.openPanel();
-              });
-            }}
-          >
-            <Check />
-            {app.isExternal ? t.active : t.save}
-          </button>
-        </div>
-      )}
-    </section>
+      </SettingsGroup>
+    </div>
   );
 }
 
 export function Settings({ app }: { app: Workspace }) {
   const { panel, busy, t, openPanel, failure } = app;
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!panel) setQuery("");
+  }, [panel]);
+
+  const navItems = useMemo(
+    () =>
+      [
+        {
+          key: "account" as SettingsPanel,
+          group: t.groupAccount,
+          label: t.account,
+          Icon: CircleUserRound,
+          keywords: [
+            "account",
+            "login",
+            "sign in",
+            "device",
+            "email",
+            "账号",
+            "登录",
+            "设备",
+            "退出",
+          ],
+        },
+        {
+          key: "appearance" as SettingsPanel,
+          group: t.groupAccount,
+          label: t.appearance,
+          Icon: SlidersHorizontal,
+          keywords: [
+            "language",
+            "theme",
+            "dark",
+            "light",
+            "shortcut",
+            "shell",
+            "font",
+            "instructions",
+            "语言",
+            "主题",
+            "深色",
+            "快捷键",
+            "终端",
+            "字号",
+            "提示词",
+          ],
+        },
+        {
+          key: "models" as SettingsPanel,
+          group: t.groupComputer,
+          label: t.models,
+          Icon: Box,
+          keywords: [
+            "model",
+            "api",
+            "key",
+            "openai",
+            "anthropic",
+            "gemini",
+            "endpoint",
+            "context",
+            "模型",
+            "密钥",
+            "接口",
+            "连接",
+          ],
+        },
+        {
+          key: "agent" as SettingsPanel,
+          group: t.groupComputer,
+          label: t.localTools,
+          Icon: Plug,
+          keywords: [
+            "cli",
+            "codex",
+            "pi",
+            "acp",
+            "external",
+            "agent",
+            "工具",
+            "命令行",
+            "外部",
+            "智能体",
+          ],
+        },
+        {
+          key: "data" as SettingsPanel,
+          group: t.groupComputer,
+          label: t.dataPrivacy,
+          Icon: Database,
+          keywords: [
+            "storage",
+            "export",
+            "import",
+            "history",
+            "reset",
+            "folder",
+            "version",
+            "存储",
+            "导出",
+            "导入",
+            "历史",
+            "重置",
+            "目录",
+            "版本",
+          ],
+        },
+      ] as const,
+    [t],
+  );
+
+  const filteredItems = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return navItems;
+    return navItems.filter(
+      (item) =>
+        item.label.toLowerCase().includes(term) ||
+        item.group.toLowerCase().includes(term) ||
+        item.keywords.some((kw) => kw.toLowerCase().includes(term)),
+    );
+  }, [navItems, query]);
+
   if (!panel) return null;
   const isAccess = panel === "access";
   const login = !!app.state.account.code;
+  const activeItem = navItems.find((item) => item.key === panel);
+
+  const sidebar = !isAccess ? (
+    <>
+      <div className="settings-search-wrap">
+        <div className="settings-search">
+          <Search />
+          <input
+            type="search"
+            value={query}
+            aria-label={t.searchSettings}
+            placeholder={t.searchSettings}
+            disabled={login}
+            onChange={(e) => {
+              const next = e.target.value;
+              setQuery(next);
+              const term = next.trim().toLowerCase();
+              if (!term || busy || login) return;
+              const matches = navItems.filter(
+                (item) =>
+                  item.label.toLowerCase().includes(term) ||
+                  item.group.toLowerCase().includes(term) ||
+                  item.keywords.some((kw) => kw.toLowerCase().includes(term)),
+              );
+              if (matches.length > 0 && !matches.some((item) => item.key === panel)) {
+                openPanel(matches[0]!.key);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuery("");
+              }
+            }}
+          />
+          {query && (
+            <button
+              type="button"
+              className="icon small"
+              aria-label={t.clear}
+              onClick={() => setQuery("")}
+            >
+              <X />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {filteredItems.length === 0 ? (
+        <p className="settings-empty">{t.noMatchingSettings}</p>
+      ) : (
+        <div className="settings-nav">
+          {filteredItems.map((item, index) => {
+            const Icon = item.Icon;
+            const showGroup = filteredItems[index - 1]?.group !== item.group;
+            return (
+              <div key={item.key} className="settings-nav-item">
+                {showGroup && <div className="settings-nav-group">{item.group}</div>}
+                <button
+                  type="button"
+                  className="settings-nav-btn"
+                  data-panel={item.key}
+                  aria-pressed={panel === item.key}
+                  disabled={busy || login}
+                  onClick={() => openPanel(item.key)}
+                >
+                  <Icon />
+                  <span>{item.label}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  ) : undefined;
+
   return (
     <Dialog
       title={isAccess ? t.rights : t.settings}
+      sectionTitle={isAccess ? undefined : (activeItem?.label ?? t.settings)}
       closeLabel={t.close}
+      sidebar={sidebar}
       close={() => (login ? void app.cancelLogin() : openPanel())}
       compact={isAccess}
       locked={busy && !login}
     >
-      {!isAccess && (
-        <div className="tabs">
-          {(
-            [
-              ["models", t.models, Box],
-              ["agent", t.localTools, Plug],
-              ["appearance", t.appearance, Monitor],
-              ["account", t.account, CircleUserRound],
-              ["data", t.dataPrivacy, Database],
-            ] as const
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              aria-pressed={panel === key}
-              disabled={busy || login}
-              onClick={() => openPanel(key)}
-            >
-              <Icon />
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="modal-body">
         {panel === "models" ? (
           <Models app={app} />

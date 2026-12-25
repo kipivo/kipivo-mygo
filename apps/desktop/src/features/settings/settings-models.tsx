@@ -1,11 +1,13 @@
 import { CirclePlus, Loader2, Trash2 } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type Profile, type ProviderInput } from "../../bindings.gen.js";
 import { errorKey } from "../../i18n/index.js";
+import { SettingsGroup, SettingsRow } from "./settings-group.js";
 
 function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const { t, busy, state } = app;
+  const idPrefix = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [changedAddress, setChanged] = useState(false);
@@ -65,51 +67,59 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
     }
   }
 
-  if (deleting && profile)
+  if (deleting && profile) {
     return (
-      <div className="stack">
-        <h3>{t.removeModel}</h3>
-        <p>{t.removeModelBody}</p>
-        <div className="buttons">
-          <button className="secondary" onClick={() => setDeleting(false)}>
-            {t.cancel}
-          </button>
-          <button
-            className="danger"
-            disabled={busy}
-            onClick={() =>
-              void app.provider({
-                id: profile.id,
-                model: "",
-                name: "",
-                baseUrl: "",
-                contextWindow: 0,
-                type: "remove",
-                apiKey: "",
-              })
-            }
-          >
-            {t.removeModel}
-          </button>
+      <SettingsGroup title={t.removeModel}>
+        <div className="settings-block">
+          <p>{t.removeModelBody}</p>
+          <div className="buttons">
+            <button type="button" className="secondary" onClick={() => setDeleting(false)}>
+              {t.cancel}
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() =>
+                void app.provider({
+                  id: profile.id,
+                  model: "",
+                  name: "",
+                  baseUrl: "",
+                  contextWindow: 0,
+                  type: "remove",
+                  apiKey: "",
+                })
+              }
+            >
+              {t.removeModel}
+            </button>
+          </div>
         </div>
-      </div>
+      </SettingsGroup>
     );
+  }
 
   return (
-    <form ref={formRef} className="stack" autoComplete="off" onSubmit={submit}>
-      <div className="form-pair">
-        <label>
-          {t.profileName}
+    <form ref={formRef} autoComplete="off" onSubmit={submit}>
+      <SettingsGroup title={profile ? t.editModel : t.addModel}>
+        <div className="settings-block">
+          <p>{t.providerHint}</p>
+        </div>
+
+        <SettingsRow label={t.profileName} htmlFor={`${idPrefix}-name`}>
           <input
+            id={`${idPrefix}-name`}
             name="name"
             defaultValue={profile?.name}
             maxLength={64}
             placeholder={t.profilePlaceholder}
           />
-        </label>
-        <label>
-          {t.modelId}
+        </SettingsRow>
+
+        <SettingsRow label={t.modelId} htmlFor={`${idPrefix}-model`}>
           <input
+            id={`${idPrefix}-model`}
             name="model"
             defaultValue={profile?.model}
             maxLength={188}
@@ -117,29 +127,29 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
             spellCheck={false}
             placeholder="model-id"
           />
-        </label>
-      </div>
-      <label>
-        {t.endpoint}
-        <input
-          name="baseUrl"
-          defaultValue={profile?.baseUrl}
-          type="url"
-          spellCheck={false}
-          required
-          placeholder={endpointPlaceholder}
-          maxLength={512}
-          onChange={(e) => {
-            setChanged(e.target.value.trim().replace(/\/+$/, "") !== profile?.baseUrl);
-            setProbeLatency(undefined);
-            setProbeError(undefined);
-          }}
-        />
-      </label>
-      <div className="form-pair">
-        <label>
-          {t.apiProtocol}
+        </SettingsRow>
+
+        <SettingsRow label={t.endpoint} htmlFor={`${idPrefix}-url`}>
+          <input
+            id={`${idPrefix}-url`}
+            name="baseUrl"
+            defaultValue={profile?.baseUrl}
+            type="url"
+            spellCheck={false}
+            required
+            placeholder={endpointPlaceholder}
+            maxLength={512}
+            onChange={(e) => {
+              setChanged(e.target.value.trim().replace(/\/+$/, "") !== profile?.baseUrl);
+              setProbeLatency(undefined);
+              setProbeError(undefined);
+            }}
+          />
+        </SettingsRow>
+
+        <SettingsRow label={t.apiProtocol} htmlFor={`${idPrefix}-api`}>
           <select
+            id={`${idPrefix}-api`}
             name="api"
             value={selectedApi}
             onChange={(event) => {
@@ -153,31 +163,35 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
             <option value="anthropic-messages">{t.apiAnthropic}</option>
             <option value="google-generative-ai">{t.apiGemini}</option>
           </select>
-        </label>
-        <label>
-          {t.reasoningEffort}
-          <select name="reasoningEffort" defaultValue={profile?.reasoningEffort ?? "off"}>
+        </SettingsRow>
+
+        <SettingsRow label={t.reasoningEffort} htmlFor={`${idPrefix}-effort`}>
+          <select
+            id={`${idPrefix}-effort`}
+            name="reasoningEffort"
+            defaultValue={profile?.reasoningEffort ?? "off"}
+          >
             <option value="off">{t.reasoningOff}</option>
             <option value="low">{t.reasoningLow}</option>
             <option value="medium">{t.reasoningMedium}</option>
             <option value="high">{t.reasoningHigh}</option>
           </select>
-        </label>
-      </div>
-      <div className="form-pair key-row">
-        <label>
-          {t.apiKey}
+        </SettingsRow>
+
+        <SettingsRow label={t.apiKey} htmlFor={`${idPrefix}-key`} description={t.keyHint}>
           <input
+            id={`${idPrefix}-key`}
             name="apiKey"
             type="password"
             autoComplete="new-password"
             maxLength={4096}
             placeholder={profile?.hasKey && !changedAddress ? t.savedKey : t.apiKeyPlaceholder}
           />
-        </label>
-        <label>
-          {t.context}
+        </SettingsRow>
+
+        <SettingsRow label={t.context} htmlFor={`${idPrefix}-ctx`}>
           <input
+            id={`${idPrefix}-ctx`}
             name="contextWindow"
             type="number"
             min={8192}
@@ -186,45 +200,47 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
             required
             defaultValue={profile?.contextWindow ?? 128000}
           />
-        </label>
-      </div>
-      <p className="footnote">{t.keyHint}</p>
-      {probeLatency !== undefined && (
-        <p role="status" className="footnote">
-          {t.connectionOk} · {probeLatency} ms
-        </p>
-      )}
-      {probeError && (
-        <div className="error" role="alert">
-          {probeError}
+        </SettingsRow>
+
+        <div className="settings-block">
+          {probeLatency !== undefined && (
+            <p role="status" className="footnote">
+              {t.connectionOk} · {probeLatency} ms
+            </p>
+          )}
+          {probeError && (
+            <div className="error" role="alert">
+              {probeError}
+            </div>
+          )}
+          <div className="buttons">
+            {profile && (
+              <button
+                className="muted danger-text push"
+                type="button"
+                disabled={busy || probing}
+                onClick={() => setDeleting(true)}
+              >
+                <Trash2 />
+                {t.removeModel}
+              </button>
+            )}
+            <button
+              className="secondary"
+              type="button"
+              disabled={busy || probing}
+              aria-busy={probing || undefined}
+              onClick={() => void testConnection()}
+            >
+              {probing && <Loader2 className="spin" />}
+              {probing ? t.testingConnection : t.testConnection}
+            </button>
+            <button className="primary" disabled={busy || probing} type="submit">
+              {t.save}
+            </button>
+          </div>
         </div>
-      )}
-      <div className="buttons">
-        {profile && (
-          <button
-            className="muted danger-text push"
-            type="button"
-            disabled={busy || probing}
-            onClick={() => setDeleting(true)}
-          >
-            <Trash2 />
-            {t.removeModel}
-          </button>
-        )}
-        <button
-          className="secondary"
-          type="button"
-          disabled={busy || probing}
-          aria-busy={probing || undefined}
-          onClick={() => void testConnection()}
-        >
-          {probing && <Loader2 className="spin" />}
-          {probing ? t.testingConnection : t.testConnection}
-        </button>
-        <button className="primary" disabled={busy || probing} type="submit">
-          {t.save}
-        </button>
-      </div>
+      </SettingsGroup>
     </form>
   );
 }
@@ -234,38 +250,41 @@ export function Models({ app }: { app: Workspace }) {
   const [id, setId] = useState(state.profiles.find((p) => p.id === state.active.source)?.id ?? "");
   const profile = state.profiles.find((p) => p.id === id);
   return (
-    <div className="stack">
-      <p>{t.providerHint}</p>
+    <div className="settings-sections">
       {state.profiles.length > 0 && (
-        <div className="profile-list">
-          <select
-            aria-label={t.editModel}
-            value={id}
-            onChange={(e) => {
-              setId(e.target.value);
-              fail(undefined);
-            }}
-          >
-            {state.profiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} · {p.model}
-              </option>
-            ))}
-            <option value="">{t.addModel}</option>
-          </select>
-          <button
-            className="secondary"
-            type="button"
-            disabled={!id}
-            onClick={() => {
-              setId("");
-              fail(undefined);
-            }}
-          >
-            <CirclePlus />
-            {t.addModel}
-          </button>
-        </div>
+        <SettingsGroup title={t.savedModels}>
+          <div className="settings-block">
+            <div className="profile-list">
+              <select
+                aria-label={t.editModel}
+                value={id}
+                onChange={(e) => {
+                  setId(e.target.value);
+                  fail(undefined);
+                }}
+              >
+                {state.profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.model}
+                  </option>
+                ))}
+                <option value="">{t.addModel}</option>
+              </select>
+              <button
+                className="secondary"
+                type="button"
+                disabled={!id}
+                onClick={() => {
+                  setId("");
+                  fail(undefined);
+                }}
+              >
+                <CirclePlus />
+                {t.addModel}
+              </button>
+            </div>
+          </div>
+        </SettingsGroup>
       )}
       <ModelForm key={id} app={app} profile={profile} />
     </div>

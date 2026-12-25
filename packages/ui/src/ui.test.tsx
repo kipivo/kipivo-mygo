@@ -11,6 +11,9 @@ import {
   SecretField,
   SegmentedControl,
   Select,
+  SettingsGroup,
+  SettingsItemRow,
+  SettingsModal,
   Skeleton,
   Slider,
   Spinner,
@@ -85,4 +88,22 @@ test("re-exported Voidmix primitives render cleanly", () => {
   expect(html).toContain('type="password"');
   expect(html).toContain("Verified");
   expect(html).toContain("Nothing here");
+});
+
+test("SettingsGroup and SettingsItemRow render grouped key-value rows", () => {
+  expect(typeof SettingsModal).toBe("function");
+  const html = renderToStaticMarkup(
+    <SettingsGroup title="Details" action={<button type="button">Edit</button>}>
+      <SettingsItemRow label="Full name" htmlFor="full-name" description="Visible to teammates">
+        <input id="full-name" defaultValue="Ada Lovelace" />
+      </SettingsItemRow>
+      <SettingsItemRow label="Email">
+        <span>ada@example.test</span>
+      </SettingsItemRow>
+    </SettingsGroup>,
+  );
+  expect(html).toContain("Details");
+  expect(html).toContain('for="full-name"');
+  expect(html).toContain("Visible to teammates");
+  expect(html).toContain("ada@example.test");
 });

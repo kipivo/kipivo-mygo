@@ -1,6 +1,7 @@
 import { authClient } from "@kipivo/auth/client";
 import type { SocialProvider } from "@kipivo/contract/api";
 import { type AccountError, useTranslations } from "@kipivo/i18n/web";
+import { SettingsItemRow } from "@kipivo/ui";
 import { useState } from "react";
 import { providerLabelKey } from "./api.js";
 import { SocialIcon } from "./social-icon.js";
@@ -71,22 +72,90 @@ export function LinkedAccountsSection({
   const linkedProviders = new Set(accounts.map((item) => item.providerId));
   const linkableProviders = providers.filter((provider) => !linkedProviders.has(provider));
 
-  const content = (
-    <>
-      <ul className={embedded ? "divide-y divide-line border-y border-line" : "mt-4 grid gap-3"}>
+  if (embedded) {
+    return (
+      <>
+        {accounts.length === 0 && linkableProviders.length === 0 ? (
+          <div className="px-4 py-3.5 text-[13.5px] text-secondary">{t("account.linkedEmpty")}</div>
+        ) : (
+          <>
+            {accounts.map((item) => (
+              <SettingsItemRow
+                key={item.id}
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    <SocialIcon provider={item.providerId as SocialProvider} />
+                    <span>{t(providerLabelKey(item.providerId))}</span>
+                  </span>
+                }
+                description={t("account.connected")}
+              >
+                {accounts.length > 1 && (
+                  <button
+                    type="button"
+                    className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-secondary transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
+                    disabled={busy}
+                    onClick={() => void unlink(item.id)}
+                  >
+                    {t("account.disconnect")}
+                  </button>
+                )}
+              </SettingsItemRow>
+            ))}
+
+            {linkableProviders.map((provider) => (
+              <SettingsItemRow
+                key={provider}
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    <SocialIcon provider={provider} />
+                    <span>{t(providerLabelKey(provider))}</span>
+                  </span>
+                }
+                description={t("account.linkedEmpty")}
+              >
+                <button
+                  type="button"
+                  className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-hover disabled:opacity-50"
+                  disabled={busy}
+                  onClick={() => void linkProvider(provider)}
+                >
+                  <span>{t("account.connect", { provider: t(providerLabelKey(provider)) })}</span>
+                </button>
+              </SettingsItemRow>
+            ))}
+          </>
+        )}
+
+        {(error || notice) && (
+          <div className="px-4 py-2.5 text-xs">
+            {error && (
+              <p role="alert" className="text-destructive">
+                {t(`error.${error}`)}
+              </p>
+            )}
+            {notice && (
+              <p role="status" className="text-secondary">
+                {t("account.disconnected")}
+              </p>
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <section className="web-card p-5 sm:p-6">
+      <h2 className="text-base font-semibold tracking-tight">{t("account.linkedHeading")}</h2>
+      <ul className="mt-4 grid gap-3">
         {accounts.length === 0 ? (
-          <li className={embedded ? "py-3 text-sm text-secondary" : "text-sm text-secondary"}>
-            {t("account.linkedEmpty")}
-          </li>
+          <li className="text-sm text-secondary">{t("account.linkedEmpty")}</li>
         ) : (
           accounts.map((item) => (
             <li
               key={item.id}
-              className={
-                embedded
-                  ? "flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
-                  : "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3.5 py-2.5 text-sm"
-              }
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3.5 py-2.5 text-sm"
             >
               <div className="min-w-0">
                 <p className="font-medium wrap-anywhere">{t(providerLabelKey(item.providerId))}</p>
@@ -132,15 +201,6 @@ export function LinkedAccountsSection({
           {t("account.disconnected")}
         </p>
       )}
-    </>
-  );
-
-  if (embedded) return content;
-
-  return (
-    <section className="web-card p-5 sm:p-6">
-      <h2 className="text-base font-semibold tracking-tight">{t("account.linkedHeading")}</h2>
-      {content}
     </section>
   );
 }

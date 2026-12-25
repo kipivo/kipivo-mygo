@@ -55,6 +55,13 @@ export {
   type LoadingRowsProps,
   type LoadingSpinnerRowProps,
 } from "./loading-state.js";
+export {
+  SettingsGroup,
+  SettingsItemRow,
+  SettingsModal,
+  type SettingsModalProps,
+  type SettingsNavItem,
+} from "./settings-modal.js";
 export { StatusBanner, type StatusBannerProps, type StatusBannerTone } from "./status-banner.js";
 
 export function KipivoIcon({ size = 96, className }: { size?: number; className?: string }) {

@@ -1,12 +1,14 @@
 import { Monitor, Moon, RefreshCw, Sun } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import type { LocalePreference } from "../../app/use-preferences.js";
 import type { UserSettings } from "../../bindings.gen.js";
+import { SettingsGroup, SettingsRow } from "./settings-group.js";
 
 export function Appearance({ app }: { app: Workspace }) {
   const { t, state, busy } = app;
   const s = state.settings;
+  const idPrefix = useId();
   const [defaultSource, setDefaultSource] = useState(s.defaultSource);
   const [sendKey, setSendKey] = useState(s.sendKey);
   const [expandTools, setExpandTools] = useState(s.expandTools);
@@ -64,58 +66,58 @@ export function Appearance({ app }: { app: Workspace }) {
   const charCount = Array.from(customInstructions).length;
 
   return (
-    <form className="stack" onSubmit={(e) => void saveAll(e)}>
-      <div className="line">
-        <strong>{t.language}</strong>
-        <select
-          aria-label={t.language}
-          value={app.localePref}
-          disabled={busy}
-          onChange={(e) => {
-            const val = e.target.value;
-            const next: LocalePreference = val === "en" || val === "zh-CN" ? val : "system";
-            app.setLanguage(next);
-            setSavedNotice(false);
-          }}
-        >
-          <option value="system">{t.followSystem}</option>
-          <option value="zh-CN">简体中文</option>
-          <option value="en">English</option>
-        </select>
-      </div>
-      <div className="line">
-        <strong>{t.theme}</strong>
-        <div className="segmented">
-          {(
-            [
-              ["system", Monitor],
-              ["light", Sun],
-              ["dark", Moon],
-            ] as const
-          ).map(([key, Icon]) => (
-            <button
-              type="button"
-              key={key}
-              disabled={busy}
-              aria-pressed={app.theme === key}
-              onClick={() => {
-                app.setAppearance(key);
-                setSavedNotice(false);
-              }}
-            >
-              <Icon />
-              {t[key]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="pref-divider" />
-
-      <div className="form-pair">
-        <label>
-          {t.defaultModel}
+    <form className="settings-sections" onSubmit={(e) => void saveAll(e)}>
+      <SettingsGroup title={t.sectionAppearance}>
+        <SettingsRow label={t.language} htmlFor={`${idPrefix}-lang`} className="line">
           <select
+            id={`${idPrefix}-lang`}
+            aria-label={t.language}
+            value={app.localePref}
+            disabled={busy}
+            onChange={(e) => {
+              const val = e.target.value;
+              const next: LocalePreference = val === "en" || val === "zh-CN" ? val : "system";
+              app.setLanguage(next);
+              setSavedNotice(false);
+            }}
+          >
+            <option value="system">{t.followSystem}</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </SettingsRow>
+
+        <SettingsRow label={t.theme} className="line">
+          <div className="segmented">
+            {(
+              [
+                ["system", Monitor],
+                ["light", Sun],
+                ["dark", Moon],
+              ] as const
+            ).map(([key, Icon]) => (
+              <button
+                type="button"
+                key={key}
+                disabled={busy}
+                aria-pressed={app.theme === key}
+                onClick={() => {
+                  app.setAppearance(key);
+                  setSavedNotice(false);
+                }}
+              >
+                <Icon />
+                {t[key]}
+              </button>
+            ))}
+          </div>
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup title={t.sectionWorkspace}>
+        <SettingsRow label={t.defaultModel} htmlFor={`${idPrefix}-source`}>
+          <select
+            id={`${idPrefix}-source`}
             name="defaultSource"
             value={defaultSource}
             disabled={busy}
@@ -131,10 +133,11 @@ export function Appearance({ app }: { app: Workspace }) {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          {t.sendShortcut}
+        </SettingsRow>
+
+        <SettingsRow label={t.sendShortcut} htmlFor={`${idPrefix}-sendkey`}>
           <select
+            id={`${idPrefix}-sendkey`}
             name="sendKey"
             value={sendKey}
             disabled={busy}
@@ -146,34 +149,28 @@ export function Appearance({ app }: { app: Workspace }) {
             <option value="enter">{t.sendEnter}</option>
             <option value="modEnter">{t.sendModEnter}</option>
           </select>
-        </label>
-      </div>
+        </SettingsRow>
 
-      <div className="access-row pref-toggle">
-        <div>
-          <strong>{t.expandTools}</strong>
-          <p>{t.expandToolsHint}</p>
-        </div>
-        <button
-          type="button"
-          className="toggle"
-          role="switch"
-          aria-label={t.expandTools}
-          aria-checked={expandTools}
-          disabled={busy}
-          onClick={() => {
-            setExpandTools(!expandTools);
-            setSavedNotice(false);
-          }}
-        >
-          <span />
-        </button>
-      </div>
+        <SettingsRow label={t.expandTools} description={t.expandToolsHint}>
+          <button
+            type="button"
+            className="toggle"
+            role="switch"
+            aria-label={t.expandTools}
+            aria-checked={expandTools}
+            disabled={busy}
+            onClick={() => {
+              setExpandTools(!expandTools);
+              setSavedNotice(false);
+            }}
+          >
+            <span />
+          </button>
+        </SettingsRow>
 
-      <div className="form-pair">
-        <label>
-          {t.terminalShell}
+        <SettingsRow label={t.terminalShell} htmlFor={`${idPrefix}-shell`}>
           <select
+            id={`${idPrefix}-shell`}
             name="terminalShell"
             value={terminalShell}
             disabled={busy}
@@ -188,12 +185,14 @@ export function Appearance({ app }: { app: Workspace }) {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          <span>
-            {t.terminalFontSize} · {terminalFontSize}px
-          </span>
+        </SettingsRow>
+
+        <SettingsRow
+          label={`${t.terminalFontSize} · ${terminalFontSize}px`}
+          htmlFor={`${idPrefix}-fontsize`}
+        >
           <input
+            id={`${idPrefix}-fontsize`}
             type="range"
             name="terminalFontSize"
             min={10}
@@ -206,32 +205,42 @@ export function Appearance({ app }: { app: Workspace }) {
               setSavedNotice(false);
             }}
           />
-        </label>
-      </div>
+        </SettingsRow>
+      </SettingsGroup>
 
-      <label>
-        <span className="label-row">
-          <span>{t.customInstructions}</span>
-          <small>{charCount} / 4000</small>
-        </span>
-        <textarea
-          name="customInstructions"
-          rows={3}
-          maxLength={4000}
-          value={customInstructions}
-          disabled={busy}
-          placeholder={t.customInstructionsPlaceholder}
-          onChange={(e) => {
-            setCustomInstructions(e.target.value);
-            setSavedNotice(false);
-          }}
-        />
-      </label>
-      <p className="footnote">{t.customInstructionsHint}</p>
+      <SettingsGroup title={t.sectionPersonalization}>
+        <div className="settings-block">
+          <div className="label-row">
+            <label htmlFor={`${idPrefix}-instructions`} className="settings-row-label">
+              {t.customInstructions}
+            </label>
+            <small>{charCount} / 4000</small>
+          </div>
+          <textarea
+            id={`${idPrefix}-instructions`}
+            name="customInstructions"
+            rows={3}
+            maxLength={4000}
+            value={customInstructions}
+            disabled={busy}
+            placeholder={t.customInstructionsPlaceholder}
+            onChange={(e) => {
+              setCustomInstructions(e.target.value);
+              setSavedNotice(false);
+            }}
+          />
+          <p className="footnote">{t.customInstructionsHint}</p>
+        </div>
 
-      <div className="sync-bar">
-        <span className="footnote">{t.syncStatus[syncKey]}</span>
-        <div className="buttons">
+        <SettingsRow
+          label={t.syncStatus[syncKey]}
+          description={savedNotice ? t.preferencesSaved : undefined}
+        >
+          {savedNotice && (
+            <span role="status" className="sr-only">
+              {t.preferencesSaved}
+            </span>
+          )}
           {state.account.status === "signedIn" && (
             <button
               type="button"
@@ -246,13 +255,8 @@ export function Appearance({ app }: { app: Workspace }) {
           <button type="submit" className="primary" disabled={busy}>
             {t.savePreferences}
           </button>
-        </div>
-      </div>
-      {savedNotice && (
-        <p role="status" className="footnote">
-          {t.preferencesSaved}
-        </p>
-      )}
+        </SettingsRow>
+      </SettingsGroup>
     </form>
   );
 }

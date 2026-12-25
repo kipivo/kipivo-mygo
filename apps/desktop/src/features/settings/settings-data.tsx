@@ -2,6 +2,7 @@ import { Check, Copy, Download, RotateCcw, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type DataSummary } from "../../bindings.gen.js";
+import { SettingsGroup, SettingsRow } from "./settings-group.js";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -53,10 +54,18 @@ export function DataPrivacy({ app }: { app: Workspace }) {
   }
 
   return (
-    <div className="stack">
-      <div className="data-card">
-        <div className="line">
-          <strong>{t.profileFolder}</strong>
+    <div className="settings-sections">
+      <SettingsGroup title={t.storageSummary}>
+        <SettingsRow
+          label={t.profileFolder}
+          description={
+            summary ? (
+              <span className="mono-value">{summary.profileDir || "—"}</span>
+            ) : (
+              <span className="skeleton" style={{ width: 180, height: 12 }} />
+            )
+          }
+        >
           {summary?.profileDir && (
             <button
               type="button"
@@ -67,52 +76,39 @@ export function DataPrivacy({ app }: { app: Workspace }) {
               {copiedPath ? t.copied : t.copy}
             </button>
           )}
-        </div>
-        <div className="site-address" aria-busy={!summary || undefined}>
+        </SettingsRow>
+
+        <SettingsRow label={t.historyUsage}>
           {summary ? (
-            summary.profileDir || "—"
-          ) : (
-            <span className="skeleton" style={{ width: "68%", height: 14 }} />
-          )}
-        </div>
-      </div>
-
-      {summary ? (
-        <div className="data-stats">
-          <div>
-            <span>{t.historyUsage}</span>
-            <strong>
+            <span className="row-value tabular">
               {summary.historyEnabled ? formatBytes(summary.historyBytes) : t.disabled}
-            </strong>
-          </div>
-          <div>
-            <span>{t.tasksUsage}</span>
-            <strong>
+            </span>
+          ) : (
+            <span className="skeleton" style={{ width: 56, height: 13 }} />
+          )}
+        </SettingsRow>
+
+        <SettingsRow label={t.tasksUsage}>
+          {summary ? (
+            <span className="row-value tabular">
               {summary.tasksCompleted} / {summary.tasksTotal}
-            </strong>
-          </div>
-          <div>
-            <span>{t.modelsUsage}</span>
-            <strong>{summary.providersCount}</strong>
-          </div>
-        </div>
-      ) : (
-        <div className="data-stats" role="status" aria-busy="true" aria-label={t.working}>
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="skeleton-tile">
-              <span className="skeleton" style={{ width: "55%", height: 11 }} />
-              <span className="skeleton" style={{ width: "40%", height: 16 }} />
-            </div>
-          ))}
-        </div>
-      )}
+            </span>
+          ) : (
+            <span className="skeleton" style={{ width: 44, height: 13 }} />
+          )}
+        </SettingsRow>
 
-      <div className="pref-divider" />
+        <SettingsRow label={t.modelsUsage}>
+          {summary ? (
+            <span className="row-value tabular">{summary.providersCount}</span>
+          ) : (
+            <span className="skeleton" style={{ width: 28, height: 13 }} />
+          )}
+        </SettingsRow>
+      </SettingsGroup>
 
-      <div className="stack">
-        <strong>{t.exportSettings}</strong>
-        <p className="footnote">{t.exportHint}</p>
-        <div className="buttons">
+      <SettingsGroup title={t.sectionBackup}>
+        <SettingsRow label={t.exportSettings} description={t.exportHint}>
           <button
             type="button"
             className="secondary"
@@ -143,10 +139,10 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             <Upload />
             {t.importSettings}
           </button>
-        </div>
+        </SettingsRow>
 
         {importOpen && (
-          <div className="stack">
+          <div className="settings-block">
             <textarea
               rows={4}
               value={importText}
@@ -177,58 +173,60 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             </div>
           </div>
         )}
+
         {importDone && (
-          <p role="status" className="footnote">
-            {t.importSuccess}
-          </p>
+          <div className="settings-block">
+            <p role="status" className="footnote">
+              {t.importSuccess}
+            </p>
+          </div>
         )}
-      </div>
+      </SettingsGroup>
 
-      <div className="pref-divider" />
+      <SettingsGroup title={t.sectionSystem}>
+        <SettingsRow label={t.resetCleanup}>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void app.resetSettings()}
+          >
+            <RotateCcw />
+            {t.resetSettings}
+          </button>
+          {state.history && state.account.status !== "offline" && (
+            <button
+              type="button"
+              className="secondary danger-text"
+              disabled={busy}
+              onClick={() => void app.history(false)}
+            >
+              <Trash2 />
+              {t.clearHistory}
+            </button>
+          )}
+          {summary && summary.tasksCompleted > 0 && state.account.status !== "offline" && (
+            <button
+              type="button"
+              className="secondary danger-text"
+              disabled={busy}
+              onClick={() => void app.clearCompletedTasks()}
+            >
+              <Trash2 />
+              {t.clearCompletedTasks}
+            </button>
+          )}
+        </SettingsRow>
 
-      <div className="buttons data-actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => void app.resetSettings()}
+        <SettingsRow
+          label="Kipivo MyGo 0.2.0"
+          description="Pi Agent Core · Node.js 24 · ripgrep · kipivo-core"
         >
-          <RotateCcw />
-          {t.resetSettings}
-        </button>
-        {state.history && state.account.status !== "offline" && (
-          <button
-            type="button"
-            className="secondary danger-text"
-            disabled={busy}
-            onClick={() => void app.history(false)}
-          >
-            <Trash2 />
-            {t.clearHistory}
-          </button>
-        )}
-        {summary && summary.tasksCompleted > 0 && state.account.status !== "offline" && (
-          <button
-            type="button"
-            className="secondary danger-text"
-            disabled={busy}
-            onClick={() => void app.clearCompletedTasks()}
-          >
-            <Trash2 />
-            {t.clearCompletedTasks}
-          </button>
-        )}
-      </div>
-
-      <div className="about">
-        <h3>
-          Kipivo MyGo <span>0.2.0</span>
-        </h3>
-        <p>Pi Agent Core · Node.js 24 · ripgrep · kipivo-core</p>
-        <p>
-          {t.diff} · {state.diff ? t.enabled : t.disabled}
-        </p>
-      </div>
+          <span className="row-value">
+            {t.diff} · {state.diff ? t.enabled : t.disabled}
+          </span>
+        </SettingsRow>
+      </SettingsGroup>
     </div>
   );
 }

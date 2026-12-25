@@ -131,8 +131,13 @@ export function PasswordSection({
           }}
         />
         {hasPassword && (
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-secondary">
-            <input type="checkbox" name="revokeOtherSessions" disabled={pending} />
+          <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-secondary">
+            <input
+              type="checkbox"
+              name="revokeOtherSessions"
+              disabled={pending}
+              className="size-4 rounded border-input accent-ink"
+            />
             <span>{t("account.revokeOthersOnChange")}</span>
           </label>
         )}
@@ -146,7 +151,14 @@ export function PasswordSection({
             {t(notice === "updated" ? "account.passwordUpdated" : "account.passwordSetSuccess")}
           </p>
         )}
-        <Button type="submit" className="text-sm" loading={pending} disabled={pending} matchField>
+        <Button
+          type="submit"
+          size={embedded ? "sm" : undefined}
+          className={embedded ? "h-9 justify-self-end rounded-lg px-4 text-xs" : "text-sm"}
+          loading={pending}
+          disabled={pending}
+          matchField={!embedded}
+        >
           {t(hasPassword ? "account.changePassword" : "account.setPassword")}
         </Button>
       </form>

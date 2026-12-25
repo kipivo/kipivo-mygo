@@ -5,25 +5,26 @@ import type {
   UserPreferences,
   Viewer,
 } from "@kipivo/contract/api";
-import { type AccountError, useTranslations } from "@kipivo/i18n/web";
-import { Avatar, Badge, Dialog, SegmentedControl, Spinner } from "@kipivo/ui";
+import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
+import {
+  Avatar,
+  Badge,
+  SettingsGroup,
+  SettingsItemRow,
+  SettingsModal,
+  Spinner,
+  type SettingsNavItem,
+} from "@kipivo/ui";
 import { useState } from "react";
 import { DeleteAccountSection } from "../account/delete-account-section.js";
 import { LinkedAccountsSection, type LinkedAccount } from "../account/linked-accounts-section.js";
 import { PasswordSection } from "../account/password-section.js";
 import { PreferencesSection } from "../account/preferences-section.js";
 import { ProfileSection } from "../account/profile-section.js";
+import { formatSessionDate } from "../account/session-utils.js";
 import { SessionsSection } from "../account/sessions-section.js";
 
 export type AccountTab = "profile" | "preferences" | "security" | "linked" | "sessions";
-
-const accountTabs: readonly AccountTab[] = [
-  "profile",
-  "preferences",
-  "security",
-  "linked",
-  "sessions",
-];
 
 interface AccountDialogProps {
   open: boolean;
@@ -73,6 +74,7 @@ export function AccountDialog({
   onSignedOut,
 }: AccountDialogProps) {
   const t = useTranslations("common");
+  const { locale } = useLocale();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<AccountError | null>(null);
 
@@ -91,153 +93,228 @@ export function AccountDialog({
     }
   }
 
-  const tabLabels: Record<AccountTab, string> = {
-    profile: t("console.tabProfile"),
-    preferences: t("console.tabPreferences"),
-    security: t("console.tabSecurity"),
-    linked: t("console.tabLinked"),
-    sessions: t("console.tabSessions"),
-  };
+  const navItems: readonly SettingsNavItem<AccountTab>[] = [
+    {
+      id: "profile",
+      group: t("console.groupAccount"),
+      label: t("console.tabProfile"),
+      keywords: ["name", "email", "avatar", "profile", "姓名", "邮箱", "头像", "资料"],
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="9.5" r="3" />
+          <path d="M6.8 18.2a6 6 0 0 1 10.4 0" />
+        </svg>
+      ),
+    },
+    {
+      id: "preferences",
+      group: t("console.groupAccount"),
+      label: t("console.tabPreferences"),
+      keywords: [
+        "theme",
+        "language",
+        "shortcut",
+        "terminal",
+        "instructions",
+        "主题",
+        "语言",
+        "快捷键",
+        "终端",
+        "提示词",
+      ],
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 7h10M18 7h2M14 5v4M4 17h4M12 17h8M8 15v4" />
+        </svg>
+      ),
+    },
+    {
+      id: "security",
+      group: t("console.groupAccount"),
+      label: t("console.tabSecurity"),
+      keywords: ["password", "delete", "security", "密码", "注销", "安全"],
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3 5 6v5c0 4.5 3 8.4 7 10 4-1.6 7-5.5 7-10V6l-7-3Z" />
+          <path d="m9.5 12 1.8 1.8 3.4-3.6" />
+        </svg>
+      ),
+    },
+    {
+      id: "linked",
+      group: t("console.groupAccess"),
+      label: t("console.tabLinked"),
+      keywords: ["oauth", "github", "google", "connected", "关联", "第三方"],
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.2" />
+          <path d="M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41" />
+        </svg>
+      ),
+    },
+    {
+      id: "sessions",
+      group: t("console.groupAccess"),
+      label: t("console.tabSessions"),
+      keywords: ["device", "desktop", "browser", "revoke", "session", "设备", "会话", "下线"],
+      badge:
+        !sessionsLoading && sessions.length > 0 ? (
+          <span className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-secondary tabular-nums">
+            {sessions.length}
+          </span>
+        ) : undefined,
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="4" width="18" height="12" rx="2" />
+          <path d="M8 20h8M12 16v4" />
+        </svg>
+      ),
+    },
+  ];
 
   return (
-    <Dialog
+    <SettingsModal
       open={open}
       onOpenChange={(next) => {
         if (!next) setSignOutError(null);
         onOpenChange(next);
       }}
       title={t("console.dialogTitle")}
-      description={t("console.dialogDescription")}
       closeLabel={t("console.dialogClose")}
-      width="min(36rem, calc(100vw - 1.5rem))"
-      className="rounded-2xl border border-line bg-surface p-5 text-ink shadow-[0_24px_72px_-24px_rgba(15,17,21,0.34)] sm:p-6 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_28px_80px_-20px_rgba(0,0,0,0.88)]"
-      footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <div className="min-w-0 flex-1">
-            {signOutError && (
-              <p role="alert" className="text-xs text-destructive">
-                {t(`error.${signOutError}`)}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="btn-ghost-sm h-9 px-3.5 text-sm"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("console.dialogClose")}
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
-              disabled={signingOut}
-              aria-busy={signingOut || undefined}
-              onClick={() => void signOut()}
-            >
-              {signingOut && <Spinner size={14} />}
-              <span>{t("signOut")}</span>
-            </button>
-          </div>
-        </div>
-      }
+      searchPlaceholder={t("console.searchSettings")}
+      emptySearchText={t("console.searchNoResults")}
+      items={navItems}
+      activeId={tab}
+      onSelect={onTabChange}
     >
-      {/* Compact identity strip */}
-      <div className="flex flex-wrap items-center gap-3 border-y border-line py-3.5">
-        <Avatar
-          name={viewer.name || viewer.email}
-          size={40}
-          status={viewer.emailVerified ? undefined : "away"}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-ink">{viewer.name}</p>
-          <p className="truncate text-xs text-secondary">{viewer.email}</p>
-        </div>
-        <Badge
-          tone={viewer.emailVerified ? "success" : "warning"}
-          size="md"
-          dot
-          className="rounded-full"
-        >
-          {viewer.emailVerified ? t("auth.emailVerified") : t("auth.emailUnverified")}
-        </Badge>
-      </div>
-
-      {/* Segmented tab navigation */}
-      <SegmentedControl
-        kind="tabs"
-        size="sm"
-        fullWidth
-        aria-label={t("console.dialogTitle")}
-        value={tab}
-        onChange={onTabChange}
-        options={accountTabs.map((item) => ({
-          value: item,
-          label: tabLabels[item],
-          controls: `account-panel-${item}`,
-        }))}
-        className="mt-4 w-full"
-      />
-
-      {/* Active panel */}
-      <div id={`account-panel-${tab}`} role="tabpanel" aria-label={tabLabels[tab]} className="mt-5">
-        {tab === "profile" && (
-          <div className="grid gap-4">
-            <ProfileSection
-              embedded
-              initialName={viewer.name}
-              createdAt={viewer.createdAt}
-              onSaved={onRefreshViewer}
+      {tab === "profile" && (
+        <SettingsGroup title={t("console.sectionDetails")}>
+          <SettingsItemRow label={t("console.avatarLabel")}>
+            <Avatar
+              name={viewer.name || viewer.email}
+              size={32}
+              status={viewer.emailVerified ? undefined : "away"}
             />
+          </SettingsItemRow>
+
+          <ProfileSection embedded initialName={viewer.name} onSaved={onRefreshViewer} />
+
+          <SettingsItemRow
+            label={t("email")}
+            description={
+              verifySent
+                ? t("auth.verificationSent")
+                : !viewer.emailVerified
+                  ? t("auth.emailUnverified")
+                  : undefined
+            }
+          >
+            <span className="text-[13.5px] text-secondary wrap-anywhere">{viewer.email}</span>
+            <Badge
+              tone={viewer.emailVerified ? "success" : "warning"}
+              size="sm"
+              dot
+              className="rounded-full"
+            >
+              {viewer.emailVerified ? t("auth.emailVerified") : t("auth.emailUnverified")}
+            </Badge>
             {!viewer.emailVerified && capabilities.email && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm">
-                <span className="text-secondary">{t("auth.emailUnverified")}</span>
-                <button
-                  type="button"
-                  className="cursor-pointer font-medium text-ink underline underline-offset-4 disabled:opacity-50"
-                  disabled={verifyPending}
-                  onClick={() => void onResendVerification()}
-                >
-                  {t("auth.resendVerification")}
-                </button>
-                {verifySent && (
-                  <p role="status" className="w-full text-xs text-secondary">
-                    {t("auth.verificationSent")}
-                  </p>
-                )}
-              </div>
+              <button
+                type="button"
+                disabled={verifyPending}
+                onClick={() => void onResendVerification()}
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+              >
+                {t("auth.resendVerification")}
+              </button>
             )}
-          </div>
-        )}
+          </SettingsItemRow>
 
-        {tab === "preferences" && (
-          <PreferencesSection
-            preferences={userPreferences}
-            loading={preferencesLoading}
-            loadError={preferencesError}
-            onUpdated={onPreferencesUpdated}
-          />
-        )}
+          {viewer.createdAt && (
+            <SettingsItemRow label={t("account.profileHeading")}>
+              <span className="text-xs text-secondary tabular-nums">
+                {t("account.memberSince", { date: formatSessionDate(viewer.createdAt, locale) })}
+              </span>
+            </SettingsItemRow>
+          )}
+        </SettingsGroup>
+      )}
 
-        {tab === "security" && (
-          <div className="grid gap-5">
-            <PasswordSection
-              embedded
-              hasPassword={viewer.hasPassword}
-              onPasswordSet={() =>
-                Promise.all([onRefreshViewer(), onRefreshAccounts()]).then(() => undefined)
-              }
-              onSessionsRevoked={onRefreshSessions}
-            />
-            <DeleteAccountSection
-              email={viewer.email}
-              hasPassword={viewer.hasPassword}
-              onDeleted={() => onSignedOut()}
-            />
-          </div>
-        )}
+      {tab === "preferences" && (
+        <PreferencesSection
+          preferences={userPreferences}
+          loading={preferencesLoading}
+          loadError={preferencesError}
+          onUpdated={onPreferencesUpdated}
+        />
+      )}
 
-        {tab === "linked" && (
+      {tab === "security" && (
+        <>
+          <SettingsGroup title={t("account.passwordHeading")}>
+            <div className="p-4">
+              <PasswordSection
+                embedded
+                hasPassword={viewer.hasPassword}
+                onPasswordSet={() =>
+                  Promise.all([onRefreshViewer(), onRefreshAccounts()]).then(() => undefined)
+                }
+                onSessionsRevoked={onRefreshSessions}
+              />
+            </div>
+          </SettingsGroup>
+
+          <SettingsGroup title={t("console.sectionDanger")}>
+            <div className="px-4 py-3.5">
+              <DeleteAccountSection
+                embedded
+                email={viewer.email}
+                hasPassword={viewer.hasPassword}
+                onDeleted={() => onSignedOut()}
+              />
+            </div>
+          </SettingsGroup>
+        </>
+      )}
+
+      {tab === "linked" && (
+        <SettingsGroup title={t("account.linkedHeading")}>
           <LinkedAccountsSection
             embedded
             accounts={accounts}
@@ -246,19 +323,42 @@ export function AccountDialog({
               Promise.all([onRefreshAccounts(), onRefreshViewer()]).then(() => undefined)
             }
           />
-        )}
+        </SettingsGroup>
+      )}
 
-        {tab === "sessions" && (
-          <SessionsSection
-            embedded
-            sessions={sessions}
-            loading={sessionsLoading}
-            loadError={sessionsError}
-            onRefresh={onRefreshSessions}
-            onSignedOut={onSignedOut}
-          />
-        )}
-      </div>
-    </Dialog>
+      {tab === "sessions" && (
+        <SessionsSection
+          embedded
+          sessions={sessions}
+          loading={sessionsLoading}
+          loadError={sessionsError}
+          onRefresh={onRefreshSessions}
+          onSignedOut={onSignedOut}
+        />
+      )}
+
+      <SettingsGroup title={t("console.sectionSystem")}>
+        <SettingsItemRow
+          label={t("console.signedInAs", { name: viewer.email })}
+          description={signOutError ? t(`error.${signOutError}`) : undefined}
+        >
+          {signOutError && (
+            <span role="alert" className="sr-only">
+              {t(`error.${signOutError}`)}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={signingOut}
+            aria-busy={signingOut || undefined}
+            onClick={() => void signOut()}
+            className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
+          >
+            {signingOut && <Spinner size={13} />}
+            <span>{t("signOut")}</span>
+          </button>
+        </SettingsItemRow>
+      </SettingsGroup>
+    </SettingsModal>
   );
 }

@@ -7,9 +7,15 @@ interface DeleteAccountSectionProps {
   email: string;
   hasPassword: boolean;
   onDeleted: () => void;
+  embedded?: boolean;
 }
 
-export function DeleteAccountSection({ email, hasPassword, onDeleted }: DeleteAccountSectionProps) {
+export function DeleteAccountSection({
+  email,
+  hasPassword,
+  onDeleted,
+  embedded = false,
+}: DeleteAccountSectionProps) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState("");
@@ -49,10 +55,12 @@ export function DeleteAccountSection({ email, hasPassword, onDeleted }: DeleteAc
   }
 
   return (
-    <div className="border-t border-line pt-4">
+    <div className={embedded ? "" : "border-t border-line pt-4"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-destructive">{t("account.deleteHeading")}</h3>
+          <h3 className="text-[13.5px] font-medium text-destructive">
+            {t("account.deleteHeading")}
+          </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-secondary">
             {t("account.deleteWarning")}
           </p>
@@ -64,7 +72,7 @@ export function DeleteAccountSection({ email, hasPassword, onDeleted }: DeleteAc
               setOpen(true);
               setError(null);
             }}
-            className="inline-flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-destructive/35 bg-canvas px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-destructive/35 bg-surface px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("account.deleteAction")}
           </button>
@@ -120,9 +128,11 @@ export function DeleteAccountSection({ email, hasPassword, onDeleted }: DeleteAc
             </button>
             <Button
               type="submit"
+              variant="destructive"
+              size="sm"
               disabled={pending}
               loading={pending}
-              className="h-9 border-destructive bg-destructive px-4 text-sm text-white hover:bg-destructive/90"
+              className="h-9 rounded-lg px-4 text-xs"
             >
               {t("account.deleteConfirmButton")}
             </Button>

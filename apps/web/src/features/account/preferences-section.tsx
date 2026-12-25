@@ -14,7 +14,8 @@ import {
   Button,
   LoadingForm,
   Select,
-  Slider,
+  SettingsGroup,
+  SettingsItemRow,
   Spinner,
   StatusBanner,
   Switch,
@@ -120,132 +121,144 @@ export function PreferencesSection({
   }
 
   return (
-    <form className="grid gap-4" onSubmit={save}>
-      <p className="text-xs leading-relaxed text-secondary">{t("account.preferencesIntro")}</p>
+    <form onSubmit={save}>
+      <p className="mb-3 text-xs leading-relaxed text-secondary">{t("account.preferencesIntro")}</p>
 
       {loadError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="mb-3 text-sm text-destructive">
           {t(`error.${loadError}`)}
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select
-          name="locale"
-          label={t("account.languageLabel")}
-          value={locale}
-          disabled={pending}
-          options={[
-            { value: "system", label: t("account.languageSystem") },
-            { value: "en", label: "English" },
-            { value: "zh-CN", label: "简体中文" },
-          ]}
-          onChange={(value) => {
-            setLocale(value === "en" || value === "zh-CN" ? value : "system");
-            setNotice(null);
-          }}
-        />
+      <SettingsGroup title={t("console.sectionAppearance")}>
+        <SettingsItemRow label={t("account.languageLabel")}>
+          <Select
+            name="locale"
+            size="sm"
+            aria-label={t("account.languageLabel")}
+            value={locale}
+            disabled={pending}
+            className="w-full sm:w-52"
+            options={[
+              { value: "system", label: t("account.languageSystem") },
+              { value: "en", label: "English" },
+              { value: "zh-CN", label: "简体中文" },
+            ]}
+            onChange={(value) => {
+              setLocale(value === "en" || value === "zh-CN" ? value : "system");
+              setNotice(null);
+            }}
+          />
+        </SettingsItemRow>
 
-        <Select
-          name="theme"
-          label={t("account.themeLabel")}
-          value={theme}
-          disabled={pending}
-          options={[
-            { value: "system", label: t("account.themeSystem") },
-            { value: "light", label: t("account.themeLight") },
-            { value: "dark", label: t("account.themeDark") },
-          ]}
-          onChange={(value) => {
-            setThemePref(value === "light" || value === "dark" ? value : "system");
-            setNotice(null);
-          }}
-        />
-      </div>
+        <SettingsItemRow label={t("account.themeLabel")}>
+          <Select
+            name="theme"
+            size="sm"
+            aria-label={t("account.themeLabel")}
+            value={theme}
+            disabled={pending}
+            className="w-full sm:w-52"
+            options={[
+              { value: "system", label: t("account.themeSystem") },
+              { value: "light", label: t("account.themeLight") },
+              { value: "dark", label: t("account.themeDark") },
+            ]}
+            onChange={(value) => {
+              setThemePref(value === "light" || value === "dark" ? value : "system");
+              setNotice(null);
+            }}
+          />
+        </SettingsItemRow>
+      </SettingsGroup>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select
-          name="sendKey"
-          label={t("account.sendKeyLabel")}
-          value={sendKey}
-          disabled={pending}
-          options={[
-            { value: "enter", label: t("account.sendKeyEnter") },
-            { value: "modEnter", label: t("account.sendKeyModEnter") },
-          ]}
-          onChange={(value) => {
-            setSendKey(value === "modEnter" ? "modEnter" : "enter");
-            setNotice(null);
-          }}
-        />
+      <SettingsGroup title={t("console.sectionWorkspace")}>
+        <SettingsItemRow label={t("account.sendKeyLabel")}>
+          <Select
+            name="sendKey"
+            size="sm"
+            aria-label={t("account.sendKeyLabel")}
+            value={sendKey}
+            disabled={pending}
+            className="w-full sm:w-64"
+            options={[
+              { value: "enter", label: t("account.sendKeyEnter") },
+              { value: "modEnter", label: t("account.sendKeyModEnter") },
+            ]}
+            onChange={(value) => {
+              setSendKey(value === "modEnter" ? "modEnter" : "enter");
+              setNotice(null);
+            }}
+          />
+        </SettingsItemRow>
 
-        <Slider
-          name="terminalFontSize"
-          label={`${t("account.terminalFontSizeLabel")} (${terminalFontSize}px)`}
-          min={10}
-          max={24}
-          step={1}
-          value={terminalFontSize}
-          disabled={pending}
-          onChange={(event) => {
-            setTerminalFontSize(Number(event.currentTarget.value));
-            setNotice(null);
-          }}
-        />
-      </div>
-
-      <div className="rounded-xl border border-line bg-canvas/60 px-3.5 py-2.5">
-        <Switch
-          name="expandTools"
-          placement="end"
-          checked={expandTools}
-          disabled={pending}
+        <SettingsItemRow
           label={t("account.expandToolsLabel")}
           description={t("account.expandToolsHint")}
-          className="w-full"
-          onChange={(event) => {
-            setExpandTools(event.currentTarget.checked);
-            setNotice(null);
-          }}
-        />
-      </div>
+        >
+          <Switch
+            name="expandTools"
+            aria-label={t("account.expandToolsLabel")}
+            checked={expandTools}
+            disabled={pending}
+            onChange={(event) => {
+              setExpandTools(event.currentTarget.checked);
+              setNotice(null);
+            }}
+          />
+        </SettingsItemRow>
 
-      <TextArea
-        name="customInstructions"
-        label={t("account.customInstructionsLabel")}
-        hint={t("account.customInstructionsHint")}
-        minRows={3}
-        maxRows={8}
-        maxLength={4000}
-        counter
-        value={customInstructions}
-        disabled={pending}
-        placeholder={t("account.customInstructionsPlaceholder")}
-        onChange={(event) => {
-          setCustomInstructions(event.currentTarget.value);
-          setNotice(null);
-        }}
-      />
+        <SettingsItemRow label={`${t("account.terminalFontSizeLabel")} (${terminalFontSize}px)`}>
+          <input
+            name="terminalFontSize"
+            aria-label={t("account.terminalFontSizeLabel")}
+            type="range"
+            min={10}
+            max={24}
+            step={1}
+            value={terminalFontSize}
+            disabled={pending}
+            onChange={(event) => {
+              setTerminalFontSize(Number(event.target.value));
+              setNotice(null);
+            }}
+            className="h-8 w-full accent-ink sm:w-44"
+          />
+        </SettingsItemRow>
+      </SettingsGroup>
 
-      {error && <StatusBanner tone="error">{t(`error.${error}`)}</StatusBanner>}
-      {notice && (
-        <StatusBanner tone="success">
-          {notice === "saved" ? t("account.preferencesSaved") : t("account.preferencesReset")}
-        </StatusBanner>
-      )}
+      <SettingsGroup title={t("console.sectionPersonalization")}>
+        <div className="p-4">
+          <TextArea
+            name="customInstructions"
+            label={t("account.customInstructionsLabel")}
+            hint={t("account.customInstructionsHint")}
+            minRows={3}
+            maxRows={8}
+            maxLength={4000}
+            counter
+            value={customInstructions}
+            disabled={pending}
+            placeholder={t("account.customInstructionsPlaceholder")}
+            onChange={(event) => {
+              setCustomInstructions(event.currentTarget.value);
+              setNotice(null);
+            }}
+          />
+        </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <span className="text-xs text-secondary">
-          {preferences?.updatedAt
-            ? t("account.preferencesSyncedAt", {
-                date: formatSessionDate(preferences.updatedAt, currentLocale),
-              })
-            : t("account.preferencesNotSynced")}
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <SettingsItemRow
+          label={
+            preferences?.updatedAt
+              ? t("account.preferencesSyncedAt", {
+                  date: formatSessionDate(preferences.updatedAt, currentLocale),
+                })
+              : t("account.preferencesNotSynced")
+          }
+        >
           <button
             type="button"
-            className="btn-ghost-sm h-9 px-3 text-xs"
+            className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-secondary transition-colors hover:bg-hover hover:text-ink disabled:opacity-50"
             disabled={pending}
             aria-busy={pendingAction === "reset" || undefined}
             onClick={() => void reset()}
@@ -255,14 +268,26 @@ export function PreferencesSection({
           </button>
           <Button
             type="submit"
-            className="h-9 px-4 text-sm"
+            size="sm"
+            className="h-8.5 rounded-lg px-4 text-xs"
             loading={pendingAction === "save"}
             disabled={pending}
           >
             {t("account.savePreferences")}
           </Button>
-        </div>
-      </div>
+        </SettingsItemRow>
+      </SettingsGroup>
+
+      {error && (
+        <StatusBanner tone="error" className="mt-3">
+          {t(`error.${error}`)}
+        </StatusBanner>
+      )}
+      {notice && (
+        <StatusBanner tone="success" className="mt-3">
+          {notice === "saved" ? t("account.preferencesSaved") : t("account.preferencesReset")}
+        </StatusBanner>
+      )}
     </form>
   );
 }

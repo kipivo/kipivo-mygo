@@ -1,7 +1,7 @@
 import { authClient } from "@kipivo/auth/client";
 import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
-import { Button, TextField } from "@kipivo/ui";
-import { useEffect, useState, type SubmitEvent } from "react";
+import { Button, SettingsItemRow, TextField } from "@kipivo/ui";
+import { useEffect, useId, useState, type SubmitEvent } from "react";
 import { formatSessionDate } from "./session-utils.js";
 
 interface ProfileSectionProps {
@@ -19,6 +19,7 @@ export function ProfileSection({
 }: ProfileSectionProps) {
   const t = useTranslations("common");
   const { locale } = useLocale();
+  const inputId = useId();
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -55,54 +56,95 @@ export function ProfileSection({
     }
   }
 
-  const content = (
-    <form
-      method="post"
-      noValidate
-      className={embedded ? "grid gap-4" : "mt-4 grid gap-4"}
-      onSubmit={saveProfile}
-    >
-      <TextField
-        name="profileName"
-        label={t("name")}
-        value={name}
-        maxLength={80}
-        required
-        disabled={pending}
-        error={nameError}
-        onChange={(event) => {
-          setName(event.target.value);
-          setNameError(undefined);
-          setSaved(false);
-        }}
-      />
-      {createdAt && (
-        <p className="text-xs text-secondary">
-          {t("account.memberSince", { date: formatSessionDate(createdAt, locale) })}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(`error.${error}`)}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="text-sm text-secondary">
-          {t("account.profileSaved")}
-        </p>
-      )}
-      <Button type="submit" className="text-sm" loading={pending} disabled={pending} matchField>
-        {t("account.saveProfile")}
-      </Button>
-    </form>
-  );
-
-  if (embedded) return content;
+  if (embedded) {
+    return (
+      <form method="post" noValidate onSubmit={saveProfile}>
+        <SettingsItemRow
+          label={t("name")}
+          htmlFor={inputId}
+          description={
+            nameError ? (
+              <span role="alert" className="text-destructive">
+                {nameError}
+              </span>
+            ) : error ? (
+              <span role="alert" className="text-destructive">
+                {t(`error.${error}`)}
+              </span>
+            ) : saved ? (
+              <span role="status" className="text-secondary">
+                {t("account.profileSaved")}
+              </span>
+            ) : undefined
+          }
+        >
+          <input
+            id={inputId}
+            name="profileName"
+            type="text"
+            value={name}
+            maxLength={80}
+            required
+            disabled={pending}
+            aria-invalid={Boolean(nameError) || undefined}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError(undefined);
+              setSaved(false);
+            }}
+            className="h-8.5 w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-[13.5px] text-ink transition-colors focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring disabled:opacity-50 sm:w-48"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            loading={pending}
+            disabled={pending}
+            className="h-8.5 rounded-lg px-3 text-xs"
+          >
+            {t("account.saveProfile")}
+          </Button>
+        </SettingsItemRow>
+      </form>
+    );
+  }
 
   return (
     <section className="web-card p-5 sm:p-6">
       <h2 className="text-base font-semibold tracking-tight">{t("account.profileHeading")}</h2>
-      {content}
+      <form method="post" noValidate className="mt-4 grid gap-4" onSubmit={saveProfile}>
+        <TextField
+          name="profileName"
+          label={t("name")}
+          value={name}
+          maxLength={80}
+          required
+          disabled={pending}
+          error={nameError}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameError(undefined);
+            setSaved(false);
+          }}
+        />
+        {createdAt && (
+          <p className="text-xs text-secondary">
+            {t("account.memberSince", { date: formatSessionDate(createdAt, locale) })}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {t(`error.${error}`)}
+          </p>
+        )}
+        {saved && (
+          <p role="status" className="text-sm text-secondary">
+            {t("account.profileSaved")}
+          </p>
+        )}
+        <Button type="submit" className="text-sm" loading={pending} disabled={pending} matchField>
+          {t("account.saveProfile")}
+        </Button>
+      </form>
     </section>
   );
 }
