@@ -56,7 +56,7 @@ func fixtureRuntime(t *testing.T) (host.Runtime, string) {
 	check(t, err)
 	for _, p := range []string{r.RG, r.Core, r.Worker} {
 		if _, err := os.Stat(p); err != nil {
-			t.Fatal("run bun run --filter desktop prepare:runtime before the desktop integration tests")
+			t.Fatal("run bun run cli desktop runtime before the desktop integration tests")
 		}
 	}
 	r.External, r.Codex, r.Pi = "", "", ""

@@ -47,7 +47,11 @@ export function compileAgentExecutable({ compiler, targetExecutable, bunPlatform
   );
 }
 
-export async function buildAgent(runtime, target, { cache = ".cache/downloads", compiler } = {}) {
+export async function buildAgent(
+  runtime = ".cache/runtime",
+  target = resolveDesktopTarget(),
+  { cache = ".cache/downloads", compiler } = {},
+) {
   await mkdir(cache, { recursive: true });
   await mkdir(runtime, { recursive: true });
   const stage = await mkdtemp(join(runtime, ".agent-"));
@@ -84,4 +88,4 @@ export async function buildAgent(runtime, target, { cache = ".cache/downloads", 
   }
 }
 
-if (import.meta.main) await buildAgent(".cache/runtime", resolveDesktopTarget());
+if (import.meta.main) await buildAgent();

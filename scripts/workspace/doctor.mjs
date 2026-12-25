@@ -139,7 +139,7 @@ function checkDesktopRuntime(root, exists, platform) {
         ? "Linux is CLI-only (desktop runtime not required)"
         : staged
           ? "staged in apps/desktop/.cache/runtime"
-          : "not staged (run bun run --filter desktop prepare:host before dev:host)",
+          : "not staged (run bun run --filter desktop prepare:host before bun run cli desktop dev-host)",
   };
 }
 

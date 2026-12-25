@@ -7,6 +7,7 @@ test("desktop CLI registers every expected subcommand lazily", async () => {
   const names = Object.keys(desktopCommand.subCommands).sort();
   assert.deepEqual(names, [
     "bench-host",
+    "build-agent",
     "bundle",
     "check-host",
     "dev",
@@ -29,7 +30,7 @@ test("desktop CLI registers every expected subcommand lazily", async () => {
 test("desktop CLI renders usage with all subcommands", async () => {
   const usage = await renderUsage(desktopCommand);
   assert.match(usage, /desktop/);
-  for (const name of ["dev", "generate", "check-host", "bundle", "verify-bundle", "smoke"]) {
+  for (const name of Object.keys(desktopCommand.subCommands)) {
     assert(usage.includes(name), `usage output missing ${name}`);
   }
 });
@@ -52,5 +53,17 @@ test("withDesktopCwd and defineDesktopCommand run inside apps/desktop and restor
   });
   await cmd.run({});
   assert.equal(wrappedCwd, desktopRoot);
+  assert.equal(process.cwd(), before);
+});
+
+test("a failed desktop task restores the caller's working directory", async () => {
+  const before = process.cwd();
+  await assert.rejects(
+    withDesktopCwd(async () => {
+      assert.equal(process.cwd(), desktopRoot);
+      throw new Error("failed task");
+    }),
+    /failed task/,
+  );
   assert.equal(process.cwd(), before);
 });

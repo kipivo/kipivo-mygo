@@ -19,7 +19,7 @@ Start with the root [package.json](../../package.json), [bunfig.toml](../../bunf
 ## Internal workspace CLI (`bun run cli`)
 
 - Workspace and desktop automation share lazy-loaded `citty` entry points in [scripts/cli.mjs](../../scripts/cli.mjs) and [apps/desktop/scripts/cli.mjs](../../apps/desktop/scripts/cli.mjs). Run `bun run cli -- --help` to list command groups (`check`, `db`, `browser`, `start`, `turbo`, `desktop`, `doctor`, `ci`, `clean`, `release`).
-- Keep `commands/*.mjs` thin (metadata, args, delegation only) and put testable logic in `scripts/<domain>/*.mjs` or `apps/desktop/scripts/lib/*.mjs` with adjacent `*.test.mjs` coverage. Keep `citty` out of `apps/*/src` and `packages/*`.
+- Keep the `scripts/cli.mjs` and `apps/desktop/scripts/cli.mjs` handlers thin (metadata, args, delegation only) and put testable logic in `scripts/<domain>/*.mjs` or `apps/desktop/scripts/lib/*.mjs` with adjacent `*.test.mjs` coverage. Keep `citty` out of `apps/*/src` and `packages/*`.
 - Use `bun run cli doctor` to verify local toolchains, `bun run cli ci detect-desktop` to preview desktop CI triggers, `bun run cli clean -- --dry-run` to inspect removable caches/outputs without touching `.publishing` reservations, and `bun run cli release bump-helper` to update pinned Bun/ripgrep SHA-256 digests.
 
 ## Build cache and hooks

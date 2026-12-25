@@ -316,7 +316,7 @@ func TestDesktopWorkflow(t *testing.T) {
 func TestHotReload(t *testing.T) {
 	root := os.Getenv("KIPIVO_TEST_UI")
 	if root == "" {
-		t.Skip("bun run test:hmr")
+		t.Skip("bun run cli desktop dev --test")
 	}
 	parent, err := filepath.Abs(".cache")
 	check(t, err)
