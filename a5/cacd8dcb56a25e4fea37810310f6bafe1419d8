@@ -1,0 +1,80 @@
+apps/api/package.json
+  s_4d5092d357e491::t_65da0c02b3a40f 16,22,25
+packages/rpc/src/server.ts
+  s_4d5092d357e491::t_751ea3b12dadb6 30-34
+  s_4d5092d357e491::t_6fef3cc24b2b65 1-29,35-49
+apps/web/src/features/account/api.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 1,3,5
+scripts/architecture-checks/run.mjs
+  s_4d5092d357e491::t_1ec502baa1c9f0 11,14,21,27-40,131-132,153,156
+packages/rpc/src/server/base.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 2,4,6-11,18-20,23-28,30-31,35-41
+  s_4d5092d357e491::t_68834abf4bfc85 16-17
+apps/api/src/env.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 5
+packages/rpc/src/client.test.ts
+  s_4d5092d357e491::t_2fc1751983575e 1-26,31-37
+  s_4d5092d357e491::t_751ea3b12dadb6 27-30
+apps/api/src/app.test.ts
+  s_4d5092d357e491::t_2fc1751983575e 85,91-96,100
+  s_4d5092d357e491::t_218669fd5ba70a 5,11-23,49,186,239,478-480,495,497,501,606
+packages/rpc/package.json
+  s_4d5092d357e491::t_6fef3cc24b2b65 1-29
+apps/api/src/app.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 5,22,37,42
+  s_4d5092d357e491::t_751ea3b12dadb6 38-41
+apps/web/src/features/console/console-sessions-panel.tsx
+  s_4d5092d357e491::t_65da0c02b3a40f 3,61
+docker/Dockerfile.web
+  s_4d5092d357e491::t_65da0c02b3a40f 9-10,20
+apps/web/package.json
+  s_4d5092d357e491::t_65da0c02b3a40f 17
+packages/rpc/src/client.ts
+  s_4d5092d357e491::t_6fef3cc24b2b65 1-14
+.oxlintrc.json
+  s_4d5092d357e491::t_1ec502baa1c9f0 28,36-37
+scripts/architecture-checks/run.test.mjs
+  s_4d5092d357e491::t_1ec502baa1c9f0 96-105,108,111-120,125-138
+  s_4d5092d357e491::t_751ea3b12dadb6 106-107,109-110,121-124
+  s_4d5092d357e491::t_2fc1751983575e 195-196,199,201,203,214
+ARCHITECTURE.md
+  s_4d5092d357e491::t_751ea3b12dadb6 13-36
+skills/kipivo-api/SKILL.md
+  s_4d5092d357e491::t_751ea3b12dadb6 12-13
+apps/web/src/features/account/sessions-section.tsx
+  s_4d5092d357e491::t_65da0c02b3a40f 3,50
+packages/rpc/src/paths.ts
+  s_4d5092d357e491::t_6fef3cc24b2b65 1-2
+README.md
+  s_4d5092d357e491::t_751ea3b12dadb6 13-24
+AGENTS.md
+  s_4d5092d357e491::t_751ea3b12dadb6 25,37
+packages/rpc/src/server/openapi.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 1-42
+apps/api/src/routes/system.ts
+  s_4d5092d357e491::t_65da0c02b3a40f 1
+docker/Dockerfile.api
+  s_4d5092d357e491::t_65da0c02b3a40f 9,19
+packages/rpc/tsconfig.json
+  s_4d5092d357e491::t_6fef3cc24b2b65 1-7
+skills/kipivo-web/SKILL.md
+  s_4d5092d357e491::t_751ea3b12dadb6 17
+bun.lock
+  s_4d5092d357e491::t_362d0c82333c8a 34,40,43,100,218-236,477-478
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "a5cacd8dcb56a25e4fea37810310f6bafe1419d8",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
