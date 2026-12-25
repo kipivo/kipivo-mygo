@@ -1,0 +1,91 @@
+apps/desktop/src/components/dialog.tsx
+  s_23309ebdc4b2f1::t_94993efd9b0afa 2,26,29-31,54
+apps/desktop/src/features/settings/account.tsx
+  s_0ff1841af4e6cc::t_4fb4dcbf3dc74c 1,3,16-23,54-75,79,120-128
+apps/desktop/src/features/settings/settings-data.tsx
+  s_0ff1841af4e6cc::t_8900c88a0f0cc8 1-2,7-8,20,35,38-39,56-74,78-165,180,190-215,229,234-242,259-262
+apps/desktop/src/features/settings/settings-models.tsx
+  s_0ff1841af4e6cc::t_215c9faefd4f88 1,6-25,34-38,60,201-213,224-259,306,309-314,318-320,335-378
+apps/desktop/src/features/settings/settings.tsx
+  s_0ff1841af4e6cc::t_f2f5fbf57ba511 2,7,11,14-15,24,104-109,113-118,130-188,190,193,195,197-210,212-213,216-223,229-235,239-251,268-269,288-289,353,362
+apps/desktop/src/features/workbench/composer.tsx
+  s_0ff1841af4e6cc::t_aff6ca2734f08d 3,5,10,15,111,147-176,186,222-223,286-290,308,318-322
+apps/desktop/src/styles/style.css
+  s_0ff1841af4e6cc::t_dc518457d73fd4 155-158,185-186,188,288-314,441-467,535-611
+apps/desktop/src/styles/workbench.css
+  s_23309ebdc4b2f1::t_4b36f2a5fbf4d8 367-368
+apps/web/src/components/auth-portal-shell.tsx
+  s_23309ebdc4b2f1::t_5e51cb8b8cd06e 35
+apps/web/src/components/web-preferences.tsx
+  s_23309ebdc4b2f1::t_9c031dffa20ed5 56,90
+apps/web/src/features/account/account.tsx
+  s_7017449f917955::t_fdfaf4cc280adc 295,320,368,379
+apps/web/src/features/account/delete-account-section.tsx
+  s_23309ebdc4b2f1::t_eb690e7ca69982 75
+apps/web/src/features/account/preferences-section.tsx
+  s_0ff1841af4e6cc::t_d85bfe2bda6bc9 13,22-23,26,36-79,90-107,112-125,128-143,145-148,152-160,164-188,193-198,203-212,214,219,227-231,233-234,236,238,241-315,321-323,329-331,338-339,341-371,374,378-380,384-390,398-401,406-446,449,454-455,457-465,476
+apps/web/src/features/account/profile-section.tsx
+  s_23309ebdc4b2f1::t_5df25c7dfe61df 95
+apps/web/src/features/console/account-dialog.tsx
+  s_0ff1841af4e6cc::t_943d00ad868f55 26,43,67,147,149-160,181,183,195-196,231,247,286-300,344
+apps/web/src/features/console/console-device-card.tsx
+  s_23309ebdc4b2f1::t_09c06ad8aa7d85 51
+apps/web/src/features/console/console-overview.tsx
+  s_0ff1841af4e6cc::t_dfca837dbe6a07 46-52,75,92-138,140-176,179-219,224
+apps/web/src/features/console/console-page.tsx
+  s_0ff1841af4e6cc::t_d736af5dbb7878 8,18,241,260,460-463
+apps/web/src/features/console/console-sessions-panel.tsx
+  s_23309ebdc4b2f1::t_faa80d5cd18f46 154,302
+apps/web/src/features/console/console-sidebar.tsx
+  s_23309ebdc4b2f1::t_e48f3b2181558d 66,91,131,162,239
+apps/web/src/routes/(landing)/route.tsx
+  s_7017449f917955::t_8790bfb366bf10 23,32,38,44,52
+apps/web/src/routes/console.tsx
+  s_0ff1841af4e6cc::t_cad154915258bc 11,18,22-24,41
+apps/web/src/styles.css
+  s_23309ebdc4b2f1::t_e71203a5157b80 71,93,287,324,331,335,356
+packages/i18n/src/messages/en/common.json
+  s_0ff1841af4e6cc::t_546b6186c88574 232-233,239-240,325-328
+packages/i18n/src/messages/zh-CN/common.json
+  s_0ff1841af4e6cc::t_4bcaed9bc2fbd0 232-233,239-240,325-328
+packages/ui/src/index.tsx
+  s_7017449f917955::t_c05fc0c0b2b1c4 140
+packages/ui/src/settings-modal.tsx
+  s_7017449f917955::t_199be860a58985 43,87,90,202,242,260,263,265
+packages/ui/src/theme.css
+  s_7017449f917955::t_5e2d2d34ebe16f 40,91-117
+tests/web.spec.ts
+  s_0ff1841af4e6cc::t_1c6e51cb2d981b 696-697,699-701,706-709
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "68e872c4bdce9598f59e335f7447bbbd86769eb2",
+  "prompts": {},
+  "sessions": {
+    "s_0ff1841af4e6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac51-1ec8-7593-b95a-ceaae3acae3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_23309ebdc4b2f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5e4-b864-7e91-91a7-7710c1e2905f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_7017449f917955": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab34-1f41-70f0-bae6-4c659456f0a3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
