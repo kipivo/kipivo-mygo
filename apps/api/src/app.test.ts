@@ -611,3 +611,62 @@ test("account deletion requires matching email and password and cascades user da
   assert.equal(await session.me(), null);
   assert.equal((await post("sign-in/email", { email, password })).status, 401);
 });
+
+databaseTest(
+  "passwordless account deletion requires a fresh session and purges magic-link verification rows",
+  async ({ database }) => {
+    const outbox: AuthEmailMessage[] = [];
+    const api = createApi(database.db, {
+      baseURL: origin,
+      secret: randomBytes(32).toString("base64url"),
+      sendEmail: async (message) => {
+        outbox.push(message);
+      },
+    });
+    function rpc(cookie = ""): ApiClient {
+      return createORPCClient<ApiClient>(
+        new RPCLink({
+          origin,
+          url: "/api/rpc",
+          headers: { origin, ...(cookie ? { cookie } : {}) },
+          fetch: async (url, init) => await api(new Request(url, init)),
+        }),
+      );
+    }
+
+    const email = "oauth-delete@example.test";
+    const sendMagic = async () =>
+      api(
+        new Request(origin + "/api/auth/sign-in/magic-link", {
+          method: "POST",
+          headers: { origin, "content-type": "application/json" },
+          body: JSON.stringify({ email, callbackURL: "/" }),
+        }),
+      );
+    assert.equal((await sendMagic()).status, 200);
+    const verifyRes = await api(new Request(outbox[0]!.url));
+    const cookie = sessionCookie(verifyRes);
+
+    // Issue another pending magic link so a hashed verification row exists in DB.
+    assert.equal((await sendMagic()).status, 200);
+    const beforeRows = (await database.db.execute(
+      `SELECT count(*)::int AS c FROM "verification" WHERE value ILIKE '%oauth-delete@example.test%'`,
+    )) as { rows: Array<{ c: number }> };
+    assert.ok((beforeRows.rows[0]?.c ?? 0) >= 1);
+
+    // Backdate session creation beyond 24h: passwordless delete must demand fresh sign-in.
+    await database.exec(`UPDATE "session" SET "created_at" = NOW() - INTERVAL '2 days'`);
+    await assert.rejects(() => rpc(cookie).account.delete({ confirmEmail: email }), {
+      code: "UNAUTHORIZED",
+    });
+
+    // Restore fresh session timestamp: delete succeeds and cleans up verification rows.
+    await database.exec(`UPDATE "session" SET "created_at" = NOW()`);
+    assert.deepEqual(await rpc(cookie).account.delete({ confirmEmail: email }), { status: true });
+
+    const afterRows = (await database.db.execute(
+      `SELECT count(*)::int AS c FROM "verification" WHERE value ILIKE '%oauth-delete@example.test%'`,
+    )) as { rows: Array<{ c: number }> };
+    assert.equal(afterRows.rows[0]?.c, 0);
+  },
+);

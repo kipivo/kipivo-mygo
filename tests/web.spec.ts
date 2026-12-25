@@ -533,7 +533,16 @@ test("account settings update profile, change password, revoke desktop sessions 
   await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-  // 2. Rename profile inside the account modal and verify persistence across reload.
+  // 2. Exercise mobile navigation drawer and rename profile inside the account modal.
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Authorize desktop" }).click();
+  await expect(
+    page.getByRole("heading", { name: "How desktop authorization works" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Ada" })).toBeVisible();
+
   await page.getByRole("button", { name: "Open account settings" }).click();
   const dialog = page.getByRole("dialog", { name: "Account settings" });
   await expect(dialog).toBeVisible();
@@ -677,18 +686,24 @@ test("synced user preferences persist across reload and account deletion removes
   await expect(dialog).toBeVisible();
 
   await dialog.getByRole("tab", { name: "Preferences" }).click();
-  await dialog.locator("select[name=theme]").selectOption("dark");
-  await dialog.locator("select[name=sendKey]").selectOption("modEnter");
-  await dialog.locator("input[name=expandTools]").check();
+  await dialog.getByRole("combobox", { name: "Appearance" }).click();
+  await page.getByRole("option", { name: "Dark" }).click();
+  await dialog.getByRole("combobox", { name: "Send message shortcut" }).click();
+  await page.getByRole("option", { name: /Ctrl\+Enter to send/ }).click();
+  await dialog.getByRole("switch", { name: "Expand tool activity by default" }).click();
   await dialog.locator("textarea[name=customInstructions]").fill("Prefer short diffs.");
   await dialog.getByRole("button", { name: "Save preferences" }).click();
   await expect(dialog.getByRole("status")).toContainText("Preferences saved");
 
   await page.goto("/console?account=preferences");
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator("select[name=theme]")).toHaveValue("dark");
-  await expect(dialog.locator("select[name=sendKey]")).toHaveValue("modEnter");
-  await expect(dialog.locator("input[name=expandTools]")).toBeChecked();
+  await expect(dialog.getByRole("combobox", { name: "Appearance" })).toContainText("Dark");
+  await expect(dialog.getByRole("combobox", { name: "Send message shortcut" })).toContainText(
+    "Ctrl+Enter",
+  );
+  await expect(
+    dialog.getByRole("switch", { name: "Expand tool activity by default" }),
+  ).toBeChecked();
   await expect(dialog.locator("textarea[name=customInstructions]")).toHaveValue(
     "Prefer short diffs.",
   );

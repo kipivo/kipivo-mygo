@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { test } from "vitest";
-import { classifyRecovery, createRecoveryAttempted } from "./recovery.js";
+import { classifyRecovery, createRecoveryAttempted, RecoveryKind } from "./recovery.js";
 
 function errorMessage(errorText: string): AssistantMessage {
   return {
@@ -40,7 +40,7 @@ test("classifyRecovery triggers compact once on provider context overflow errors
         contextWindow: 128_000,
         hasStreamedOutput: false,
       }),
-      { kind: "compact" },
+      { kind: RecoveryKind.Compact },
     );
   }
   assert.deepEqual(
@@ -49,7 +49,7 @@ test("classifyRecovery triggers compact once on provider context overflow errors
       message: errorMessage(samples[0]!),
       hasStreamedOutput: false,
     }),
-    { kind: "compact" },
+    { kind: RecoveryKind.Compact },
   );
   // Never retries the same recovery action twice in one request step.
   assert.equal(
@@ -70,7 +70,7 @@ test("classifyRecovery triggers strip_thinking on thinking signature rejections 
       message: errorMessage("messages.2.content.0: Invalid signature in thinking block"),
       hasStreamedOutput: false,
     }),
-    { kind: "strip_thinking" },
+    { kind: RecoveryKind.StripThinking },
   );
   assert.equal(
     classifyRecovery({
@@ -89,11 +89,11 @@ test("classifyRecovery triggers strip_thinking on thinking signature rejections 
     }),
     undefined,
   );
-  // Unrelated 400s must not trigger any recovery.
+  // Unrelated 4xx client/auth errors must not trigger any recovery.
   for (const benign of [
-    "Invalid parameter: temperature must be between 0 and 2",
+    "400 Invalid parameter: temperature must be between 0 and 2",
     "401 Unauthorized",
-    "429 Too Many Requests",
+    "403 Forbidden",
   ]) {
     assert.equal(
       classifyRecovery({
@@ -104,4 +104,32 @@ test("classifyRecovery triggers strip_thinking on thinking signature rejections 
       undefined,
     );
   }
+});
+
+test("classifyRecovery retries transient 429 and 5xx provider errors up to two times with backoff", () => {
+  const attempted = createRecoveryAttempted();
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("429 Too Many Requests"),
+      hasStreamedOutput: false,
+    }),
+    { kind: RecoveryKind.RetryTransient, delayMs: 200 },
+  );
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("503 Service Unavailable"),
+      hasStreamedOutput: false,
+    }),
+    { kind: RecoveryKind.RetryTransient, delayMs: 500 },
+  );
+  assert.equal(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("503 Service Unavailable"),
+      hasStreamedOutput: false,
+    }),
+    undefined,
+  );
 });

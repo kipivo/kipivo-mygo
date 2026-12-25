@@ -18,6 +18,7 @@ export function runWorkspaceChecks({ all = false } = {}) {
     "format:check",
     "check:arch",
     "check:skills",
+    "check:docs",
     "db:check",
     "typecheck",
     "typecheck:tests",

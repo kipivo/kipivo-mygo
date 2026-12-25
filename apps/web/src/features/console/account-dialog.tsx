@@ -6,14 +6,13 @@ import type {
   Viewer,
 } from "@kipivo/contract/api";
 import { type AccountError, useTranslations } from "@kipivo/i18n/web";
-import { Badge, Dialog, Spinner } from "@kipivo/ui";
-import { useState, type KeyboardEvent } from "react";
+import { Avatar, Badge, Dialog, SegmentedControl, Spinner } from "@kipivo/ui";
+import { useState } from "react";
 import { DeleteAccountSection } from "../account/delete-account-section.js";
 import { LinkedAccountsSection, type LinkedAccount } from "../account/linked-accounts-section.js";
 import { PasswordSection } from "../account/password-section.js";
 import { PreferencesSection } from "../account/preferences-section.js";
 import { ProfileSection } from "../account/profile-section.js";
-import { userInitials } from "../account/session-utils.js";
 import { SessionsSection } from "../account/sessions-section.js";
 
 export type AccountTab = "profile" | "preferences" | "security" | "linked" | "sessions";
@@ -92,17 +91,6 @@ export function AccountDialog({
     }
   }
 
-  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    event.preventDefault();
-    const nextIndex =
-      event.key === "ArrowRight"
-        ? (index + 1) % accountTabs.length
-        : (index - 1 + accountTabs.length) % accountTabs.length;
-    const nextTab = accountTabs[nextIndex];
-    if (nextTab) onTabChange(nextTab);
-  }
-
   const tabLabels: Record<AccountTab, string> = {
     profile: t("console.tabProfile"),
     preferences: t("console.tabPreferences"),
@@ -156,12 +144,11 @@ export function AccountDialog({
     >
       {/* Compact identity strip */}
       <div className="flex flex-wrap items-center gap-3 border-y border-line py-3.5">
-        <span
-          aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-canvas text-xs font-semibold tracking-tight text-ink"
-        >
-          {userInitials(viewer.name, viewer.email)}
-        </span>
+        <Avatar
+          name={viewer.name || viewer.email}
+          size={40}
+          status={viewer.emailVerified ? undefined : "away"}
+        />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-ink">{viewer.name}</p>
           <p className="truncate text-xs text-secondary">{viewer.email}</p>
@@ -177,41 +164,23 @@ export function AccountDialog({
       </div>
 
       {/* Segmented tab navigation */}
-      <div
-        role="tablist"
+      <SegmentedControl
+        kind="tabs"
+        size="sm"
+        fullWidth
         aria-label={t("console.dialogTitle")}
-        className="mt-4 flex flex-wrap gap-1 rounded-xl border border-line bg-canvas p-1 sm:grid sm:grid-cols-5"
-      >
-        {accountTabs.map((item, index) => {
-          const active = tab === item;
-          return (
-            <button
-              key={item}
-              id={`account-tab-${item}`}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={`account-panel-${item}`}
-              tabIndex={active ? 0 : -1}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-              onClick={() => onTabChange(item)}
-              className={`min-h-8.5 flex-1 cursor-pointer rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px] ${
-                active ? "bg-surface text-ink shadow-picker" : "text-secondary hover:text-ink"
-              }`}
-            >
-              {tabLabels[item]}
-            </button>
-          );
-        })}
-      </div>
+        value={tab}
+        onChange={onTabChange}
+        options={accountTabs.map((item) => ({
+          value: item,
+          label: tabLabels[item],
+          controls: `account-panel-${item}`,
+        }))}
+        className="mt-4 w-full"
+      />
 
       {/* Active panel */}
-      <div
-        id={`account-panel-${tab}`}
-        role="tabpanel"
-        aria-labelledby={`account-tab-${tab}`}
-        className="mt-5"
-      >
+      <div id={`account-panel-${tab}`} role="tabpanel" aria-label={tabLabels[tab]} className="mt-5">
         {tab === "profile" && (
           <div className="grid gap-4">
             <ProfileSection

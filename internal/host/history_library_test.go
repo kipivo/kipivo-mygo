@@ -125,7 +125,7 @@ func TestHistoryExternalDeletionRequiresNewConsent(t *testing.T) {
 	}
 	raw, err := os.ReadFile(store.path)
 	var data map[string]json.RawMessage
-	if err != nil || json.Unmarshal(raw, &data) != nil || len(data) != 1 || data["Projects"] == nil {
+	if err != nil || json.Unmarshal(raw, &data) != nil || len(data) != 2 || string(data["format"]) != "2" || data["projects"] == nil {
 		t.Fatal("unexpected on-disk history format")
 	}
 	if err := os.Remove(store.path); err != nil {

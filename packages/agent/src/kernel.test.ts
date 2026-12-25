@@ -3,7 +3,7 @@ import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createKernel, type Update } from "./kernel.js";
+import { createKernel, KernelFailure, type Update } from "./kernel.js";
 import { configure } from "./model.js";
 import { endpoint, stream, type Request } from "./test-support/server.js";
 
@@ -132,9 +132,9 @@ test("aborting a stream, a failed request and a failed summary leave the last go
   const pending = kernel.prompt("cancelled");
   await waiting.promise;
   kernel.abort();
-  assert.equal(await pending, "STOPPED");
-  assert.equal(await kernel.prompt("failed"), "KIPIVO_FAILED");
-  assert.equal(await kernel.compact(), "KIPIVO_COMPACTION_FAILED");
+  assert.equal(await pending, KernelFailure.Stopped);
+  assert.equal(await kernel.prompt("failed"), KernelFailure.Failed);
+  assert.equal(await kernel.compact(), KernelFailure.CompactionFailed);
   assert.equal(await kernel.prompt("continue"), undefined);
   assert.deepEqual(
     requests
@@ -181,7 +181,7 @@ test("a runaway tool loop stops at the request limit and rolls back only the fai
       stream(response, ["ok"]);
     }
   });
-  assert.equal(await kernel.prompt("loop"), "KIPIVO_LIMIT");
+  assert.equal(await kernel.prompt("loop"), KernelFailure.Limit);
   assert.equal(requests, 32);
   assert.equal(await kernel.prompt("retry"), undefined);
   assert.deepEqual(
@@ -269,4 +269,22 @@ test("provider context overflow triggers one reactive compaction retry without l
       : -1,
     1,
   );
+});
+
+test("transient 503 upstream failure before streaming output retries automatically and completes the turn", async () => {
+  let attempts = 0;
+  const { kernel } = await setup((_body, response) => {
+    attempts++;
+    if (attempts === 1) {
+      response.writeHead(503, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          error: { message: "503 Service Unavailable" },
+        }),
+      );
+      return;
+    }
+    stream(response, ["transient-ok"]);
+  });
+  assert.equal(await kernel.prompt("hello"), undefined);
+  assert.equal(attempts, 2);
 });

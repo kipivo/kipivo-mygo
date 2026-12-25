@@ -3,7 +3,6 @@ package host
 import (
 	"context"
 	"encoding/json"
-	"os"
 )
 
 type DataSummary struct {
@@ -46,11 +45,7 @@ func (h *Host) historyFileSize() int64 {
 	if err != nil {
 		return 0
 	}
-	info, err := os.Stat(store.path)
-	if err != nil || !info.Mode().IsRegular() {
-		return 0
-	}
-	return info.Size()
+	return store.bytes()
 }
 
 func (h *Host) ownerTaskCounts() (total, completed int) {

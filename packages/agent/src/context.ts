@@ -1,6 +1,11 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 
-export type CompactionMode = "auto" | "manual" | "overflow";
+export const CompactionMode = {
+  Auto: "auto",
+  Manual: "manual",
+  Overflow: "overflow",
+} as const;
+export type CompactionMode = (typeof CompactionMode)[keyof typeof CompactionMode];
 
 function estimate(messages: AgentMessage[]) {
   // A conservative fallback for endpoints that omit usage, including non-ASCII text.
@@ -66,12 +71,13 @@ function* parts(transcript: string, budget: number) {
 export function planCompaction(
   messages: AgentMessage[],
   budget: number,
-  mode: boolean | CompactionMode = "auto",
+  mode: boolean | CompactionMode = CompactionMode.Auto,
 ) {
-  const resolved: CompactionMode = mode === true ? "manual" : mode === false ? "auto" : mode;
-  if (resolved === "auto" && usedTokens(messages) < budget * 0.85) return;
+  const resolved: CompactionMode =
+    mode === true ? CompactionMode.Manual : mode === false ? CompactionMode.Auto : mode;
+  if (resolved === CompactionMode.Auto && usedTokens(messages) < budget * 0.85) return;
   const current =
-    resolved === "manual"
+    resolved === CompactionMode.Manual
       ? messages.length
       : messages.findLastIndex((message) => message.role === "user");
   const request = messages[current];
@@ -86,7 +92,7 @@ export function planCompaction(
       cut = call;
       tail = [request, ...messages.slice(call)];
     }
-  } else if (resolved !== "manual") {
+  } else if (resolved !== CompactionMode.Manual) {
     let size = estimate(tail);
     for (let i = current - 1; i > 1; i--) {
       const message = messages[i]!;

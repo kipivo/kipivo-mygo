@@ -55,6 +55,16 @@ export const checkCommand = defineCommand({
         runSkillChecks(root);
       },
     }),
+    docs: defineCommand({
+      meta: {
+        name: "docs",
+        description: "Verify Markdown relative links and heading anchors across docs and skills",
+      },
+      async run() {
+        const { runDocLinkChecks } = await import("../workspace/doc-links.mjs");
+        runDocLinkChecks(root);
+      },
+    }),
     rust: defineCommand({
       meta: { name: "rust", description: "Run Cargo fmt, clippy, and workspace tests" },
       args: {

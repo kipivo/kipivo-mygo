@@ -4,7 +4,7 @@ import { streamSimple as streamGoogle } from "@earendil-works/pi-ai/api/google-g
 import { streamSimple as streamCompletions } from "@earendil-works/pi-ai/api/openai-completions";
 import { streamSimple as streamResponses } from "@earendil-works/pi-ai/api/openai-responses";
 import { normalizeContext, type TranscriptContext } from "@earendil-works/pi-ai/utils/transcript";
-import { validateModel, type ModelConfig } from "./config.js";
+import { ModelApi, ReasoningEffort, validateModel, type ModelConfig } from "./config.js";
 
 type ConfiguredModel =
   | Model<"openai-completions">
@@ -17,13 +17,13 @@ export function configure(config: ModelConfig) {
     model: id,
     contextWindow,
     apiKey: key,
-    api = "openai-completions",
-    reasoningEffort = "off",
+    api = ModelApi.OpenAICompletions,
+    reasoningEffort = ReasoningEffort.Off,
   } = config;
   const url = validateModel(config);
   const baseUrl = url.href.replace(/\/+$/, "");
   const maxTokens = Math.min(8192, Math.floor(contextWindow / 4));
-  const reasoning = reasoningEffort !== "off";
+  const reasoning = reasoningEffort !== ReasoningEffort.Off;
 
   const baseModel = {
     id,
@@ -39,19 +39,19 @@ export function configure(config: ModelConfig) {
 
   let model: ConfiguredModel;
   switch (api) {
-    case "openai-responses":
-      model = { ...baseModel, api: "openai-responses" };
+    case ModelApi.OpenAIResponses:
+      model = { ...baseModel, api: ModelApi.OpenAIResponses };
       break;
-    case "anthropic-messages":
-      model = { ...baseModel, api: "anthropic-messages" };
+    case ModelApi.AnthropicMessages:
+      model = { ...baseModel, api: ModelApi.AnthropicMessages };
       break;
-    case "google-generative-ai":
-      model = { ...baseModel, api: "google-generative-ai" };
+    case ModelApi.GoogleGenerativeAI:
+      model = { ...baseModel, api: ModelApi.GoogleGenerativeAI };
       break;
     default:
       model = {
         ...baseModel,
-        api: "openai-completions",
+        api: ModelApi.OpenAICompletions,
         compat: {
           supportsStore: false,
           ...(url.hostname === "api.deepseek.com" && {
@@ -75,11 +75,11 @@ export function configure(config: ModelConfig) {
       fetch: (input, init) => fetch(input, { ...init, redirect: "error" }),
     };
     switch (model.api) {
-      case "openai-responses":
+      case ModelApi.OpenAIResponses:
         return streamResponses(model, context, sharedOptions);
-      case "anthropic-messages":
+      case ModelApi.AnthropicMessages:
         return streamAnthropic(model, context, sharedOptions);
-      case "google-generative-ai":
+      case ModelApi.GoogleGenerativeAI:
         return streamGoogle(model, context, sharedOptions);
       default:
         return streamCompletions(model, context, sharedOptions);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import {
+  RelayErrorCode,
   relaySubprotocol,
   relayTicketProtocolPrefix,
   signRelayTicket,
@@ -213,7 +214,7 @@ test("enforces one-time ticket auth, per-user isolation, and web-to-daemon routi
   );
   assert.deepEqual(await crossUserRecv, {
     type: "error",
-    code: "DEVICE_OFFLINE",
+    code: RelayErrorCode.DeviceOffline,
     requestId: crossUserId,
   });
 });
@@ -231,4 +232,89 @@ test("resolves host, port, and optional ticket secret from environment", () => {
   });
   assert.throws(() => resolveRelayConfig({ PORT: "0" }), /Invalid relay port/);
   assert.throws(() => resolveRelayConfig({ RELAY_TICKET_SECRET: "short" }), /at least 32/);
+});
+
+test("enforces room connection and pending request limits and evicts unresponsive zombie sockets", async ({
+  onTestFinished,
+}) => {
+  const server = createRelayServer({
+    ticketSecret: secret,
+    heartbeatIntervalMs: 40,
+    maxWebClientsPerUser: 1,
+    maxDaemonsPerUser: 1,
+    maxPendingPerRoom: 1,
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const { port } = server.address() as AddressInfo;
+  const wsUrl = `ws://127.0.0.1:${port}/ws`;
+
+  const webTicket1 = await issueTicket({ sub: "user-cap", role: "web" });
+  const web1 = new WebSocket(wsUrl, [
+    relaySubprotocol,
+    `${relayTicketProtocolPrefix}${webTicket1}`,
+  ]);
+  onTestFinished(() => web1.terminate());
+  await nextMessage(web1);
+
+  // Second web connection beyond maxWebClientsPerUser is rejected with 429.
+  const webTicket2 = await issueTicket({ sub: "user-cap", role: "web" });
+  const status429 = await new Promise<number>((resolve) => {
+    const ws = new WebSocket(wsUrl, [
+      relaySubprotocol,
+      `${relayTicketProtocolPrefix}${webTicket2}`,
+    ]);
+    ws.once("unexpected-response", (_req, res) => resolve(res.statusCode ?? 0));
+  });
+  assert.equal(status429, 429);
+
+  // Connect daemon and suppress automatic pong replies to simulate a dead zombie socket.
+  const daemonTicket = await issueTicket({
+    sub: "user-cap",
+    role: "daemon",
+    deviceId: "dev-1",
+    deviceName: "Laptop",
+  });
+  const onlineNotice = nextMessage(web1);
+  const daemon = new WebSocket(wsUrl, [relaySubprotocol], {
+    headers: { Authorization: `Bearer ${daemonTicket}` },
+    autoPong: false,
+  });
+  onTestFinished(() => daemon.terminate());
+  await nextMessage(daemon);
+  const online = await onlineNotice;
+  assert.equal(online.type, "devices");
+  assert.equal(online.devices.length, 1);
+
+  // Fill the 1-slot pending queue, then verify the second concurrent forward returns RATE_LIMITED.
+  const firstForward = nextMessage(daemon);
+  web1.send(
+    JSON.stringify({
+      type: "forward",
+      requestId: randomUUID(),
+      deviceId: "dev-1",
+      payload: { step: 1 },
+    }),
+  );
+  await firstForward;
+
+  const rateLimited = nextMessage(web1);
+  const blockedId = randomUUID();
+  web1.send(
+    JSON.stringify({
+      type: "forward",
+      requestId: blockedId,
+      deviceId: "dev-1",
+      payload: { step: 2 },
+    }),
+  );
+  assert.deepEqual(await rateLimited, {
+    type: "error",
+    code: RelayErrorCode.RateLimited,
+    requestId: blockedId,
+  });
+
+  // Because autoPong is false, the heartbeat timer terminates the zombie daemon and notifies web1.
+  const offline = await nextMessage(web1);
+  assert.deepEqual(offline, { type: "devices", devices: [] });
 });

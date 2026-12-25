@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { Duplex } from "node:stream";
 import {
   relayClientMessageSchema,
+  RelayErrorCode,
   relayMaxPayloadBytes,
   relaySubprotocol,
   relayTicketProtocolPrefix,
@@ -15,10 +16,20 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 
 export const RELAY_PORT = 3102;
 const pendingRequestTtlMs = 5 * 60 * 1000;
+const defaultHeartbeatIntervalMs = 30_000;
+const defaultMaxWebClientsPerUser = 16;
+const defaultMaxDaemonsPerUser = 16;
+const defaultMaxPendingPerRoom = 128;
+const defaultMaxUsedTickets = 10_000;
 
 export type RelayServerOptions = {
   ticketSecret?: string;
   now?: () => number;
+  heartbeatIntervalMs?: number;
+  maxWebClientsPerUser?: number;
+  maxDaemonsPerUser?: number;
+  maxPendingPerRoom?: number;
+  maxUsedTickets?: number;
 };
 
 type DaemonConnection = {
@@ -101,8 +112,14 @@ function rawDataToText(data: RawData): string {
 export function createRelayServer(options: RelayServerOptions = {}) {
   const now = options.now ?? Date.now;
   const ticketSecret = options.ticketSecret;
+  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? defaultHeartbeatIntervalMs;
+  const maxWebClientsPerUser = options.maxWebClientsPerUser ?? defaultMaxWebClientsPerUser;
+  const maxDaemonsPerUser = options.maxDaemonsPerUser ?? defaultMaxDaemonsPerUser;
+  const maxPendingPerRoom = options.maxPendingPerRoom ?? defaultMaxPendingPerRoom;
+  const maxUsedTickets = options.maxUsedTickets ?? defaultMaxUsedTickets;
   const rooms = new Map<string, UserRoom>();
   const usedTickets = new Map<string, number>();
+  const liveness = new WeakMap<WebSocket, boolean>();
 
   const wss = new WebSocketServer({
     noServer: true,
@@ -117,6 +134,21 @@ export function createRelayServer(options: RelayServerOptions = {}) {
     for (const [jti, expMs] of usedTickets) {
       if (expMs <= currentMs) usedTickets.delete(jti);
     }
+    while (usedTickets.size >= maxUsedTickets) {
+      const oldest = usedTickets.keys().next().value;
+      if (!oldest) break;
+      usedTickets.delete(oldest);
+    }
+  }
+
+  function hasRoomCapacity(claims: RelayTicketClaims): boolean {
+    const room = rooms.get(claims.sub);
+    if (!room) return true;
+    if (claims.role === "daemon") {
+      if (claims.deviceId && room.daemons.has(claims.deviceId)) return true;
+      return room.daemons.size < maxDaemonsPerUser;
+    }
+    return room.web.size < maxWebClientsPerUser;
   }
 
   function getOrCreateRoom(userId: string): UserRoom {
@@ -152,6 +184,10 @@ export function createRelayServer(options: RelayServerOptions = {}) {
     const userId = claims.sub;
     const room = getOrCreateRoom(userId);
     const clientId = randomUUID();
+    liveness.set(ws, true);
+    ws.on("pong", () => {
+      liveness.set(ws, true);
+    });
 
     if (claims.role === "daemon") {
       const deviceId = claims.deviceId!;
@@ -208,6 +244,7 @@ export function createRelayServer(options: RelayServerOptions = {}) {
     clientId: string,
     raw: RawData,
   ) {
+    liveness.set(ws, true);
     const currentMs = now();
     prunePending(room, currentMs);
 
@@ -215,12 +252,12 @@ export function createRelayServer(options: RelayServerOptions = {}) {
     try {
       parsedJson = JSON.parse(rawDataToText(raw));
     } catch {
-      sendWs(ws, { type: "error", code: "INVALID_MESSAGE" });
+      sendWs(ws, { type: "error", code: RelayErrorCode.InvalidMessage });
       return;
     }
     const parsed = relayClientMessageSchema.safeParse(parsedJson);
     if (!parsed.success) {
-      sendWs(ws, { type: "error", code: "INVALID_MESSAGE" });
+      sendWs(ws, { type: "error", code: RelayErrorCode.InvalidMessage });
       return;
     }
     const message = parsed.data;
@@ -232,7 +269,7 @@ export function createRelayServer(options: RelayServerOptions = {}) {
 
     if (message.type === "list_devices") {
       if (claims.role !== "web") {
-        sendWs(ws, { type: "error", code: "FORBIDDEN" });
+        sendWs(ws, { type: "error", code: RelayErrorCode.Forbidden });
         return;
       }
       sendWs(ws, { type: "devices", devices: listDevices(room) });
@@ -241,12 +278,28 @@ export function createRelayServer(options: RelayServerOptions = {}) {
 
     if (message.type === "forward") {
       if (claims.role !== "web") {
-        sendWs(ws, { type: "error", code: "FORBIDDEN", requestId: message.requestId });
+        sendWs(ws, {
+          type: "error",
+          code: RelayErrorCode.Forbidden,
+          requestId: message.requestId,
+        });
+        return;
+      }
+      if (!room.pending.has(message.requestId) && room.pending.size >= maxPendingPerRoom) {
+        sendWs(ws, {
+          type: "error",
+          code: RelayErrorCode.RateLimited,
+          requestId: message.requestId,
+        });
         return;
       }
       const target = room.daemons.get(message.deviceId);
       if (!target || target.ws.readyState !== WebSocket.OPEN) {
-        sendWs(ws, { type: "error", code: "DEVICE_OFFLINE", requestId: message.requestId });
+        sendWs(ws, {
+          type: "error",
+          code: RelayErrorCode.DeviceOffline,
+          requestId: message.requestId,
+        });
         return;
       }
       room.pending.set(message.requestId, {
@@ -265,7 +318,11 @@ export function createRelayServer(options: RelayServerOptions = {}) {
 
     if (message.type === "reply") {
       if (claims.role !== "daemon" || !claims.deviceId) {
-        sendWs(ws, { type: "error", code: "FORBIDDEN", requestId: message.requestId });
+        sendWs(ws, {
+          type: "error",
+          code: RelayErrorCode.Forbidden,
+          requestId: message.requestId,
+        });
         return;
       }
       const route = room.pending.get(message.requestId);
@@ -285,7 +342,7 @@ export function createRelayServer(options: RelayServerOptions = {}) {
 
     if (message.type === "event") {
       if (claims.role !== "daemon" || !claims.deviceId) {
-        sendWs(ws, { type: "error", code: "FORBIDDEN" });
+        sendWs(ws, { type: "error", code: RelayErrorCode.Forbidden });
         return;
       }
       for (const webWs of room.web.values()) {
@@ -335,6 +392,10 @@ export function createRelayServer(options: RelayServerOptions = {}) {
           rejectUpgrade(socket, 401, "Unauthorized");
           return;
         }
+        if (!hasRoomCapacity(claims)) {
+          rejectUpgrade(socket, 429, "Too Many Requests");
+          return;
+        }
         usedTickets.set(claims.jti, claims.exp * 1000);
         wss.handleUpgrade(req, socket, head, (ws) => {
           attachConnection(ws, claims);
@@ -345,7 +406,24 @@ export function createRelayServer(options: RelayServerOptions = {}) {
       });
   });
 
+  const heartbeatTimer =
+    heartbeatIntervalMs > 0
+      ? setInterval(() => {
+          for (const client of wss.clients) {
+            if (client.readyState !== WebSocket.OPEN) continue;
+            if (liveness.get(client) === false) {
+              client.terminate();
+              continue;
+            }
+            liveness.set(client, false);
+            client.ping();
+          }
+        }, heartbeatIntervalMs)
+      : undefined;
+  heartbeatTimer?.unref();
+
   server.on("close", () => {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
     for (const client of wss.clients) client.terminate();
     wss.close();
   });

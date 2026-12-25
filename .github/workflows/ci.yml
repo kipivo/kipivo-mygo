@@ -72,6 +72,36 @@ jobs:
       - name: Test the Rust helper in the debug profile
         run: cargo test --locked -p kipivo-core
 
+  macos:
+    name: macOS arm64 native checks
+    needs: check
+    if: needs.check.outputs.desktop == 'true'
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check Rust formatting, Clippy and Seatbelt/Git tests
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked -p kipivo-core
+      - name: Compile the Go host and run headless Darwin race tests
+        run: |
+          go build -trimpath -buildvcs=false -o /dev/null ./apps/desktop
+          go test -race -trimpath -buildvcs=false -count=1 -timeout=120s ./internal/agent ./internal/browser ./internal/diff ./internal/host ./internal/ui ./internal/window
+
   browser:
     name: Production browser tests
     runs-on: ubuntu-24.04

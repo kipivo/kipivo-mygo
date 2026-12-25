@@ -29,6 +29,15 @@ func assertPureUI(t *testing.T, imports []string) {
 	}
 }
 
+func assertIsolatedBrowser(t *testing.T, imports []string) {
+	t.Helper()
+	for _, dep := range imports {
+		if strings.HasPrefix(dep, "kipivo-mygo/internal/") || strings.HasPrefix(dep, "github.com/egoist/mygo") {
+			t.Errorf("internal/browser must not depend on internal host/window packages or the WebView runtime: %s", dep)
+		}
+	}
+}
+
 // The WebView runtime stays behind internal/window, so it can be replaced
 // without touching host logic, the IPC surface or the page. bridgeprobe is a
 // fixture for the runtime's raw transport, which that package deliberately
@@ -43,9 +52,10 @@ func TestRuntimeStaysBehindWindowPackage(t *testing.T) {
 		"kipivo-mygo/apps/desktop/cmd/bridgeprobe": true,
 	}
 	required := map[string]bool{
-		"kipivo-mygo/internal/agent": false,
-		"kipivo-mygo/internal/diff":  false,
-		"kipivo-mygo/internal/ui":    false,
+		"kipivo-mygo/internal/agent":   false,
+		"kipivo-mygo/internal/browser": false,
+		"kipivo-mygo/internal/diff":    false,
+		"kipivo-mygo/internal/ui":      false,
 	}
 
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
@@ -61,6 +71,9 @@ func TestRuntimeStaysBehindWindowPackage(t *testing.T) {
 		case "kipivo-mygo/internal/ui":
 			required[name] = true
 			assertPureUI(t, imports)
+		case "kipivo-mygo/internal/browser":
+			required[name] = true
+			assertIsolatedBrowser(t, imports)
 		default:
 			if strings.Contains(rawImports, "github.com/egoist/mygo") && !allowedRuntime[name] {
 				t.Errorf("%s imports the WebView runtime directly", name)

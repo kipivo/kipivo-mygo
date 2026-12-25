@@ -21,11 +21,18 @@ export {
   type CardProps,
 } from "@voidmix/ui/components/card";
 export { Dialog } from "@voidmix/ui/components/dialog";
+export { Drawer, type DrawerProps, type DrawerSide } from "@voidmix/ui/components/drawer";
 export { DropdownMenu } from "@voidmix/ui/components/dropdown-menu";
 export { EmptyState, type EmptyStateProps } from "@voidmix/ui/components/empty-state";
 export { IconButton, type IconButtonProps } from "@voidmix/ui/components/icon-button";
 export { Kbd, type KbdProps } from "@voidmix/ui/components/kbd";
 export { Popover } from "@voidmix/ui/components/popover";
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentOption,
+} from "@voidmix/ui/components/segmented-control";
+export { Select, type SelectOption, type SelectProps } from "@voidmix/ui/components/select";
 export { Separator, type SeparatorProps } from "@voidmix/ui/components/separator";
 export {
   Loading,
@@ -36,9 +43,10 @@ export {
 export { Spinner, type SpinnerProps } from "@voidmix/ui/components/spinner";
 export { Switch, type SwitchProps } from "@voidmix/ui/components/switch";
 export { TextArea, type TextAreaProps } from "@voidmix/ui/components/text-area";
-export { TextField } from "@voidmix/ui/components/text-field";
+export { TextField, type TextFieldProps } from "@voidmix/ui/components/text-field";
 export { Tooltip, type TooltipProps } from "@voidmix/ui/components/tooltip";
-export { SecretField } from "@voidmix/ui/settings-fields";
+export { Slider } from "@voidmix/ui/controls";
+export { SecretField, type SecretFieldProps } from "@voidmix/ui/components/secret-field";
 export {
   LoadingForm,
   LoadingRows,

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { Agent, type AgentMessage } from "@earendil-works/pi-agent-core";
 import {
   createAssistantMessageEventStream,
@@ -6,11 +7,16 @@ import {
   type SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import { normalizeContext, type TranscriptContext } from "@earendil-works/pi-ai/utils/transcript";
-import { planCompaction, stripThinkingBlocks, usedTokens } from "./context.js";
+import { CompactionMode, planCompaction, stripThinkingBlocks, usedTokens } from "./context.js";
 import type { JitInstructionsTracker } from "./jit-instructions.js";
 import type { ModelConnection } from "./model.js";
 import type { NativeTools } from "./native-tools.js";
-import { classifyRecovery, createRecoveryAttempted, type RecoveryAttempted } from "./recovery.js";
+import {
+  classifyRecovery,
+  createRecoveryAttempted,
+  RecoveryKind,
+  type RecoveryAttempted,
+} from "./recovery.js";
 import { projectTools, type Access } from "./tools.js";
 
 export type Update =
@@ -30,12 +36,14 @@ export type Update =
       status: "running" | "succeeded" | "failed";
     }
   | { type: "message" | "delta" | "replace"; text: string };
-export type Failure =
-  | "STOPPED"
-  | "KIPIVO_FAILED"
-  | "KIPIVO_LIMIT"
-  | "KIPIVO_COMPACTION_FAILED"
-  | "REPLY_INCOMPLETE";
+export const KernelFailure = {
+  Stopped: "STOPPED",
+  Failed: "KIPIVO_FAILED",
+  Limit: "KIPIVO_LIMIT",
+  CompactionFailed: "KIPIVO_COMPACTION_FAILED",
+  ReplyIncomplete: "REPLY_INCOMPLETE",
+} as const;
+export type Failure = (typeof KernelFailure)[keyof typeof KernelFailure];
 
 const instructions = [
   "You are Kipivo, a coding assistant working in a user-selected project. Answer in the user's language.",
@@ -122,35 +130,50 @@ export function createKernel(
             });
             if (action && !options?.signal?.aborted) {
               const source = activeMessages ?? agent.state.messages;
-              if (action.kind === "compact") {
-                const plan = planCompaction(
-                  source,
-                  model.contextWindow - model.maxTokens,
-                  "overflow",
-                );
-                if (plan) {
-                  emit({ type: "compacting" });
-                  try {
-                    const compacted = await plan.apply(connection.summarize, options?.signal);
-                    syncMessages(compacted, true);
-                    compactions++;
-                    emit({ type: "working" });
-                    retryContext = normalizeContext({ messages: compacted.filter(isLlmMessage) });
-                    break;
-                  } catch {
-                    failure = options?.signal?.aborted ? "STOPPED" : "KIPIVO_COMPACTION_FAILED";
+              switch (action.kind) {
+                case RecoveryKind.Compact: {
+                  const plan = planCompaction(
+                    source,
+                    model.contextWindow - model.maxTokens,
+                    CompactionMode.Overflow,
+                  );
+                  if (plan) {
+                    emit({ type: "compacting" });
+                    try {
+                      const compacted = await plan.apply(connection.summarize, options?.signal);
+                      syncMessages(compacted, true);
+                      compactions++;
+                      emit({ type: "working" });
+                      retryContext = normalizeContext({ messages: compacted.filter(isLlmMessage) });
+                    } catch {
+                      failure = options?.signal?.aborted
+                        ? KernelFailure.Stopped
+                        : KernelFailure.CompactionFailed;
+                    }
                   }
+                  break;
                 }
-              } else if (action.kind === "strip_thinking") {
-                const stripped = stripThinkingBlocks(source);
-                if (stripped.changed) {
-                  syncMessages(stripped.messages);
-                  retryContext = normalizeContext({
-                    messages: stripped.messages.filter(isLlmMessage),
-                  });
+                case RecoveryKind.StripThinking: {
+                  const stripped = stripThinkingBlocks(source);
+                  if (stripped.changed) {
+                    syncMessages(stripped.messages);
+                    retryContext = normalizeContext({
+                      messages: stripped.messages.filter(isLlmMessage),
+                    });
+                  }
+                  break;
+                }
+                case RecoveryKind.RetryTransient: {
+                  try {
+                    await delay(action.delayMs, undefined, { signal: options?.signal });
+                    retryContext = currentContext;
+                  } catch {
+                    failure = KernelFailure.Stopped;
+                  }
                   break;
                 }
               }
+              if (retryContext) break;
             }
             if (bufferedStart) {
               out.push(bufferedStart);
@@ -200,10 +223,14 @@ export function createKernel(
       activeMessages = context.messages;
       stepRecovery = createRecoveryAttempted();
       if (++requests > 32) {
-        failure = "KIPIVO_LIMIT";
+        failure = KernelFailure.Limit;
         throw new Error(failure);
       }
-      const plan = planCompaction(context.messages, model.contextWindow - model.maxTokens, "auto");
+      const plan = planCompaction(
+        context.messages,
+        model.contextWindow - model.maxTokens,
+        CompactionMode.Auto,
+      );
       if (!plan) return;
       emit({ type: "compacting" });
       try {
@@ -215,7 +242,7 @@ export function createKernel(
         emit({ type: "working" });
         return { context: { ...context, messages } };
       } catch {
-        failure = "KIPIVO_COMPACTION_FAILED";
+        failure = KernelFailure.CompactionFailed;
         throw new Error(failure);
       }
     },
@@ -288,9 +315,9 @@ export function createKernel(
       const plan = planCompaction(
         agent.state.messages,
         model.contextWindow - model.maxTokens,
-        "manual",
+        CompactionMode.Manual,
       );
-      if (!plan) return "KIPIVO_COMPACTION_FAILED";
+      if (!plan) return KernelFailure.CompactionFailed;
       manual = new AbortController();
       emit({ type: "compacting" });
       try {
@@ -300,7 +327,7 @@ export function createKernel(
         compactions++;
         publishUsage();
       } catch {
-        return manual.signal.aborted ? "STOPPED" : "KIPIVO_COMPACTION_FAILED";
+        return manual.signal.aborted ? KernelFailure.Stopped : KernelFailure.CompactionFailed;
       } finally {
         manual = undefined;
       }
@@ -320,15 +347,15 @@ export function createKernel(
         await agent.prompt(text);
         const reply = agent.state.messages.at(-1);
         if (reply?.role === "assistant") {
-          if (reply.stopReason === "aborted") return "STOPPED";
+          if (reply.stopReason === "aborted") return KernelFailure.Stopped;
           if (reply.stopReason === "stop" && streamed.trim()) {
             committed = true;
             publishUsage();
             return;
           }
-          if (reply.stopReason !== "error") return "REPLY_INCOMPLETE";
+          if (reply.stopReason !== "error") return KernelFailure.ReplyIncomplete;
         }
-        return failure ?? "KIPIVO_FAILED";
+        return failure ?? KernelFailure.Failed;
       } finally {
         activeMessages = undefined;
         if (!committed) {

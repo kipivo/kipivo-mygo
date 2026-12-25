@@ -1,1 +1,1 @@
-export { voidmix } from "@voidmix/ui/vite";
+export { voidmix, type VoidmixViteOptions } from "@voidmix/ui/vite";

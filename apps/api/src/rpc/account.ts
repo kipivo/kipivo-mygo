@@ -1,4 +1,9 @@
-import { deleteUserAccount, hasCredentialPassword, verifyUserPassword } from "@kipivo/auth/server";
+import {
+  deleteUserAccount,
+  FRESH_DELETE_MAX_AGE_MS,
+  hasCredentialPassword,
+  verifyUserPassword,
+} from "@kipivo/auth/server";
 import { api, requireSession } from "./base.js";
 
 export const accountProcedures = {
@@ -26,6 +31,12 @@ export const accountProcedures = {
         !(await verifyUserPassword(context.db, current.user.id, input.password))
       ) {
         throw errors.INVALID_PASSWORD();
+      }
+    } else {
+      // Passwordless OAuth/magic-link accounts require a recently issued session to delete.
+      const createdAtMs = new Date(current.session.createdAt).getTime();
+      if (!Number.isFinite(createdAtMs) || Date.now() - createdAtMs > FRESH_DELETE_MAX_AGE_MS) {
+        throw errors.UNAUTHORIZED();
       }
     }
     const signOutResponse = await context.auth.api.signOut({

@@ -1,16 +1,21 @@
-export type ModelApi =
-  | "openai-completions"
-  | "openai-responses"
-  | "anthropic-messages"
-  | "google-generative-ai";
-export type ReasoningEffort = "off" | "low" | "medium" | "high";
+export const ModelApi = {
+  OpenAICompletions: "openai-completions",
+  OpenAIResponses: "openai-responses",
+  AnthropicMessages: "anthropic-messages",
+  GoogleGenerativeAI: "google-generative-ai",
+} as const;
+export type ModelApi = (typeof ModelApi)[keyof typeof ModelApi];
 
-export const MODEL_APIS: readonly ModelApi[] = [
-  "openai-completions",
-  "openai-responses",
-  "anthropic-messages",
-  "google-generative-ai",
-];
+export const ReasoningEffort = {
+  Off: "off",
+  Low: "low",
+  Medium: "medium",
+  High: "high",
+} as const;
+export type ReasoningEffort = (typeof ReasoningEffort)[keyof typeof ReasoningEffort];
+
+export const MODEL_APIS: readonly ModelApi[] = Object.values(ModelApi);
+export const REASONING_EFFORTS: readonly ReasoningEffort[] = Object.values(ReasoningEffort);
 
 // Validating a stored connection does not need the model SDK.
 export interface ModelConfig {
@@ -26,13 +31,17 @@ export function isModelApi(value: unknown): value is ModelApi {
   return typeof value === "string" && (MODEL_APIS as readonly string[]).includes(value);
 }
 
+export function isReasoningEffort(value: unknown): value is ReasoningEffort {
+  return typeof value === "string" && (REASONING_EFFORTS as readonly string[]).includes(value);
+}
+
 export function validateModel(config: ModelConfig) {
   const {
     model: id,
     contextWindow,
     apiKey: key,
-    api = "openai-completions",
-    reasoningEffort = "off",
+    api = ModelApi.OpenAICompletions,
+    reasoningEffort = ReasoningEffort.Off,
   } = config;
   const url = new URL(config.baseUrl);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -40,10 +49,7 @@ export function validateModel(config: ModelConfig) {
     !id ||
     !/^[\w./:@+-]{1,188}$/.test(id) ||
     !isModelApi(api) ||
-    (reasoningEffort !== "off" &&
-      reasoningEffort !== "low" &&
-      reasoningEffort !== "medium" &&
-      reasoningEffort !== "high") ||
+    !isReasoningEffort(reasoningEffort) ||
     (url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
     url.username ||
     url.password ||

@@ -7,8 +7,14 @@ import { betterAuth } from "better-auth/minimal";
 import { bearer } from "better-auth/plugins/bearer";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { magicLink } from "better-auth/plugins/magic-link";
-import { and, desc, eq, gt, isNotNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNotNull, lt, ne, or } from "drizzle-orm";
 import { clientIpHeader } from "./proxy.js";
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
+export const SESSION_EXPIRES_IN_SECONDS = 30 * 24 * 60 * 60;
+export const SESSION_UPDATE_AGE_SECONDS = 24 * 60 * 60;
+export const FRESH_DELETE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 export const socialProviderIds = ["github", "google"] as const;
 export type SocialProviderId = (typeof socialProviderIds)[number];
@@ -118,15 +124,24 @@ export async function revokeOtherUserSessions(
 
 const desktopPrefix = "desktop_";
 
-export async function verifyDesktopSession(
-  db: Database,
-  authorization: string | null | undefined,
-): Promise<{ userId: string } | null> {
+function escapeLikePattern(raw: string): string {
+  return raw.replace(/[\\%_]/g, "\\$&");
+}
+
+function extractDesktopBearerToken(authorization: string | null | undefined): string | null {
   if (!authorization || !/^Bearer [a-z0-9_]+$/i.test(authorization)) {
     return null;
   }
   const token = authorization.slice(7);
-  if (!token.startsWith(desktopPrefix)) return null;
+  return token.startsWith(desktopPrefix) ? token : null;
+}
+
+export async function verifyDesktopSession(
+  db: Database,
+  authorization: string | null | undefined,
+): Promise<{ userId: string } | null> {
+  const token = extractDesktopBearerToken(authorization);
+  if (!token) return null;
   const rows = await db
     .select({ userId: schema.session.userId })
     .from(schema.session)
@@ -161,8 +176,18 @@ export async function deleteUserAccount(
   userId: string,
   email: string,
 ): Promise<boolean> {
+  const escapedEmail = escapeLikePattern(email.trim());
+  const escapedUserId = escapeLikePattern(userId);
   return db.transaction(async (tx) => {
-    await tx.delete(schema.verification).where(eq(schema.verification.identifier, email));
+    await tx
+      .delete(schema.verification)
+      .where(
+        or(
+          eq(schema.verification.identifier, email),
+          ilike(schema.verification.value, `%${escapedEmail}%`),
+          ilike(schema.verification.value, `%${escapedUserId}%`),
+        ),
+      );
     const deleted = await tx
       .delete(schema.user)
       .where(eq(schema.user.id, userId))
@@ -292,11 +317,12 @@ export function createAuth(
         if (!result || typeof result !== "object" || result instanceof APIError) return;
         if (ctx.path === "/sign-out") {
           // Better Auth expires cookies even when the adapter failed to delete the row.
-          // Check the same verified cookie for both HTTP and server-side RPC sign-out.
-          const token = await ctx.getSignedCookie(
+          // Check both the verified cookie and any explicit desktop bearer header.
+          const cookieToken = await ctx.getSignedCookie(
             ctx.context.authCookies.sessionToken.name,
             ctx.context.secret,
           );
+          const token = cookieToken || extractDesktopBearerToken(ctx.headers?.get("authorization"));
           if (token && !(await sessionRemoved(db, token))) {
             throw new APIError("SERVICE_UNAVAILABLE", {
               code: "SESSION_REVOCATION_FAILED",
@@ -324,10 +350,13 @@ export function createAuth(
         "/device": { window: 60, max: 10 },
         "/request-password-reset": { window: 60, max: 5 },
         "/send-verification-email": { window: 60, max: 5 },
+        "/sign-in/magic-link": { window: 60, max: 5 },
       },
     },
     emailAndPassword: {
       enabled: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
       revokeSessionsOnPasswordReset: true,
       ...(sendEmail
         ? {
@@ -348,7 +377,11 @@ export function createAuth(
           },
         }
       : {}),
-    session: { cookieCache: { enabled: false } },
+    session: {
+      expiresIn: SESSION_EXPIRES_IN_SECONDS,
+      updateAge: SESSION_UPDATE_AGE_SECONDS,
+      cookieCache: { enabled: false },
+    },
     advanced: {
       cookiePrefix: "kipivo",
       disableOriginCheck: false,

@@ -1,13 +1,18 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import {
+  Avatar,
   Badge,
   EmptyState,
   KipivoIcon,
   LoadingForm,
   LoadingRows,
   LoadingSpinnerRow,
+  SecretField,
+  SegmentedControl,
+  Select,
   Skeleton,
+  Slider,
   Spinner,
   StatusBanner,
 } from "./index.js";
@@ -49,11 +54,35 @@ test("re-exported Voidmix primitives render cleanly", () => {
         Verified
       </Badge>
       <EmptyState bare title="Nothing here" text="Connect a device to begin." />
+      <SecretField label="API key" value="" onChange={() => {}} />
+      <Avatar name="Ada Lovelace" size={32} />
+      <Select
+        label="Appearance"
+        value="dark"
+        options={[
+          { value: "system", label: "System" },
+          { value: "dark", label: "Dark" },
+        ]}
+      />
+      <SegmentedControl
+        kind="tabs"
+        aria-label="Sections"
+        value="profile"
+        options={[
+          { value: "profile", label: "Profile" },
+          { value: "security", label: "Security" },
+        ]}
+      />
+      <Slider label="Font size" min={10} max={24} value={12} onChange={() => {}} />
     </div>,
   );
   expect(html).toContain('data-slot="spinner"');
   expect(html).toContain('data-slot="badge"');
   expect(html).toContain('data-slot="empty-state"');
+  expect(html).toContain('data-slot="select"');
+  expect(html).toContain('role="tablist"');
+  expect(html).toContain('type="range"');
+  expect(html).toContain('type="password"');
   expect(html).toContain("Verified");
   expect(html).toContain("Nothing here");
 });

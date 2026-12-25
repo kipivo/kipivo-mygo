@@ -55,6 +55,14 @@ const layeringRules = {
       reason: "desktop shared modules must not depend upward on features or app orchestration",
     },
   ],
+  "packages/ui": [
+    {
+      match: () => true,
+      forbidExternal: (spec) => spec === "@hugeicons/core-free-icons",
+      reason:
+        "import individual icon subpaths instead of the root @hugeicons/core-free-icons barrel",
+    },
+  ],
 };
 
 function findImportCycles(graph) {

@@ -6,13 +6,20 @@ import type {
   Viewer,
 } from "@kipivo/contract/api";
 import { type AccountError, usePreferences, useTranslations } from "@kipivo/i18n/web";
-import { Button, KipivoIcon, Loading, LoadingRows, Skeleton, StatusBanner } from "@kipivo/ui";
+import {
+  Avatar,
+  Button,
+  KipivoIcon,
+  Loading,
+  LoadingRows,
+  Skeleton,
+  StatusBanner,
+} from "@kipivo/ui";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { WebPreferences } from "../../components/web-preferences.js";
 import { api, callbackErrorKey, defaultCapabilities } from "../account/api.js";
 import type { LinkedAccount } from "../account/linked-accounts-section.js";
-import { userInitials } from "../account/session-utils.js";
 import { AccountDialog, type AccountTab } from "./account-dialog.js";
 import { ConsoleDeviceCard } from "./console-device-card.js";
 import { ConsoleOverview } from "./console-overview.js";
@@ -273,15 +280,11 @@ export function ConsolePage({
                   onClick={() => openAccountDialog("profile")}
                   className="btn-pill-sm size-8.5 shrink-0 p-0 sm:w-auto sm:max-w-[10rem] sm:gap-2 sm:pl-1.5 sm:pr-3 lg:hidden"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="relative grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-canvas"
-                  >
-                    {userInitials(viewer.name, viewer.email)}
-                    {!viewer.emailVerified && (
-                      <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-500 ring-2 ring-surface" />
-                    )}
-                  </span>
+                  <Avatar
+                    name={viewer.name || viewer.email}
+                    size={24}
+                    status={viewer.emailVerified ? undefined : "away"}
+                  />
                   <span className="hidden truncate sm:inline">{viewer.name}</span>
                 </button>
               )}

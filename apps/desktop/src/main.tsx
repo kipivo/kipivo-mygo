@@ -1,9 +1,9 @@
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { CircleAlert, Loader2, X } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { useWorkspace, type Workspace } from "./app/controller.js";
 import { desktopHotkeys } from "./app/hotkeys.js";
-import { Settings } from "./features/settings/settings.js";
 import { Composer } from "./features/workbench/composer.js";
 import { Header } from "./features/workbench/header.js";
 import { Sidebar } from "./features/workbench/sidebar.js";
@@ -13,6 +13,10 @@ import mark from "./kipivo.svg";
 import "./styles/style.css";
 import "./styles/surfaces.css";
 import "./styles/workbench.css";
+
+const Settings = lazy(async () => ({
+  default: (await import("./features/settings/settings.js")).Settings,
+}));
 
 function Application() {
   const control = useWorkspace();
@@ -70,7 +74,11 @@ function Application() {
           </div>
         )}
       </main>
-      <Settings app={app} />
+      {app.panel && (
+        <Suspense fallback={null}>
+          <Settings app={app} />
+        </Suspense>
+      )}
     </div>
   );
 }

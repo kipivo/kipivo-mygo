@@ -63,6 +63,7 @@
     --color-surface: #ffffff;
     --color-hover: rgb(15 17 21 / 4.5%);
     --color-accent: #0284c7;
+    --color-accent-foreground: #ffffff;
     --color-brand: #0ea5e9;
     --color-destructive: #dc2626;
     --color-border: rgb(15 17 21 / 14%);
@@ -84,6 +85,7 @@
       --color-surface: #101217;
       --color-hover: rgb(255 255 255 / 6%);
       --color-accent: #38bdf8;
+      --color-accent-foreground: #08090c;
       --color-brand: #38bdf8;
       --color-destructive: #f87171;
       --color-border: rgb(255 255 255 / 14%);

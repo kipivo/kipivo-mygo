@@ -1,11 +1,12 @@
 import { realpathSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { createKernel, type Failure, type Update } from "./kernel.js";
+import { createKernel, KernelFailure, type Failure, type Update } from "./kernel.js";
 import { nativeTools } from "./native-tools.js";
 import { connectionFor, settings } from "./providers.js";
 
 const maxPromptChars = 16_000;
 const maxInstructionsChars = 4_000;
+const RunnerConfigFailure = "KIPIVO_CONFIG" as const;
 
 type IncomingCommand =
   | { id: number; type: "abort" }
@@ -74,7 +75,10 @@ function stripProviderEnv() {
   }
 }
 
-function send(id: number, event: Update | { type: "done"; error?: Failure | "KIPIVO_CONFIG" }) {
+function send(
+  id: number,
+  event: Update | { type: "done"; error?: Failure | typeof RunnerConfigFailure },
+) {
   process.stdout.write(JSON.stringify({ id, ...event }) + "\n");
 }
 
@@ -106,7 +110,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
           (event) => send(active, event),
         );
       }
-      if (stopped) return send(id, { type: "done", error: "STOPPED" });
+      if (stopped) return send(id, { type: "done", error: KernelFailure.Stopped });
       if (
         !kernel ||
         (command.type === "prompt" &&
@@ -120,7 +124,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
           : await kernel.compact();
       send(id, { type: "done", error });
     } catch {
-      send(id, { type: "done", error: kernel ? "KIPIVO_FAILED" : "KIPIVO_CONFIG" });
+      send(id, { type: "done", error: kernel ? KernelFailure.Failed : RunnerConfigFailure });
     } finally {
       active = 0;
     }

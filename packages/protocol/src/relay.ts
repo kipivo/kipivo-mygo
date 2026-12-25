@@ -65,13 +65,22 @@ export const relayClientMessageSchema = z.discriminatedUnion("type", [
 ]);
 export type RelayClientMessage = z.infer<typeof relayClientMessageSchema>;
 
+export const RelayErrorCode = {
+  InvalidMessage: "INVALID_MESSAGE",
+  Forbidden: "FORBIDDEN",
+  DeviceOffline: "DEVICE_OFFLINE",
+  PayloadTooLarge: "PAYLOAD_TOO_LARGE",
+  RateLimited: "RATE_LIMITED",
+} as const;
+export type RelayErrorCode = (typeof RelayErrorCode)[keyof typeof RelayErrorCode];
+
 export const relayErrorCodeSchema = z.enum([
-  "INVALID_MESSAGE",
-  "FORBIDDEN",
-  "DEVICE_OFFLINE",
-  "PAYLOAD_TOO_LARGE",
+  RelayErrorCode.InvalidMessage,
+  RelayErrorCode.Forbidden,
+  RelayErrorCode.DeviceOffline,
+  RelayErrorCode.PayloadTooLarge,
+  RelayErrorCode.RateLimited,
 ]);
-export type RelayErrorCode = z.infer<typeof relayErrorCodeSchema>;
 
 export const relayServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({

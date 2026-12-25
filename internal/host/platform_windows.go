@@ -51,6 +51,18 @@ func ensureProfile(path string) error {
 	if !filepath.IsAbs(path) {
 		return errConfig
 	}
+	for _, dir := range []string{filepath.Dir(path), path} {
+		if err := ensureSubdir(dir); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ensureSubdir(dir string) error {
+	if !filepath.IsAbs(dir) {
+		return errConfig
+	}
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
 		return errConfig
@@ -62,22 +74,20 @@ func ensureProfile(path string) error {
 	}
 	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
 	sa.Length = uint32(unsafe.Sizeof(sa))
-	for _, dir := range []string{filepath.Dir(path), path} {
-		name, err := windows.UTF16PtrFromString(dir)
-		if err != nil {
-			return errConfig
-		}
-		if err := windows.CreateDirectory(name, &sa); err != nil && err != windows.ERROR_ALREADY_EXISTS {
-			return errConfig
-		}
-		attrs, err := windows.GetFileAttributes(name)
-		if err != nil || attrs&windows.FILE_ATTRIBUTE_DIRECTORY == 0 || attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-			return errConfig
-		}
-		security, err := windows.GetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
-		if err != nil || !privateACL(security, sid) {
-			return errConfig
-		}
+	name, err := windows.UTF16PtrFromString(dir)
+	if err != nil {
+		return errConfig
+	}
+	if err := windows.CreateDirectory(name, &sa); err != nil && err != windows.ERROR_ALREADY_EXISTS {
+		return errConfig
+	}
+	attrs, err := windows.GetFileAttributes(name)
+	if err != nil || attrs&windows.FILE_ATTRIBUTE_DIRECTORY == 0 || attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+		return errConfig
+	}
+	security, err := windows.GetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION|windows.DACL_SECURITY_INFORMATION)
+	if err != nil || !privateACL(security, sid) {
+		return errConfig
 	}
 	return nil
 }

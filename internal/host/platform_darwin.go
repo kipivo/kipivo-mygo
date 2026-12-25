@@ -41,13 +41,23 @@ func ensureProfile(path string) error {
 		return errConfig
 	}
 	for _, dir := range []string{filepath.Dir(path), path} {
-		if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
-			return errConfig
+		if err := ensureSubdir(dir); err != nil {
+			return err
 		}
-		info, err := os.Lstat(dir)
-		if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
-			return errConfig
-		}
+	}
+	return nil
+}
+
+func ensureSubdir(dir string) error {
+	if !filepath.IsAbs(dir) {
+		return errConfig
+	}
+	if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+		return errConfig
+	}
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
+		return errConfig
 	}
 	return nil
 }

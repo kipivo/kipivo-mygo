@@ -15,6 +15,7 @@ test("production auth limits are per client and ignore untrusted forwarding head
     baseURL: origin,
     secret: randomBytes(32).toString("base64url"),
     trustedPeers: trustedProxyIps.parse("192.0.2.1"),
+    sendEmail: async () => {},
   });
 
   async function register(ip: string, forwarded: string) {
@@ -58,5 +59,16 @@ test("production auth limits are per client and ignore untrusted forwarding head
     const request = new Request(origin + "/api/auth/device?user_code=" + user_code);
     const response = await api(Object.assign(request, { ip: "192.0.2.2" }));
     assert.equal(response.status, n === 11 ? 429 : 200);
+  }
+
+  // Magic-link email requests enforce their own 5-per-minute budget.
+  for (let n = 1; n <= 6; n++) {
+    const request = new Request(origin + "/api/auth/sign-in/magic-link", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: "magic@example.test", callbackURL: "/" }),
+    });
+    const response = await api(Object.assign(request, { ip: "192.0.2.9" }));
+    assert.equal(response.status, n === 6 ? 429 : 200);
   }
 });

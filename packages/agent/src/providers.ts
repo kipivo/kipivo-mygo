@@ -5,10 +5,11 @@ import { isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   isModelApi,
+  isReasoningEffort,
+  ModelApi,
+  ReasoningEffort,
   validateModel,
-  type ModelApi,
   type ModelConfig,
-  type ReasoningEffort,
 } from "./config.js";
 
 type Profile = ModelConfig & { id: string; name: string };
@@ -27,7 +28,7 @@ function record(input: unknown): input is Record<string, unknown> {
 
 function parseApiProtocol(value: unknown): ModelApi {
   if (value == null || value === "") {
-    return "openai-completions";
+    return ModelApi.OpenAICompletions;
   }
   if (isModelApi(value)) {
     return value;
@@ -36,8 +37,8 @@ function parseApiProtocol(value: unknown): ModelApi {
 }
 
 function parseReasoningEffort(value: unknown): ReasoningEffort {
-  if (value == null || value === "" || value === "off") return "off";
-  if (value === "low" || value === "medium" || value === "high") return value;
+  if (value == null || value === "") return ReasoningEffort.Off;
+  if (isReasoningEffort(value)) return value;
   throw new Error();
 }
 
