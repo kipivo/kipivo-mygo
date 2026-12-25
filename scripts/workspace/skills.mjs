@@ -115,7 +115,9 @@ function checkPinnedSkill(dir, name, pin) {
   assert.equal(pin.sourceType, "github");
   assert.match(pin.source, /^[\w.-]+\/[\w.-]+$/);
   assert.match(pin.commit, /^[a-f0-9]{40}$/);
-  assert.match(pin.skillPath, /^skills\/[\w.-]+\/SKILL\.md$/);
+  // Some trusted skill repositories keep their package under a plugin folder
+  // while still exposing a conventional `skills/<name>/SKILL.md` entry.
+  assert.match(pin.skillPath, /^(?:[\w.-]+\/)*skills\/[\w.-]+\/SKILL\.md$/);
   assert.equal(
     skillHash(dir),
     pin.computedHash,
