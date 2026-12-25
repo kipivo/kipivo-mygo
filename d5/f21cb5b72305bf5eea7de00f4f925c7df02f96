@@ -1,0 +1,102 @@
+apps/docs/vite.config.ts
+  s_4d5092d357e491::t_ea1c7d0624334a 1-9,12-15,17-28
+  s_4d5092d357e491::t_05daf947f24691 10-11,16,29
+apps/docs/src/components/mdx.tsx
+  s_4d5092d357e491::t_a9dd8476f5d596 1-15
+apps/docs/package.json
+  s_4d5092d357e491::t_ea1c7d0624334a 1-30,32-38
+  s_4d5092d357e491::t_759378c6f7057c 31
+apps/docs/src/routes/api/search.ts
+  s_4d5092d357e491::t_a9dd8476f5d596 1-13
+apps/docs/content/docs/architecture.mdx
+  s_4d5092d357e491::t_f296b399a92b30 1-15,17-22,25
+  s_4d5092d357e491::t_1e17415e78952c 16
+  s_4d5092d357e491::t_759378c6f7057c 23-24
+apps/docs/content/docs/index.mdx
+  s_4d5092d357e491::t_f296b399a92b30 1-15,17-18,21
+  s_4d5092d357e491::t_759378c6f7057c 19-20
+  s_4d5092d357e491::t_1e17415e78952c 16
+apps/docs/src/routes/docs/$.tsx
+  s_4d5092d357e491::t_53b3a93f093f0f 5
+  s_4d5092d357e491::t_a9dd8476f5d596 1-4,6-9,15-28,32-38
+  s_4d5092d357e491::t_e023f33b63f6e5 10-14,29-31
+apps/docs/content/docs/getting-started.mdx
+  s_4d5092d357e491::t_759378c6f7057c 12,14,20,25,32,35
+  s_4d5092d357e491::t_1e17415e78952c 23,28
+  s_4d5092d357e491::t_f296b399a92b30 1-11,13,15-19,21-22,24,26-27,29-31,33-34,36-37
+apps/docs/tsconfig.json
+  s_4d5092d357e491::t_ea1c7d0624334a 1-7
+apps/docs/content/docs/services.mdx
+  s_4d5092d357e491::t_f296b399a92b30 1-13,15,17-23,28-35,37,39-40
+  s_4d5092d357e491::t_759378c6f7057c 14,16,36,38
+  s_4d5092d357e491::t_1e17415e78952c 24-27
+apps/docs/content/docs/meta.json
+  s_4d5092d357e491::t_ea1c7d0624334a 1-4
+apps/docs/src/routes/docs/route.tsx
+  s_4d5092d357e491::t_a9dd8476f5d596 1-16
+apps/docs/src/routes/index.tsx
+  s_4d5092d357e491::t_a9dd8476f5d596 1-37
+skills/kipivo-workspace/SKILL.md
+  s_4d5092d357e491::t_096e27e1ee212f 27
+apps/docs/README.md
+  s_4d5092d357e491::t_f296b399a92b30 1-5
+apps/docs/src/routes/__root.tsx
+  s_4d5092d357e491::t_a9dd8476f5d596 1-31
+scripts/architecture-checks/run.mjs
+  s_4d5092d357e491::t_5304e81508806f 13
+package.json
+  s_4d5092d357e491::t_40806bc6d225a7 80,86
+  s_4d5092d357e491::t_00e6736cd93087 46
+apps/docs/source.config.ts
+  s_4d5092d357e491::t_ea1c7d0624334a 1-3
+apps/docs/src/router.tsx
+  s_4d5092d357e491::t_694a22b463445c 1-12
+apps/docs/src/lib/source.ts
+  s_4d5092d357e491::t_ea1c7d0624334a 1-10
+scripts/workspace/start.mjs
+  s_4d5092d357e491::t_40806bc6d225a7 6-8,16-21
+docker/Dockerfile.docs
+  s_4d5092d357e491::t_949857277d655e 1-24
+ARCHITECTURE.md
+  s_4d5092d357e491::t_096e27e1ee212f 9
+  s_4d5092d357e491::t_8b4850d46f8b94 7
+  s_4d5092d357e491::t_759378c6f7057c 17
+AGENTS.md
+  s_4d5092d357e491::t_759378c6f7057c 39
+turbo.json
+  s_4d5092d357e491::t_ad04198cac1112 16-19,21,36-38,40
+  s_4d5092d357e491::t_964127034c0924 39
+apps/docs/src/lib/layout.shared.ts
+  s_4d5092d357e491::t_ea1c7d0624334a 1-18
+apps/docs/tsr.config.json
+  s_4d5092d357e491::t_ea1c7d0624334a 1-3
+README.md
+  s_4d5092d357e491::t_8b4850d46f8b94 21,85
+  s_4d5092d357e491::t_759378c6f7057c 106-107
+docs/services/database-and-api.md
+  s_4d5092d357e491::t_8b4850d46f8b94 46,50
+  s_4d5092d357e491::t_4b420ba2d46cbf 51
+apps/docs/src/styles.css
+  s_4d5092d357e491::t_a9dd8476f5d596 1-22
+apps/docs/src/routes/docs/index.tsx
+  s_4d5092d357e491::t_9a30f760930745 1-18,20-36
+  s_4d5092d357e491::t_a979cf6bdb6fa4 19
+bun.lock
+  s_4d5092d357e491::t_6eccbec42bd472 80-107,327,478-485,520-521,670-671,728-731,858-859,944-947,960-961,1008-1011,1014-1015,1040-1041,1046-1047,1062-1065,1070-1073,1076-1083,1104-1109,1116-1119,1128-1133,1138-1139,1246-1247,1266-1267,1300-1309,1314-1315,1338-1339,1370-1371,1380-1381,1428-1433,1436-1445,1448-1449,1452-1453,1472-1473,1544-1545,1556-1559,1574-1575,1590-1591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "d5f21cb5b72305bf5eea7de00f4f925c7df02f96",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
