@@ -1,0 +1,57 @@
+apps/desktop/pi_test.go
+  s_5f30390b9784f5::t_6e4327c3eeb894 198,200,203
+apps/desktop/tasks_test.go
+  s_5f30390b9784f5::t_6918f41562295c 53,58
+apps/desktop/workbench_e2e_test.go
+  s_7017449f917955::t_f241541a00990d 50
+internal/host/platform_darwin.go
+  s_5f30390b9784f5::t_e5be3daa4812db 18-19
+internal/host/runtime_storage.go
+  s_5f30390b9784f5::t_7edcf23d68a4ba 29-58,60
+packages/agent/src/kernel.ts
+  s_5f30390b9784f5::t_e6f9a4333a1810 1-10,13,58-77,91-184,189-194,197,200-201,206,213,234-241,291,297-299,314-315,333,337
+packages/agent/src/native-tools.test.ts
+  s_23309ebdc4b2f1::t_cdf6946bbd5935 215-241
+packages/agent/src/recovery.test.ts
+  s_23309ebdc4b2f1::t_18c0bea9c70e20 1-107
+packages/agent/src/recovery.ts
+  s_23309ebdc4b2f1::t_97ae26220f175f 1-66
+packages/agent/src/spill.test.ts
+  s_23309ebdc4b2f1::t_98471d3c923c50 1-46
+packages/agent/src/spill.ts
+  s_23309ebdc4b2f1::t_2dffb2390bd87d 1-226
+scripts/architecture-checks/run.mjs
+  s_5f30390b9784f5::t_0caee96143cec5 32-93,214-215,232-233,245-262,301-305,308-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "1019b859d69eb13c4501f3b9adfc132207ef052f",
+  "prompts": {},
+  "sessions": {
+    "s_23309ebdc4b2f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a5e4-b864-7e91-91a7-7710c1e2905f",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_5f30390b9784f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab22-a91b-7621-926a-b6b4e90a5f04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_7017449f917955": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab34-1f41-70f0-bae6-4c659456f0a3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
