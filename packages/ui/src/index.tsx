@@ -59,6 +59,8 @@ export {
   SettingsGroup,
   SettingsItemRow,
   SettingsModal,
+  ThemeThumb,
+  filterSettingsNavItems,
   type SettingsModalProps,
   type SettingsNavItem,
 } from "./settings-modal.js";

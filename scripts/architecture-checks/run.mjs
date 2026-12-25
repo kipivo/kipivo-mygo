@@ -29,6 +29,13 @@ const expectedEntries = {
 
 const scriptOnlyDevDependencies = new Set(["citty", "picocolors", "semver", "smol-toml", "yaml"]);
 
+const manifestDependencySections = [
+  "dependencies",
+  "optionalDependencies",
+  "peerDependencies",
+  "devDependencies",
+];
+
 // Fine-grained file/layer dependency rules inspired by single-DAG architecture checks.
 const layeringRules = {
   "packages/agent": [
@@ -172,6 +179,225 @@ function parseModule(file, source) {
   return { program, imports };
 }
 
+function isIgnoredSourceFile(file) {
+  return (
+    /\.(test|spec)\.[^.]+$/.test(file) ||
+    file.includes("/test-support/") ||
+    file === "src/routeTree.gen.ts" ||
+    file === "src/bindings.gen.ts"
+  );
+}
+
+function isTypeOnlyImportNode(node) {
+  return node.type === "TSImportType" || node.importKind === "type" || node.exportKind === "type";
+}
+
+function validateManifestDependencies({ manifest, pkg, unit, packages, errors }) {
+  const declared = new Set();
+  for (const section of manifestDependencySections) {
+    const production = section !== "devDependencies";
+    for (const [name, version] of Object.entries(pkg[section] ?? {})) {
+      if (production) declared.add(name);
+      if (scriptOnlyDevDependencies.has(name) && (production || unit !== "apps/desktop")) {
+        errors.push(`${manifest}: keep "${name}" limited to root/desktop script devDependencies`);
+      }
+      if (!name.startsWith("@kipivo/")) {
+        if (packages.has(name) || version.startsWith("workspace:")) {
+          errors.push(`${manifest}: forbidden dependency "${name}"`);
+        }
+        continue;
+      }
+      if (production && !dependencies[unit].includes(name.slice("@kipivo/".length))) {
+        errors.push(`${manifest}: forbidden dependency "${name}"`);
+      }
+      if (version !== "workspace:*") {
+        errors.push(`${manifest}: use workspace:* for "${name}"`);
+      }
+    }
+  }
+  return declared;
+}
+
+function validateLocalImport(context, { node, spec }) {
+  const { dir, unit, file, fullPath, location, browser, program, localDeps, unitRules, errors } =
+    context;
+  const resolved = resolveLocalImport(fullPath, spec);
+  const target = path.relative(dir, resolved);
+  if (target === ".." || target.startsWith(`..${path.sep}`) || path.isAbsolute(target)) {
+    errors.push(`${location}: use a public package entry instead of "${spec}"`);
+    return;
+  }
+  const local = target.split(path.sep).join("/");
+  if (!isTypeOnlyImportNode(node) && local !== file) localDeps.add(local);
+  if (
+    browser &&
+    !isBrowserCompatible(unit, local) &&
+    !(unit === "apps/web" && isRouteHandlerImport(file, local, node, program))
+  ) {
+    errors.push(`${location}: keep the server adapter out of browser code`);
+  }
+  for (const rule of unitRules) {
+    if (rule.match(file) && rule.forbidLocal?.(local)) {
+      errors.push(`${location}: forbidden local import "${local}" (${rule.reason})`);
+    }
+  }
+}
+
+function validateExternalImport(context, spec) {
+  const { unit, file, location, browser, packages, declared, unitRules, errors } = context;
+  if (packages.has(spec.split("/")[0])) {
+    errors.push(`${location}: applications cannot be imported as packages`);
+  }
+  const workspace = spec.match(/^@kipivo\/[^/]+/)?.[0];
+  if (workspace && !declared.has(workspace)) {
+    errors.push(`${location}: undeclared dependency "${workspace}"`);
+  } else if (workspace && packages.has(workspace) && !hasEntry(packages.get(workspace), spec)) {
+    errors.push(`${location}: use a public package entry instead of "${spec}"`);
+  }
+  const entry = expectedEntries[unit]?.[workspace];
+  const proxy = spec === "@kipivo/auth/proxy" && (unit === "apps/api" || unit === "apps/web");
+  if (entry && spec !== entry && !proxy) {
+    errors.push(`${location}: use ${entry} instead of "${spec}"`);
+  }
+  if (spec === "@kipivo/i18n/web" && unit !== "apps/web") {
+    errors.push(`${location}: use the current application's message catalog instead of "${spec}"`);
+  }
+  if (spec.startsWith("@tauri-apps/")) {
+    errors.push(`${location}: Tauri imports are not used in this MyGo workspace ("${spec}")`);
+  }
+  const pkgRoot = spec.startsWith("@") ? spec.split("/", 2).join("/") : spec.split("/", 1)[0];
+  if (scriptOnlyDevDependencies.has(pkgRoot)) {
+    errors.push(
+      `${location}: keep "${pkgRoot}" inside workspace/desktop scripts, not "${unit}/src"`,
+    );
+  }
+  if (browser && isServerImport(spec)) {
+    errors.push(`${location}: runtime-specific import "${spec}"`);
+  }
+  for (const rule of unitRules) {
+    if (rule.match(file) && rule.forbidExternal?.(spec)) {
+      errors.push(`${location}: forbidden import "${spec}" (${rule.reason})`);
+    }
+  }
+}
+
+function validateUnitSources({ dir, unit, packages, declared, errors }) {
+  const visited = new Set();
+  const localGraph = new Map();
+  const unitRules = layeringRules[unit] ?? [];
+
+  for (const relative of globSync("src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", { cwd: dir })) {
+    const fullPath = realpathSync.native(path.join(dir, relative));
+    const file = path.relative(dir, fullPath).split(path.sep).join("/");
+    if (!file.startsWith("src/")) {
+      errors.push(`${unit}/${relative}: keep source files inside the package source directory`);
+      continue;
+    }
+    if (visited.has(file)) continue;
+    visited.add(file);
+    if (isIgnoredSourceFile(file)) continue;
+
+    const localDeps = new Set();
+    localGraph.set(file, localDeps);
+    const parsed = parseModule(file, readFileSync(fullPath, "utf8"));
+    const sourceContext = {
+      dir,
+      unit,
+      file,
+      fullPath,
+      location: `${unit}/${file}`,
+      browser: isBrowserCompatible(unit, file),
+      program: parsed.program,
+      localDeps,
+      packages,
+      declared,
+      unitRules,
+      errors,
+    };
+
+    for (const [node, raw] of parsed.imports) {
+      const spec = raw.split("?", 1)[0];
+      if (spec.startsWith(".") || path.isAbsolute(spec)) {
+        validateLocalImport(sourceContext, { node, spec });
+      } else {
+        validateExternalImport(sourceContext, spec);
+      }
+    }
+  }
+
+  for (const cycle of findImportCycles(localGraph)) {
+    errors.push(`${unit}: circular module import (${cycle})`);
+  }
+}
+
+function collectWorkspaceDependencies(pkg) {
+  const deps = new Set();
+  for (const section of manifestDependencySections) {
+    for (const [name, version] of Object.entries(pkg[section] ?? {})) {
+      if (name.startsWith("@kipivo/") || String(version).startsWith("workspace:")) {
+        deps.add(name);
+      }
+    }
+  }
+  return deps;
+}
+
+function validateDockerPrunedWorkspaces(root, manifests, errors) {
+  const unitByName = new Map();
+  const pkgByUnit = new Map();
+  for (const { manifest, pkg } of manifests) {
+    const unit = path.dirname(manifest).split(path.sep).join("/");
+    unitByName.set(pkg.name, unit);
+    pkgByUnit.set(unit, pkg);
+  }
+
+  for (const dockerfile of globSync("docker/Dockerfile.*", { cwd: root }).sort()) {
+    const lines = readFileSync(path.join(root, dockerfile), "utf8").split(/\r?\n/);
+    const copiedManifestUnits = new Set();
+    const copiedSourceUnits = new Set();
+    let seenBunInstall = false;
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (/^RUN\s+bun\s+install\b/.test(line)) {
+        seenBunInstall = true;
+        continue;
+      }
+      const copyMatch = line.match(/^COPY\s+(?:--\S+\s+)*(\S+)\s+(\S+)$/);
+      if (!copyMatch) continue;
+      const src = copyMatch[1].replace(/\/+$/, "");
+      if (!seenBunInstall && src.endsWith("/package.json")) {
+        const unit = src.slice(0, -"/package.json".length);
+        if (pkgByUnit.has(unit)) copiedManifestUnits.add(unit);
+      } else if (seenBunInstall && pkgByUnit.has(src)) {
+        copiedSourceUnits.add(src);
+      }
+    }
+
+    if (!seenBunInstall) continue;
+
+    for (const unit of copiedManifestUnits) {
+      const pkg = pkgByUnit.get(unit);
+      for (const depName of collectWorkspaceDependencies(pkg)) {
+        const depUnit = unitByName.get(depName);
+        if (depUnit && !copiedManifestUnits.has(depUnit)) {
+          errors.push(
+            `${dockerfile}: pruned workspace "${unit}" requires "${depUnit}/package.json" before bun install`,
+          );
+        }
+      }
+    }
+
+    for (const unit of copiedSourceUnits) {
+      if (!copiedManifestUnits.has(unit)) {
+        errors.push(
+          `${dockerfile}: copied workspace "${unit}" must copy "${unit}/package.json" before bun install`,
+        );
+      }
+    }
+  }
+}
+
 export function checkWorkspaceArchitecture(root) {
   const errors = [];
   const manifests = globSync("{apps,packages}/*/package.json", { cwd: root }).map((manifest) => ({
@@ -179,144 +405,20 @@ export function checkWorkspaceArchitecture(root) {
     pkg: JSON.parse(readFileSync(path.join(root, manifest), "utf8")),
   }));
   const packages = new Map(manifests.map(({ pkg }) => [pkg.name, pkg]));
+
   for (const { manifest, pkg } of manifests) {
     const unit = path.dirname(manifest).split(path.sep).join("/");
-    const dir = realpathSync.native(path.join(root, unit));
-    const isApp = unit.startsWith("apps/");
-    const expected = (isApp ? "" : "@kipivo/") + path.basename(unit);
-    if (pkg.name !== expected) errors.push(`${manifest}: expected name "${expected}"`);
+    const expectedName = (unit.startsWith("apps/") ? "" : "@kipivo/") + path.basename(unit);
+    if (pkg.name !== expectedName) errors.push(`${manifest}: expected name "${expectedName}"`);
     if (!dependencies[unit]) {
       errors.push(`${unit}: register allowed dependencies in scripts/architecture-checks/run.mjs`);
       continue;
     }
-
-    const declared = new Set();
-    for (const section of [
-      "dependencies",
-      "optionalDependencies",
-      "peerDependencies",
-      "devDependencies",
-    ]) {
-      for (const [name, version] of Object.entries(pkg[section] ?? {})) {
-        const production = section !== "devDependencies";
-        if (production) declared.add(name);
-        if (scriptOnlyDevDependencies.has(name) && (production || unit !== "apps/desktop")) {
-          errors.push(`${manifest}: keep "${name}" limited to root/desktop script devDependencies`);
-        }
-        if (!name.startsWith("@kipivo/")) {
-          if (packages.has(name) || version.startsWith("workspace:")) {
-            errors.push(`${manifest}: forbidden dependency "${name}"`);
-          }
-          continue;
-        }
-        if (production && !dependencies[unit].includes(name.slice("@kipivo/".length))) {
-          errors.push(`${manifest}: forbidden dependency "${name}"`);
-        }
-        if (version !== "workspace:*") {
-          errors.push(`${manifest}: use workspace:* for "${name}"`);
-        }
-      }
-    }
-
-    const visited = new Set();
-    const localGraph = new Map();
-    const unitRules = layeringRules[unit] ?? [];
-    for (const relative of globSync("src/**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}", { cwd: dir })) {
-      const fullPath = realpathSync.native(path.join(dir, relative));
-      const file = path.relative(dir, fullPath).split(path.sep).join("/");
-      if (!file.startsWith("src/")) {
-        errors.push(`${unit}/${relative}: keep source files inside the package source directory`);
-        continue;
-      }
-      if (visited.has(file)) continue;
-      visited.add(file);
-      if (
-        /\.(test|spec)\.[^.]+$/.test(file) ||
-        file.includes("/test-support/") ||
-        file === "src/routeTree.gen.ts" ||
-        file === "src/bindings.gen.ts"
-      )
-        continue;
-      const localDeps = new Set();
-      localGraph.set(file, localDeps);
-      const browser = isBrowserCompatible(unit, file);
-      const location = `${unit}/${file}`;
-      const module = parseModule(file, readFileSync(fullPath, "utf8"));
-      for (const [node, raw] of module.imports) {
-        const spec = raw.split("?", 1)[0];
-        if (spec.startsWith(".") || path.isAbsolute(spec)) {
-          const resolved = resolveLocalImport(fullPath, spec);
-          const target = path.relative(dir, resolved);
-          const local = target.split(path.sep).join("/");
-          if (target === ".." || target.startsWith(`..${path.sep}`) || path.isAbsolute(target)) {
-            errors.push(`${location}: use a public package entry instead of "${spec}"`);
-          } else {
-            const isTypeOnly =
-              node.type === "TSImportType" ||
-              node.importKind === "type" ||
-              node.exportKind === "type";
-            if (!isTypeOnly && local !== file) localDeps.add(local);
-            if (
-              browser &&
-              !isBrowserCompatible(unit, local) &&
-              !(unit === "apps/web" && isRouteHandlerImport(file, local, node, module.program))
-            ) {
-              errors.push(`${location}: keep the server adapter out of browser code`);
-            }
-            for (const rule of unitRules) {
-              if (rule.match(file) && rule.forbidLocal?.(local)) {
-                errors.push(`${location}: forbidden local import "${local}" (${rule.reason})`);
-              }
-            }
-          }
-          continue;
-        }
-        if (packages.has(spec.split("/")[0])) {
-          errors.push(`${location}: applications cannot be imported as packages`);
-        }
-        const workspace = spec.match(/^@kipivo\/[^/]+/)?.[0];
-        if (workspace && !declared.has(workspace)) {
-          errors.push(`${location}: undeclared dependency "${workspace}"`);
-        } else if (
-          workspace &&
-          packages.has(workspace) &&
-          !hasEntry(packages.get(workspace), spec)
-        ) {
-          errors.push(`${location}: use a public package entry instead of "${spec}"`);
-        }
-        const entry = expectedEntries[unit]?.[workspace];
-        const proxy = spec === "@kipivo/auth/proxy" && (unit === "apps/api" || unit === "apps/web");
-        if (entry && spec !== entry && !proxy) {
-          errors.push(`${location}: use ${entry} instead of "${spec}"`);
-        }
-        if (spec === "@kipivo/i18n/web" && unit !== "apps/web") {
-          errors.push(
-            `${location}: use the current application's message catalog instead of "${spec}"`,
-          );
-        }
-        if (spec.startsWith("@tauri-apps/")) {
-          errors.push(`${location}: Tauri imports are not used in this MyGo workspace ("${spec}")`);
-        }
-        const pkgRoot = spec.startsWith("@") ? spec.split("/", 2).join("/") : spec.split("/", 1)[0];
-        if (scriptOnlyDevDependencies.has(pkgRoot)) {
-          errors.push(
-            `${location}: keep "${pkgRoot}" inside workspace/desktop scripts, not "${unit}/src"`,
-          );
-        }
-        if (browser && isServerImport(spec)) {
-          errors.push(`${location}: runtime-specific import "${spec}"`);
-        }
-        for (const rule of unitRules) {
-          if (rule.match(file) && rule.forbidExternal?.(spec)) {
-            errors.push(`${location}: forbidden import "${spec}" (${rule.reason})`);
-          }
-        }
-      }
-    }
-    for (const cycle of findImportCycles(localGraph)) {
-      errors.push(`${unit}: circular module import (${cycle})`);
-    }
+    const declared = validateManifestDependencies({ manifest, pkg, unit, packages, errors });
+    const dir = realpathSync.native(path.join(root, unit));
+    validateUnitSources({ dir, unit, packages, declared, errors });
   }
+  validateDockerPrunedWorkspaces(root, manifests, errors);
   return errors;
 }
 

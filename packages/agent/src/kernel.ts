@@ -19,6 +19,8 @@ import {
 } from "./recovery.js";
 import { projectTools, type Access } from "./tools.js";
 
+export type StepKind = "list" | "read" | "edit" | "tool" | "search" | "browser";
+
 export type Update =
   | {
       type: "usage";
@@ -32,7 +34,7 @@ export type Update =
   | {
       type: "step";
       sequence: number;
-      kind: "list" | "read" | "edit" | "tool" | "search" | "browser";
+      kind: StepKind;
       status: "running" | "succeeded" | "failed";
     }
   | { type: "message" | "delta" | "replace"; text: string };
@@ -44,6 +46,23 @@ export const KernelFailure = {
   ReplyIncomplete: "REPLY_INCOMPLETE",
 } as const;
 export type Failure = (typeof KernelFailure)[keyof typeof KernelFailure];
+
+type SubscribedAgentEvent = Parameters<Parameters<Agent["subscribe"]>[0]>[0];
+type ClassifiedRecovery = NonNullable<ReturnType<typeof classifyRecovery>>;
+
+const TOOL_STEP_KINDS = new Map<string, StepKind>([
+  ["list", "list"],
+  ["read", "read"],
+  ["read_output", "read"],
+  ["write", "edit"],
+  ["edit", "edit"],
+  ["search", "search"],
+  ["browser", "browser"],
+]);
+
+function classifyToolStepKind(toolName: string): StepKind {
+  return TOOL_STEP_KINDS.get(toolName) ?? "tool";
+}
 
 const instructions = [
   "You are Kipivo, a coding assistant working in a user-selected project. Answer in the user's language.",
@@ -72,6 +91,10 @@ function isLlmMessage(message: AgentMessage): message is Message {
   );
 }
 
+function toNormalizedContext(messages: AgentMessage[]): TranscriptContext {
+  return normalizeContext({ messages: messages.filter(isLlmMessage) });
+}
+
 function producesVisibleOutput(event: AssistantMessageEvent): boolean {
   return (
     event.type === "text_start" ||
@@ -89,6 +112,7 @@ export function createKernel(
   emit: (event: Update) => void,
 ) {
   const { model } = connection;
+  const compactionBudget = model.contextWindow - model.maxTokens;
   let requests = 0;
   let sequence = 0;
   const calls = new Map<string, number>();
@@ -104,6 +128,46 @@ export function createKernel(
     if (activeMessages) activeMessages.splice(0, activeMessages.length, ...next);
     agent.state.messages = next;
     if (compacted) guidanceTracker?.reconcileAfterCompact(next);
+  }
+
+  async function attemptStreamRecovery(
+    action: ClassifiedRecovery,
+    currentContext: TranscriptContext,
+    signal?: AbortSignal,
+  ): Promise<TranscriptContext | undefined> {
+    const source = activeMessages ?? agent.state.messages;
+    switch (action.kind) {
+      case RecoveryKind.Compact: {
+        const plan = planCompaction(source, compactionBudget, CompactionMode.Overflow);
+        if (!plan) return undefined;
+        emit({ type: "compacting" });
+        try {
+          const compacted = await plan.apply(connection.summarize, signal);
+          syncMessages(compacted, true);
+          compactions++;
+          emit({ type: "working" });
+          return toNormalizedContext(compacted);
+        } catch {
+          failure = signal?.aborted ? KernelFailure.Stopped : KernelFailure.CompactionFailed;
+          return undefined;
+        }
+      }
+      case RecoveryKind.StripThinking: {
+        const stripped = stripThinkingBlocks(source);
+        if (!stripped.changed) return undefined;
+        syncMessages(stripped.messages);
+        return toNormalizedContext(stripped.messages);
+      }
+      case RecoveryKind.RetryTransient: {
+        try {
+          await delay(action.delayMs, undefined, { signal });
+          return currentContext;
+        } catch {
+          failure = KernelFailure.Stopped;
+          return undefined;
+        }
+      }
+    }
   }
 
   function streamWithRecovery(context: TranscriptContext, options?: SimpleStreamOptions) {
@@ -129,56 +193,10 @@ export function createKernel(
               hasStreamedOutput,
             });
             if (action && !options?.signal?.aborted) {
-              const source = activeMessages ?? agent.state.messages;
-              switch (action.kind) {
-                case RecoveryKind.Compact: {
-                  const plan = planCompaction(
-                    source,
-                    model.contextWindow - model.maxTokens,
-                    CompactionMode.Overflow,
-                  );
-                  if (plan) {
-                    emit({ type: "compacting" });
-                    try {
-                      const compacted = await plan.apply(connection.summarize, options?.signal);
-                      syncMessages(compacted, true);
-                      compactions++;
-                      emit({ type: "working" });
-                      retryContext = normalizeContext({ messages: compacted.filter(isLlmMessage) });
-                    } catch {
-                      failure = options?.signal?.aborted
-                        ? KernelFailure.Stopped
-                        : KernelFailure.CompactionFailed;
-                    }
-                  }
-                  break;
-                }
-                case RecoveryKind.StripThinking: {
-                  const stripped = stripThinkingBlocks(source);
-                  if (stripped.changed) {
-                    syncMessages(stripped.messages);
-                    retryContext = normalizeContext({
-                      messages: stripped.messages.filter(isLlmMessage),
-                    });
-                  }
-                  break;
-                }
-                case RecoveryKind.RetryTransient: {
-                  try {
-                    await delay(action.delayMs, undefined, { signal: options?.signal });
-                    retryContext = currentContext;
-                  } catch {
-                    failure = KernelFailure.Stopped;
-                  }
-                  break;
-                }
-              }
+              retryContext = await attemptStreamRecovery(action, currentContext, options?.signal);
               if (retryContext) break;
             }
-            if (bufferedStart) {
-              out.push(bufferedStart);
-              bufferedStart = undefined;
-            }
+            if (bufferedStart) out.push(bufferedStart);
             out.push(event);
             out.end(event.error);
             return;
@@ -205,6 +223,49 @@ export function createKernel(
     return out;
   }
 
+  function recordToolStep(
+    event: Extract<SubscribedAgentEvent, { type: "tool_execution_start" | "tool_execution_end" }>,
+  ) {
+    // The runner owns the provider's tool call ID, inputs and result. The client
+    // only needs to correlate the beginning and end of a step in this turn.
+    const start = event.type === "tool_execution_start";
+    const number = start ? ++sequence : calls.get(event.toolCallId);
+    if (!number) return;
+    if (start) calls.set(event.toolCallId, number);
+    else calls.delete(event.toolCallId);
+    emit({
+      type: "step",
+      sequence: number,
+      kind: classifyToolStepKind(event.toolName),
+      status: start ? "running" : event.isError ? "failed" : "succeeded",
+    });
+  }
+
+  function forwardAgentEvent(event: SubscribedAgentEvent) {
+    if (event.type === "tool_execution_start" || event.type === "tool_execution_end") {
+      recordToolStep(event);
+      return;
+    }
+    if (event.type === "message_start" && event.message.role === "assistant") {
+      streamed = "";
+      return;
+    }
+    if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
+      const text = event.assistantMessageEvent.delta;
+      if (!text) return;
+      emit({ type: streamed ? "delta" : "message", text });
+      streamed += text;
+      return;
+    }
+    if (event.type === "message_end" && event.message.role === "assistant") {
+      const text = event.message.content
+        .map((part) => (part.type === "text" ? part.text : ""))
+        .join("");
+      if (text && text !== streamed) emit({ type: streamed ? "replace" : "message", text });
+      streamed = text;
+    }
+  }
+
   const agent = new Agent({
     initialState: {
       model,
@@ -226,11 +287,7 @@ export function createKernel(
         failure = KernelFailure.Limit;
         throw new Error(failure);
       }
-      const plan = planCompaction(
-        context.messages,
-        model.contextWindow - model.maxTokens,
-        CompactionMode.Auto,
-      );
+      const plan = planCompaction(context.messages, compactionBudget, CompactionMode.Auto);
       if (!plan) return;
       emit({ type: "compacting" });
       try {
@@ -247,50 +304,7 @@ export function createKernel(
       }
     },
   });
-  agent.subscribe((event) => {
-    if (event.type === "tool_execution_start" || event.type === "tool_execution_end") {
-      // The runner owns the provider's tool call ID, inputs and result. The client
-      // only needs to correlate the beginning and end of a step in this turn.
-      const start = event.type === "tool_execution_start";
-      const number = start ? ++sequence : calls.get(event.toolCallId);
-      if (!number) return;
-      if (start) calls.set(event.toolCallId, number);
-      else calls.delete(event.toolCallId);
-      const name = event.toolName;
-      const kind =
-        name === "read" ||
-        name === "read_output" ||
-        name === "list" ||
-        name === "search" ||
-        name === "browser"
-          ? name === "read_output"
-            ? "read"
-            : name
-          : name === "write" || name === "edit"
-            ? "edit"
-            : "tool";
-      emit({
-        type: "step",
-        sequence: number,
-        kind,
-        status: start ? "running" : event.isError ? "failed" : "succeeded",
-      });
-    }
-    if (event.type === "message_start" && event.message.role === "assistant") streamed = "";
-    if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
-      const text = event.assistantMessageEvent.delta;
-      if (!text) return;
-      emit({ type: streamed ? "delta" : "message", text });
-      streamed += text;
-    }
-    if (event.type === "message_end" && event.message.role === "assistant") {
-      const text = event.message.content
-        .map((part) => (part.type === "text" ? part.text : ""))
-        .join("");
-      if (text && text !== streamed) emit({ type: streamed ? "replace" : "message", text });
-      streamed = text;
-    }
-  });
+  agent.subscribe(forwardAgentEvent);
 
   function publishUsage() {
     const messages = agent.state.messages;
@@ -312,11 +326,7 @@ export function createKernel(
     },
     async compact(): Promise<Failure | undefined> {
       if (agent.state.isStreaming || manual) throw new Error("Busy");
-      const plan = planCompaction(
-        agent.state.messages,
-        model.contextWindow - model.maxTokens,
-        CompactionMode.Manual,
-      );
+      const plan = planCompaction(agent.state.messages, compactionBudget, CompactionMode.Manual);
       if (!plan) return KernelFailure.CompactionFailed;
       manual = new AbortController();
       emit({ type: "compacting" });

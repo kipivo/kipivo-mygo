@@ -1,9 +1,9 @@
-import { CirclePlus, Loader2, Lock, Star, Trash2 } from "lucide-react";
+import { CirclePlus, Loader2, Lock, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type Profile, type ProviderInput } from "../../bindings.gen.js";
 import { errorKey } from "../../i18n/index.js";
-import { InfoTip, SettingsGroup, SettingsRow } from "./settings-group.js";
+import { DefaultSourceButton, InfoTip, SettingsGroup, SettingsRow } from "./settings-group.js";
 
 const CONTEXT_PRESETS = [
   { label: "32K", value: 32768 },
@@ -12,16 +12,41 @@ const CONTEXT_PRESETS = [
   { label: "1M", value: 1000000 },
 ] as const;
 
+const MODEL_PROTOCOLS = {
+  "openai-completions": {
+    tag: "OpenAI",
+    placeholder: "https://api.openai.com/v1",
+    labelKey: "apiCompletions",
+  },
+  "openai-responses": {
+    tag: "Responses",
+    placeholder: "https://api.openai.com/v1",
+    labelKey: "apiResponses",
+  },
+  "anthropic-messages": {
+    tag: "Anthropic",
+    placeholder: "https://api.anthropic.com",
+    labelKey: "apiAnthropic",
+  },
+  "google-generative-ai": {
+    tag: "Gemini",
+    placeholder: "https://generativelanguage.googleapis.com/v1beta",
+    labelKey: "apiGemini",
+  },
+} as const;
+
+type ProtocolId = keyof typeof MODEL_PROTOCOLS;
+
+function resolveProtocol(api?: string) {
+  if (api && Object.hasOwn(MODEL_PROTOCOLS, api)) {
+    return MODEL_PROTOCOLS[api as ProtocolId];
+  }
+  return MODEL_PROTOCOLS["openai-completions"];
+}
+
 function formatCompactTokens(tokens: number) {
   if (tokens >= 1000000) return `${(tokens / 1000000).toFixed(tokens % 1000000 === 0 ? 0 : 1)}M`;
   return `${Math.round(tokens / 1000)}K`;
-}
-
-function protocolTag(api?: string) {
-  if (api === "anthropic-messages") return "Anthropic";
-  if (api === "google-generative-ai") return "Gemini";
-  if (api === "openai-responses") return "Responses";
-  return "OpenAI";
 }
 
 function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
@@ -40,12 +65,7 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const [probeLatency, setProbeLatency] = useState<number>();
   const [probeError, setProbeError] = useState<string>();
 
-  const endpointPlaceholder =
-    selectedApi === "anthropic-messages"
-      ? "https://api.anthropic.com"
-      : selectedApi === "google-generative-ai"
-        ? "https://generativelanguage.googleapis.com/v1beta"
-        : "https://api.openai.com/v1";
+  const endpointPlaceholder = resolveProtocol(selectedApi).placeholder;
 
   function collect(form: HTMLFormElement, type: "save" | "test"): ProviderInput {
     const data = new FormData(form);
@@ -178,10 +198,11 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
               setProbeError(undefined);
             }}
           >
-            <option value="openai-completions">{t.apiCompletions}</option>
-            <option value="openai-responses">{t.apiResponses}</option>
-            <option value="anthropic-messages">{t.apiAnthropic}</option>
-            <option value="google-generative-ai">{t.apiGemini}</option>
+            {(Object.keys(MODEL_PROTOCOLS) as ProtocolId[]).map((protocolId) => (
+              <option key={protocolId} value={protocolId}>
+                {t[MODEL_PROTOCOLS[protocolId].labelKey]}
+              </option>
+            ))}
           </select>
         </SettingsRow>
 
@@ -303,14 +324,9 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
 }
 
 export function Models({ app }: { app: Workspace }) {
-  const { t, state, busy, fail } = app;
+  const { t, state, fail } = app;
   const [id, setId] = useState(state.profiles.find((p) => p.id === state.active.source)?.id ?? "");
   const profile = state.profiles.find((p) => p.id === id);
-
-  function toggleDefault(targetId: string) {
-    const nextDefault = state.settings.defaultSource === targetId ? "" : targetId;
-    void app.saveSettings({ ...state.settings, defaultSource: nextDefault });
-  }
 
   return (
     <div className="settings-sections">
@@ -337,7 +353,6 @@ export function Models({ app }: { app: Workspace }) {
           {state.profiles.map((p) => {
             const isSelected = p.id === id;
             const isActive = state.active.source === p.id;
-            const isDefault = state.settings.defaultSource === p.id;
             return (
               <div
                 key={p.id}
@@ -354,24 +369,14 @@ export function Models({ app }: { app: Workspace }) {
                 >
                   <span className="model-row-title">
                     <strong>{p.name}</strong>
-                    <span className="cap-pill">{protocolTag(p.api)}</span>
+                    <span className="cap-pill">{resolveProtocol(p.api).tag}</span>
                     <span className="cap-pill tabular">{formatCompactTokens(p.contextWindow)}</span>
                     {isActive && <span className="cap-pill active-pill">{t.active}</span>}
                   </span>
                   <small className="mono-value">{p.model}</small>
                 </button>
                 <div className="settings-row-control">
-                  <button
-                    type="button"
-                    className="icon star-btn"
-                    aria-label={t.setDefault}
-                    title={isDefault ? t.defaultBadge : t.setDefault}
-                    aria-pressed={isDefault}
-                    disabled={busy}
-                    onClick={() => toggleDefault(p.id)}
-                  >
-                    <Star />
-                  </button>
+                  <DefaultSourceButton app={app} sourceId={p.id} />
                 </div>
               </div>
             );

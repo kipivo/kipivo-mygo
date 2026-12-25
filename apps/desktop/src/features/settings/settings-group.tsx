@@ -1,6 +1,27 @@
-import { Info } from "lucide-react";
+import { Info, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Workspace } from "../../app/controller.js";
 import type { Theme } from "../../i18n/index.js";
+
+export interface SearchableSettingsItem {
+  label: string;
+  group: string;
+  keywords: readonly string[];
+}
+
+export function filterDesktopSettingsItems<T extends SearchableSettingsItem>(
+  items: readonly T[],
+  rawQuery: string,
+): readonly T[] {
+  const term = rawQuery.trim().toLowerCase();
+  if (!term) return items;
+  return items.filter(
+    (item) =>
+      item.label.toLowerCase().includes(term) ||
+      item.group.toLowerCase().includes(term) ||
+      item.keywords.some((kw) => kw.toLowerCase().includes(term)),
+  );
+}
 
 export function SettingsGroup({
   title,
@@ -51,6 +72,27 @@ export function SettingsRow({
       </div>
       {children !== undefined && <div className="settings-row-control">{children}</div>}
     </div>
+  );
+}
+
+export function DefaultSourceButton({ app, sourceId }: { app: Workspace; sourceId: string }) {
+  const { state, t, busy } = app;
+  const isDefault = state.settings.defaultSource === sourceId;
+  return (
+    <button
+      type="button"
+      className="icon star-btn"
+      aria-label={t.setDefault}
+      title={isDefault ? t.defaultBadge : t.setDefault}
+      aria-pressed={isDefault}
+      disabled={busy}
+      onClick={() => {
+        const nextDefault = isDefault ? "" : sourceId;
+        void app.saveSettings({ ...state.settings, defaultSource: nextDefault });
+      }}
+    >
+      <Star />
+    </button>
   );
 }
 

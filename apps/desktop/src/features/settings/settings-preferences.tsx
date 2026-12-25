@@ -5,39 +5,39 @@ import type { LocalePreference } from "../../app/use-preferences.js";
 import type { UserSettings } from "../../bindings.gen.js";
 import { InfoTip, SettingsGroup, SettingsRow, ThemeThumb } from "./settings-group.js";
 
-export function Appearance({ app }: { app: Workspace }) {
-  const { t, state, busy } = app;
-  const s = state.settings;
-  const idPrefix = useId();
-  const [sendKey, setSendKey] = useState(s.sendKey);
-  const [expandTools, setExpandTools] = useState(s.expandTools);
-  const [terminalShell, setTerminalShell] = useState(s.terminalShell);
-  const [terminalFontSize, setTerminalFontSize] = useState(s.terminalFontSize);
-  const [customInstructions, setCustomInstructions] = useState(s.customInstructions);
+type PreferenceDraft = Pick<
+  UserSettings,
+  "sendKey" | "expandTools" | "terminalShell" | "terminalFontSize" | "customInstructions"
+>;
+
+function toPreferenceDraft(settings: UserSettings): PreferenceDraft {
+  return {
+    sendKey: settings.sendKey,
+    expandTools: settings.expandTools,
+    terminalShell: settings.terminalShell,
+    terminalFontSize: settings.terminalFontSize,
+    customInstructions: settings.customInstructions,
+  };
+}
+
+function useDesktopPreferenceAutoSave(app: Workspace) {
+  const settings = app.state.settings;
+  const [draft, setDraft] = useState<PreferenceDraft>(() => toPreferenceDraft(settings));
   const [saving, setSaving] = useState(false);
 
-  const latestRef = useRef<UserSettings>(s);
+  const latestRef = useRef<UserSettings>(settings);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dirtyInstructionsRef = useRef(false);
 
   useEffect(() => {
-    latestRef.current = s;
-    setSendKey(s.sendKey);
-    setExpandTools(s.expandTools);
-    setTerminalShell(s.terminalShell);
-    setTerminalFontSize(s.terminalFontSize);
-    if (!dirtyInstructionsRef.current) {
-      setCustomInstructions(s.customInstructions);
-    }
-  }, [
-    s,
-    s.sendKey,
-    s.expandTools,
-    s.terminalShell,
-    s.terminalFontSize,
-    s.customInstructions,
-    s.updatedAt,
-  ]);
+    latestRef.current = settings;
+    setDraft((prev) => ({
+      ...toPreferenceDraft(settings),
+      customInstructions: dirtyInstructionsRef.current
+        ? prev.customInstructions
+        : settings.customInstructions,
+    }));
+  }, [settings]);
 
   useEffect(
     () => () => {
@@ -47,7 +47,7 @@ export function Appearance({ app }: { app: Workspace }) {
   );
 
   const persist = useCallback(
-    async (patch: Partial<UserSettings>) => {
+    async (patch: Partial<PreferenceDraft>) => {
       const next: UserSettings = {
         ...latestRef.current,
         ...patch,
@@ -65,25 +65,57 @@ export function Appearance({ app }: { app: Workspace }) {
     [app],
   );
 
-  function schedulePersist(patch: Partial<UserSettings>, delayMs: number) {
-    latestRef.current = {
-      ...latestRef.current,
-      ...patch,
-      locale: app.localePref,
-      theme: app.theme,
-    };
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
+  const updateImmediate = useCallback(
+    (patch: Partial<PreferenceDraft>) => {
+      setDraft((prev) => ({ ...prev, ...patch }));
+      void persist(patch);
+    },
+    [persist],
+  );
+
+  const updateDebounced = useCallback(
+    (patch: Partial<PreferenceDraft>, delayMs: number, markInstructionsDirty = false) => {
+      if (markInstructionsDirty) dirtyInstructionsRef.current = true;
+      setDraft((prev) => ({ ...prev, ...patch }));
+      latestRef.current = {
+        ...latestRef.current,
+        ...patch,
+        locale: app.localePref,
+        theme: app.theme,
+      };
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        debounceRef.current = null;
+        dirtyInstructionsRef.current = false;
+        void persist({});
+      }, delayMs);
+    },
+    [app.localePref, app.theme, persist],
+  );
+
+  const flushInstructions = useCallback(() => {
+    if (!dirtyInstructionsRef.current) return;
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
       debounceRef.current = null;
-      dirtyInstructionsRef.current = false;
-      void persist({});
-    }, delayMs);
-  }
+    }
+    dirtyInstructionsRef.current = false;
+    void persist({ customInstructions: latestRef.current.customInstructions });
+  }, [persist]);
+
+  return { draft, saving, updateImmediate, updateDebounced, flushInstructions };
+}
+
+export function Appearance({ app }: { app: Workspace }) {
+  const { t, state, busy } = app;
+  const idPrefix = useId();
+  const { draft, saving, updateImmediate, updateDebounced, flushInstructions } =
+    useDesktopPreferenceAutoSave(app);
 
   const syncKey = (
     state.settingsSync in t.syncStatus ? state.settingsSync : "local"
   ) as keyof typeof t.syncStatus;
-  const charCount = Array.from(customInstructions).length;
+  const charCount = Array.from(draft.customInstructions).length;
 
   return (
     <div className="settings-sections">
@@ -170,12 +202,9 @@ export function Appearance({ app }: { app: Workspace }) {
               <button
                 key={key}
                 type="button"
-                aria-pressed={sendKey === key}
+                aria-pressed={draft.sendKey === key}
                 disabled={busy}
-                onClick={() => {
-                  setSendKey(key);
-                  void persist({ sendKey: key });
-                }}
+                onClick={() => updateImmediate({ sendKey: key })}
               >
                 {withMod && <kbd>⌘</kbd>}
                 <kbd>↵</kbd>
@@ -191,13 +220,9 @@ export function Appearance({ app }: { app: Workspace }) {
             className="toggle"
             role="switch"
             aria-label={t.expandTools}
-            aria-checked={expandTools}
+            aria-checked={draft.expandTools}
             disabled={busy}
-            onClick={() => {
-              const next = !expandTools;
-              setExpandTools(next);
-              void persist({ expandTools: next });
-            }}
+            onClick={() => updateImmediate({ expandTools: !draft.expandTools })}
           >
             <span />
           </button>
@@ -207,13 +232,9 @@ export function Appearance({ app }: { app: Workspace }) {
           <select
             id={`${idPrefix}-shell`}
             name="terminalShell"
-            value={terminalShell}
+            value={draft.terminalShell}
             disabled={busy}
-            onChange={(e) => {
-              const next = e.target.value;
-              setTerminalShell(next);
-              void persist({ terminalShell: next });
-            }}
+            onChange={(e) => updateImmediate({ terminalShell: e.target.value })}
           >
             {state.shells.map((opt) => (
               <option key={opt.id || "default"} value={opt.id}>
@@ -224,8 +245,8 @@ export function Appearance({ app }: { app: Workspace }) {
         </SettingsRow>
 
         <SettingsRow label={t.terminalFontSize} htmlFor={`${idPrefix}-fontsize`}>
-          <code className="term-sample" style={{ fontSize: `${terminalFontSize}px` }}>
-            $ kipivo · {terminalFontSize}px
+          <code className="term-sample" style={{ fontSize: `${draft.terminalFontSize}px` }}>
+            $ kipivo · {draft.terminalFontSize}px
           </code>
           <input
             id={`${idPrefix}-fontsize`}
@@ -234,13 +255,9 @@ export function Appearance({ app }: { app: Workspace }) {
             min={10}
             max={24}
             step={1}
-            value={terminalFontSize}
+            value={draft.terminalFontSize}
             disabled={busy}
-            onChange={(e) => {
-              const next = Number(e.target.value);
-              setTerminalFontSize(next);
-              schedulePersist({ terminalFontSize: next }, 280);
-            }}
+            onChange={(e) => updateDebounced({ terminalFontSize: Number(e.target.value) }, 280)}
           />
         </SettingsRow>
       </SettingsGroup>
@@ -261,24 +278,11 @@ export function Appearance({ app }: { app: Workspace }) {
             name="customInstructions"
             rows={3}
             maxLength={4000}
-            value={customInstructions}
+            value={draft.customInstructions}
             disabled={busy}
             placeholder={t.customInstructionsPlaceholder}
-            onChange={(e) => {
-              const next = e.target.value;
-              dirtyInstructionsRef.current = true;
-              setCustomInstructions(next);
-              schedulePersist({ customInstructions: next }, 650);
-            }}
-            onBlur={() => {
-              if (!dirtyInstructionsRef.current) return;
-              if (debounceRef.current) {
-                clearTimeout(debounceRef.current);
-                debounceRef.current = null;
-              }
-              dirtyInstructionsRef.current = false;
-              void persist({ customInstructions });
-            }}
+            onChange={(e) => updateDebounced({ customInstructions: e.target.value }, 650, true)}
+            onBlur={flushInstructions}
           />
         </div>
       </SettingsGroup>

@@ -55,9 +55,9 @@ export interface UserSessionSummary {
   current: boolean;
 }
 
-export async function hasCredentialPassword(db: Database, userId: string): Promise<boolean> {
+async function findCredentialPasswordHash(db: Database, userId: string): Promise<string | null> {
   const rows = await db
-    .select({ id: schema.account.id })
+    .select({ password: schema.account.password })
     .from(schema.account)
     .where(
       and(
@@ -67,7 +67,11 @@ export async function hasCredentialPassword(db: Database, userId: string): Promi
       ),
     )
     .limit(1);
-  return rows.length > 0;
+  return rows[0]?.password ?? null;
+}
+
+export async function hasCredentialPassword(db: Database, userId: string): Promise<boolean> {
+  return (await findCredentialPasswordHash(db, userId)) !== null;
 }
 
 export async function listActiveSessions(
@@ -155,18 +159,7 @@ export async function verifyUserPassword(
   userId: string,
   password: string,
 ): Promise<boolean> {
-  const rows = await db
-    .select({ password: schema.account.password })
-    .from(schema.account)
-    .where(
-      and(
-        eq(schema.account.userId, userId),
-        eq(schema.account.providerId, "credential"),
-        isNotNull(schema.account.password),
-      ),
-    )
-    .limit(1);
-  const hash = rows[0]?.password;
+  const hash = await findCredentialPasswordHash(db, userId);
   if (!hash) return false;
   return verifyPassword({ hash, password });
 }
@@ -209,15 +202,98 @@ async function sessionRemoved(db: Database, token: string) {
   }
 }
 
+function selectConfiguredProviders(socialProviders?: SocialProvidersConfig): SocialProvidersConfig {
+  const providers: SocialProvidersConfig = {};
+  if (socialProviders?.github) providers.github = socialProviders.github;
+  if (socialProviders?.google) providers.google = socialProviders.google;
+  return providers;
+}
+
+function assertValidDesktopAuthorization(path: string, headers: Headers | undefined): void {
+  const authorization = headers?.get("authorization");
+  if (authorization == null) return;
+  const allowedPath = path === "/get-session" || path === "/sign-out";
+  if (!allowedPath || headers?.has("cookie") || !extractDesktopBearerToken(authorization)) {
+    throw new APIError("UNAUTHORIZED", {
+      code: "INVALID_DESKTOP_SESSION",
+      message: "Invalid desktop session",
+    });
+  }
+}
+
+function assertValidDeviceCodeRequest(
+  path: string,
+  headers: Headers | undefined,
+  body: unknown,
+): void {
+  if (path !== "/device/code") return;
+  // The plugin parses form fields again after this hook. Desktop only sends JSON.
+  const type = headers?.get("content-type") ?? "";
+  const record =
+    typeof body === "object" && body !== null ? (body as Record<string, unknown>) : undefined;
+  if (
+    !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(type) ||
+    record?.user_id !== undefined ||
+    record?.scope !== undefined
+  ) {
+    throw new APIError("BAD_REQUEST", { message: "Invalid desktop request" });
+  }
+}
+
+function redactResponseSessionTokens(result: object): Record<string, unknown> | null {
+  if ("session" in result && result.session && typeof result.session === "object") {
+    return {
+      ...result,
+      token: undefined,
+      session: { ...result.session, token: undefined },
+    };
+  }
+  if ("token" in result) {
+    return { ...result, token: undefined };
+  }
+  return null;
+}
+
+function createBeforeAuthHook() {
+  return createAuthMiddleware(async (ctx) => {
+    assertValidDesktopAuthorization(ctx.path, ctx.headers);
+    assertValidDeviceCodeRequest(ctx.path, ctx.headers, ctx.body);
+  });
+}
+
+function createAfterAuthHook(db: Database) {
+  return createAuthMiddleware(async (ctx) => {
+    const result = ctx.context.returned;
+    if (!result || typeof result !== "object" || result instanceof APIError) return;
+    if (ctx.path === "/sign-out") {
+      // Better Auth expires cookies even when the adapter failed to delete the row.
+      // Check both the verified cookie and any explicit desktop bearer header.
+      const cookieToken = await ctx.getSignedCookie(
+        ctx.context.authCookies.sessionToken.name,
+        ctx.context.secret,
+      );
+      const token = cookieToken || extractDesktopBearerToken(ctx.headers?.get("authorization"));
+      if (token && !(await sessionRemoved(db, token))) {
+        throw new APIError("SERVICE_UNAVAILABLE", {
+          code: "SESSION_REVOCATION_FAILED",
+          message: "Could not confirm session revocation",
+        });
+      }
+    }
+    if (!ctx.request) return;
+    // Keep the full session available to server-side calls only. The device
+    // grant has its own access_token field and never issues a browser cookie.
+    const redacted = redactResponseSessionTokens(result);
+    if (redacted) return ctx.json(redacted);
+  });
+}
+
 export function createAuth(
   db: Database,
   { baseURL, secret, socialProviders, sendEmail }: AuthSettings,
 ) {
   // Accept native bearer sessions without mirroring browser cookies into a response header.
   const transport = bearer();
-  const providers: SocialProvidersConfig = {};
-  if (socialProviders?.github) providers.github = socialProviders.github;
-  if (socialProviders?.google) providers.google = socialProviders.google;
 
   return betterAuth({
     appName: "Kipivo",
@@ -249,7 +325,7 @@ export function createAuth(
         },
       },
     },
-    socialProviders: providers,
+    socialProviders: selectConfiguredProviders(socialProviders),
     account: {
       encryptOAuthTokens: true,
       accountLinking: {
@@ -285,63 +361,8 @@ export function createAuth(
         : []),
     ],
     hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        const auth = ctx.headers?.get("authorization");
-        if (auth != null) {
-          const token = auth.slice(7);
-          if (
-            (ctx.path !== "/get-session" && ctx.path !== "/sign-out") ||
-            ctx.headers?.has("cookie") ||
-            !/^Bearer [a-z0-9_]+$/i.test(auth) ||
-            !token.startsWith(desktopPrefix)
-          ) {
-            throw new APIError("UNAUTHORIZED", {
-              code: "INVALID_DESKTOP_SESSION",
-              message: "Invalid desktop session",
-            });
-          }
-        }
-        if (ctx.path !== "/device/code") return;
-        // The plugin parses form fields again after this hook. Desktop only sends JSON.
-        const type = ctx.headers?.get("content-type") ?? "";
-        if (
-          !/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(type) ||
-          ctx.body?.user_id !== undefined ||
-          ctx.body?.scope !== undefined
-        ) {
-          throw new APIError("BAD_REQUEST", { message: "Invalid desktop request" });
-        }
-      }),
-      after: createAuthMiddleware(async (ctx) => {
-        const result = ctx.context.returned;
-        if (!result || typeof result !== "object" || result instanceof APIError) return;
-        if (ctx.path === "/sign-out") {
-          // Better Auth expires cookies even when the adapter failed to delete the row.
-          // Check both the verified cookie and any explicit desktop bearer header.
-          const cookieToken = await ctx.getSignedCookie(
-            ctx.context.authCookies.sessionToken.name,
-            ctx.context.secret,
-          );
-          const token = cookieToken || extractDesktopBearerToken(ctx.headers?.get("authorization"));
-          if (token && !(await sessionRemoved(db, token))) {
-            throw new APIError("SERVICE_UNAVAILABLE", {
-              code: "SESSION_REVOCATION_FAILED",
-              message: "Could not confirm session revocation",
-            });
-          }
-        }
-        if (!ctx.request) return;
-        // Keep the full session available to server-side calls only. The device
-        // grant has its own access_token field and never issues a browser cookie.
-        if ("session" in result && result.session && typeof result.session === "object") {
-          return ctx.json({
-            ...result,
-            token: undefined,
-            session: { ...result.session, token: undefined },
-          });
-        }
-        if ("token" in result) return ctx.json({ ...result, token: undefined });
-      }),
+      before: createBeforeAuthHook(),
+      after: createAfterAuthHook(db),
     },
     rateLimit: {
       customRules: {

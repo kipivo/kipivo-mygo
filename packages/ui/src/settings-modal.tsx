@@ -25,6 +25,20 @@ export interface SettingsModalProps<T extends string = string> {
   children: ReactNode;
 }
 
+export function filterSettingsNavItems<T extends string>(
+  items: readonly SettingsNavItem<T>[],
+  rawQuery: string,
+): readonly SettingsNavItem<T>[] {
+  const term = rawQuery.trim().toLowerCase();
+  if (!term) return items;
+  return items.filter(
+    (item) =>
+      item.label.toLowerCase().includes(term) ||
+      Boolean(item.group?.toLowerCase().includes(term)) ||
+      Boolean(item.keywords?.some((kw) => kw.toLowerCase().includes(term))),
+  );
+}
+
 export function SettingsModal<T extends string = string>({
   open,
   onOpenChange,
@@ -42,15 +56,7 @@ export function SettingsModal<T extends string = string>({
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const filteredItems = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return items;
-    return items.filter((item) => {
-      if (item.label.toLowerCase().includes(term)) return true;
-      if (item.group?.toLowerCase().includes(term)) return true;
-      return item.keywords?.some((kw) => kw.toLowerCase().includes(term)) ?? false;
-    });
-  }, [items, query]);
+  const filteredItems = useMemo(() => filterSettingsNavItems(items, query), [items, query]);
 
   const activeItem = items.find((item) => item.id === activeId) ?? items[0];
   const heading = activeTitle ?? activeItem?.label ?? title;
@@ -117,14 +123,8 @@ export function SettingsModal<T extends string = string>({
                 onChange={(event) => {
                   const nextQuery = event.target.value;
                   setQuery(nextQuery);
-                  const term = nextQuery.trim().toLowerCase();
-                  if (!term) return;
-                  const matches = items.filter(
-                    (item) =>
-                      item.label.toLowerCase().includes(term) ||
-                      item.group?.toLowerCase().includes(term) ||
-                      item.keywords?.some((kw) => kw.toLowerCase().includes(term)),
-                  );
+                  if (!nextQuery.trim()) return;
+                  const matches = filterSettingsNavItems(items, nextQuery);
                   if (matches.length > 0 && !matches.some((item) => item.id === activeId)) {
                     onSelect(matches[0]!.id);
                   }
@@ -269,6 +269,41 @@ export function SettingsModal<T extends string = string>({
         </div>
       </div>
     </Dialog>
+  );
+}
+
+export function ThemeThumb({ kind }: { kind: "light" | "dark" | "system" }) {
+  if (kind === "light") {
+    return (
+      <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#FAFAFA" stroke="#D4D4D8" />
+        <rect x="1" y="1" width="11" height="24" rx="4" fill="#F1F0ED" />
+        <rect x="15" y="5" width="18" height="2.5" rx="1.25" fill="#27272A" fillOpacity="0.65" />
+        <rect x="15" y="10.5" width="22" height="5" rx="2" fill="#FFFFFF" stroke="#E4E4E7" />
+        <rect x="15" y="18" width="14" height="3.5" rx="1.75" fill="#18181B" />
+      </svg>
+    );
+  }
+  if (kind === "dark") {
+    return (
+      <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#14161B" stroke="#3F3F46" />
+        <rect x="1" y="1" width="11" height="24" rx="4" fill="#0B0C10" />
+        <rect x="15" y="5" width="18" height="2.5" rx="1.25" fill="#F4F4F5" fillOpacity="0.72" />
+        <rect x="15" y="10.5" width="22" height="5" rx="2" fill="#1E2028" stroke="#2E323D" />
+        <rect x="15" y="18" width="14" height="3.5" rx="1.75" fill="#F4F4F5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#FAFAFA" stroke="#A1A1AA" />
+      <path d="M21 1H37.5C39.7 1 41 2.3 41 4.5V21.5C41 23.7 39.7 25 37.5 25H21V1Z" fill="#14161B" />
+      <rect x="4" y="6" width="12" height="2.5" rx="1.25" fill="#27272A" fillOpacity="0.6" />
+      <rect x="4" y="12" width="13" height="5" rx="2" fill="#FFFFFF" stroke="#E4E4E7" />
+      <rect x="25" y="6" width="12" height="2.5" rx="1.25" fill="#F4F4F5" fillOpacity="0.75" />
+      <rect x="24" y="12" width="13" height="5" rx="2" fill="#1E2028" stroke="#3F3F46" />
+    </svg>
   );
 }
 

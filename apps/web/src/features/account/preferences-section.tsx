@@ -19,6 +19,7 @@ import {
   StatusBanner,
   Switch,
   TextArea,
+  ThemeThumb,
   Tooltip,
   cn,
   useTheme,
@@ -42,52 +43,8 @@ type DraftPrefs = {
   customInstructions: string;
 };
 
-function ThemeThumb({ kind }: { kind: ThemePreference }) {
-  if (kind === "light") {
-    return (
-      <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
-        <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#FAFAFA" stroke="#D4D4D8" />
-        <rect x="1" y="1" width="11" height="24" rx="4" fill="#F1F0ED" />
-        <rect x="15" y="5" width="18" height="2.5" rx="1.25" fill="#27272A" fillOpacity="0.65" />
-        <rect x="15" y="10.5" width="22" height="5" rx="2" fill="#FFFFFF" stroke="#E4E4E7" />
-        <rect x="15" y="18" width="14" height="3.5" rx="1.75" fill="#18181B" />
-      </svg>
-    );
-  }
-  if (kind === "dark") {
-    return (
-      <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
-        <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#14161B" stroke="#3F3F46" />
-        <rect x="1" y="1" width="11" height="24" rx="4" fill="#0B0C10" />
-        <rect x="15" y="5" width="18" height="2.5" rx="1.25" fill="#F4F4F5" fillOpacity="0.72" />
-        <rect x="15" y="10.5" width="22" height="5" rx="2" fill="#1E2028" stroke="#2E323D" />
-        <rect x="15" y="18" width="14" height="3.5" rx="1.75" fill="#F4F4F5" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="42" height="26" viewBox="0 0 42 26" fill="none" aria-hidden="true">
-      <rect x="0.5" y="0.5" width="41" height="25" rx="4.5" fill="#FAFAFA" stroke="#A1A1AA" />
-      <path d="M21 1H37.5C39.7 1 41 2.3 41 4.5V21.5C41 23.7 39.7 25 37.5 25H21V1Z" fill="#14161B" />
-      <rect x="4" y="6" width="12" height="2.5" rx="1.25" fill="#27272A" fillOpacity="0.6" />
-      <rect x="4" y="12" width="13" height="5" rx="2" fill="#FFFFFF" stroke="#E4E4E7" />
-      <rect x="25" y="6" width="12" height="2.5" rx="1.25" fill="#F4F4F5" fillOpacity="0.75" />
-      <rect x="24" y="12" width="13" height="5" rx="2" fill="#1E2028" stroke="#3F3F46" />
-    </svg>
-  );
-}
-
-export function PreferencesSection({
-  preferences,
-  loading,
-  loadError,
-  onUpdated,
-}: PreferencesSectionProps) {
-  const t = useTranslations("common");
-  const webPreferences = useWebLocalePreferences();
-  const { setTheme } = useTheme();
-
-  const initial: DraftPrefs = {
+function toDraftPrefs(preferences: UserPreferences | null): DraftPrefs {
+  return {
     locale: preferences?.locale ?? "system",
     theme: preferences?.theme ?? "system",
     sendKey: preferences?.sendKey ?? "enter",
@@ -95,52 +52,43 @@ export function PreferencesSection({
     terminalFontSize: preferences?.terminalFontSize ?? 12,
     customInstructions: preferences?.customInstructions ?? "",
   };
+}
 
-  const [draft, setDraft] = useState<DraftPrefs>(initial);
-  const latestRef = useRef<DraftPrefs>(initial);
+function usePreferenceAutoSync({
+  preferences,
+  onUpdated,
+  applyLocalUI,
+}: {
+  preferences: UserPreferences | null;
+  onUpdated: (next: UserPreferences) => void;
+  applyLocalUI: (next: Pick<DraftPrefs, "locale" | "theme">) => void;
+}) {
+  const [draft, setDraft] = useState<DraftPrefs>(() => toDraftPrefs(preferences));
+  const latestRef = useRef<DraftPrefs>(draft);
   const dirtyRef = useRef(false);
   const runningRef = useRef(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const syncedHydratedRef = useRef(Boolean(preferences));
 
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [notice, setNotice] = useState<"saved" | "reset" | null>(null);
   const [error, setError] = useState<AccountError | null>(null);
 
+  const clearPendingTimer = useCallback(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
     if (!preferences || dirtyRef.current || runningRef.current) return;
-    if (!syncedHydratedRef.current) {
-      syncedHydratedRef.current = true;
-    }
-    const next: DraftPrefs = {
-      locale: preferences.locale,
-      theme: preferences.theme,
-      sendKey: preferences.sendKey,
-      expandTools: preferences.expandTools,
-      terminalFontSize: preferences.terminalFontSize,
-      customInstructions: preferences.customInstructions,
-    };
+    const next = toDraftPrefs(preferences);
     latestRef.current = next;
     setDraft(next);
   }, [preferences]);
 
-  useEffect(
-    () => () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    },
-    [],
-  );
-
-  const applyLocalUI = useCallback(
-    (next: Pick<DraftPrefs, "locale" | "theme">) => {
-      if (next.locale === "en" || next.locale === "zh-CN") {
-        webPreferences.language.onChange(next.locale);
-      }
-      setTheme(next.theme);
-    },
-    [setTheme, webPreferences.language],
-  );
+  useEffect(() => clearPendingTimer, [clearPendingTimer]);
 
   const flushSave = useCallback(async () => {
     if (runningRef.current || !dirtyRef.current) return;
@@ -151,8 +99,7 @@ export function PreferencesSection({
     try {
       while (dirtyRef.current) {
         dirtyRef.current = false;
-        const snapshot = latestRef.current;
-        const updated = await api.preferences.update(snapshot);
+        const updated = await api.preferences.update(latestRef.current);
         if (!dirtyRef.current) {
           onUpdated(updated);
           setNotice("saved");
@@ -166,48 +113,43 @@ export function PreferencesSection({
     }
   }, [onUpdated]);
 
-  function commitPatch(patch: Partial<DraftPrefs>, delayMs = 0) {
-    const next = { ...latestRef.current, ...patch };
-    latestRef.current = next;
-    setDraft(next);
-    if (patch.locale !== undefined || patch.theme !== undefined) {
-      applyLocalUI(next);
-    }
-    dirtyRef.current = true;
-    setNotice(null);
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
-    if (delayMs > 0) {
-      debounceRef.current = setTimeout(() => {
-        debounceRef.current = null;
+  const commitPatch = useCallback(
+    (patch: Partial<DraftPrefs>, delayMs = 0) => {
+      const next = { ...latestRef.current, ...patch };
+      latestRef.current = next;
+      setDraft(next);
+      if (patch.locale !== undefined || patch.theme !== undefined) {
+        applyLocalUI(next);
+      }
+      dirtyRef.current = true;
+      setNotice(null);
+      clearPendingTimer();
+      if (delayMs > 0) {
+        debounceRef.current = setTimeout(() => {
+          debounceRef.current = null;
+          void flushSave();
+        }, delayMs);
+      } else {
         void flushSave();
-      }, delayMs);
-    } else {
-      void flushSave();
-    }
-  }
+      }
+    },
+    [applyLocalUI, clearPendingTimer, flushSave],
+  );
 
-  async function reset() {
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
+  const flushImmediately = useCallback(() => {
+    clearPendingTimer();
+    void flushSave();
+  }, [clearPendingTimer, flushSave]);
+
+  const reset = useCallback(async () => {
+    clearPendingTimer();
     dirtyRef.current = false;
     setResetting(true);
     setError(null);
     setNotice(null);
     try {
       const updated = await api.preferences.reset();
-      const next: DraftPrefs = {
-        locale: updated.locale,
-        theme: updated.theme,
-        sendKey: updated.sendKey,
-        expandTools: updated.expandTools,
-        terminalFontSize: updated.terminalFontSize,
-        customInstructions: updated.customInstructions,
-      };
+      const next = toDraftPrefs(updated);
       latestRef.current = next;
       setDraft(next);
       onUpdated(updated);
@@ -218,7 +160,33 @@ export function PreferencesSection({
     } finally {
       setResetting(false);
     }
-  }
+  }, [applyLocalUI, clearPendingTimer, onUpdated]);
+
+  return { draft, saving, resetting, notice, error, commitPatch, flushImmediately, reset };
+}
+
+export function PreferencesSection({
+  preferences,
+  loading,
+  loadError,
+  onUpdated,
+}: PreferencesSectionProps) {
+  const t = useTranslations("common");
+  const webPreferences = useWebLocalePreferences();
+  const { setTheme } = useTheme();
+
+  const applyLocalUI = useCallback(
+    (next: Pick<DraftPrefs, "locale" | "theme">) => {
+      if (next.locale === "en" || next.locale === "zh-CN") {
+        webPreferences.language.onChange(next.locale);
+      }
+      setTheme(next.theme);
+    },
+    [setTheme, webPreferences.language],
+  );
+
+  const { draft, saving, resetting, notice, error, commitPatch, flushImmediately, reset } =
+    usePreferenceAutoSync({ preferences, onUpdated, applyLocalUI });
 
   if (loading && !preferences) {
     return <LoadingForm label={t("console.loading")} fields={4} withTextarea />;
@@ -457,13 +425,7 @@ export function PreferencesSection({
             onChange={(event) =>
               commitPatch({ customInstructions: event.currentTarget.value }, 600)
             }
-            onBlur={() => {
-              if (debounceRef.current) {
-                clearTimeout(debounceRef.current);
-                debounceRef.current = null;
-              }
-              void flushSave();
-            }}
+            onBlur={flushImmediately}
           />
         </div>
       </SettingsGroup>

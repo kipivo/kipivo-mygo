@@ -143,3 +143,32 @@ test("detects intra-package circular imports and enforces fine-grained layering 
     ),
   );
 });
+
+test("enforces complete workspace manifest closure in pruned Dockerfiles", (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), "kipivo-arch-"));
+  t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  writeFiles(root, {
+    "packages/protocol/package.json": { name: "@kipivo/protocol" },
+    "apps/api/package.json": {
+      name: "api",
+      dependencies: { "@kipivo/protocol": "workspace:*" },
+    },
+    "apps/web/package.json": { name: "web" },
+    "docker/Dockerfile.web": [
+      "FROM node:24-slim AS build",
+      "COPY package.json bun.lock ./",
+      "COPY apps/api/package.json apps/api/package.json",
+      "COPY apps/web/package.json apps/web/package.json",
+      "RUN bun install --frozen-lockfile --ignore-scripts",
+      "COPY apps/web apps/web",
+    ].join("\n"),
+  });
+  const errors = checkWorkspaceArchitecture(root);
+  assert(
+    errors.some(
+      (e) =>
+        e.includes("docker/Dockerfile.web") &&
+        e.includes('pruned workspace "apps/api" requires "packages/protocol/package.json"'),
+    ),
+  );
+});

@@ -7,7 +7,6 @@ WORKDIR /app
 
 FROM base AS build
 COPY package.json bun.lock bunfig.toml tsconfig.json ./
-COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY packages/auth/package.json packages/auth/package.json
 COPY packages/contract/package.json packages/contract/package.json

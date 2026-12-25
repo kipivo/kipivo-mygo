@@ -4,6 +4,7 @@ import {
   Avatar,
   Badge,
   EmptyState,
+  filterSettingsNavItems,
   KipivoIcon,
   LoadingForm,
   LoadingRows,
@@ -18,6 +19,7 @@ import {
   Slider,
   Spinner,
   StatusBanner,
+  ThemeThumb,
 } from "./index.js";
 
 test("StatusBanner uses alert role for errors and status role for non-error tones", () => {
@@ -106,4 +108,37 @@ test("SettingsGroup and SettingsItemRow render grouped key-value rows", () => {
   expect(html).toContain('for="full-name"');
   expect(html).toContain("Visible to teammates");
   expect(html).toContain("ada@example.test");
+});
+
+test("filterSettingsNavItems matches label, group, and keywords case-insensitively and ThemeThumb renders all modes", () => {
+  const items = [
+    {
+      id: "preferences",
+      label: "Preferences",
+      group: "Account",
+      keywords: ["theme", "主题", "font"],
+    },
+    {
+      id: "security",
+      label: "Security",
+      group: "Account",
+      keywords: ["password", "sessions"],
+    },
+    {
+      id: "connections",
+      label: "Connections",
+      group: "Devices",
+      keywords: ["oauth", "github"],
+    },
+  ];
+  expect(filterSettingsNavItems(items, "   ")).toHaveLength(3);
+  expect(filterSettingsNavItems(items, "主题").map((item) => item.id)).toEqual(["preferences"]);
+  expect(filterSettingsNavItems(items, "DEVICES").map((item) => item.id)).toEqual(["connections"]);
+  expect(filterSettingsNavItems(items, "Secur").map((item) => item.id)).toEqual(["security"]);
+  expect(filterSettingsNavItems(items, "nonexistent")).toEqual([]);
+
+  for (const kind of ["system", "light", "dark"] as const) {
+    const svg = renderToStaticMarkup(<ThemeThumb kind={kind} />);
+    expect(svg).toContain("<svg");
+  }
 });

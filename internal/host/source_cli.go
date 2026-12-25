@@ -8,19 +8,32 @@ import (
 	"strings"
 )
 
+func userToolDirs() []string {
+	home, err := os.UserHomeDir()
+	if err != nil || !filepath.IsAbs(home) {
+		return nil
+	}
+	var dirs []string
+	for _, sub := range []string{
+		".local/share/mise/shims",
+		".bun/bin",
+		".local/bin",
+		"Library/pnpm",
+		".pi/agent/bin",
+		".npm-global/bin",
+	} {
+		dirs = append(dirs, filepath.Join(home, sub))
+	}
+	nodes, _ := filepath.Glob(filepath.Join(home, ".nvm/versions/node/*/bin"))
+	slices.Reverse(nodes)
+	return append(dirs, nodes...)
+}
+
 func findTool(name, override string) identity {
 	if override != "" {
 		return external(override)
 	}
-	dirs := filepath.SplitList(os.Getenv("PATH"))
-	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
-		for _, sub := range []string{".bun/bin", ".local/bin", "Library/pnpm", ".pi/agent/bin", ".npm-global/bin"} {
-			dirs = append(dirs, filepath.Join(home, sub))
-		}
-		nodes, _ := filepath.Glob(filepath.Join(home, ".nvm/versions/node/*/bin"))
-		slices.Reverse(nodes)
-		dirs = append(dirs, nodes...)
-	}
+	dirs := append(filepath.SplitList(os.Getenv("PATH")), userToolDirs()...)
 	dirs = append(dirs, "/opt/homebrew/bin", "/usr/local/bin")
 	for _, dir := range dirs {
 		if !filepath.IsAbs(dir) {
@@ -56,14 +69,7 @@ func toolEnv(j job) []string {
 			paths = append(paths, d)
 		}
 	}
-	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
-		for _, sub := range []string{".local/share/mise/shims", ".bun/bin", ".local/bin", "Library/pnpm", ".pi/agent/bin", ".npm-global/bin"} {
-			paths = append(paths, filepath.Join(home, sub))
-		}
-		nodes, _ := filepath.Glob(filepath.Join(home, ".nvm/versions/node/*/bin"))
-		slices.Reverse(nodes)
-		paths = append(paths, nodes...)
-	}
+	paths = append(paths, userToolDirs()...)
 	if runtime.GOOS == "darwin" {
 		paths = append(paths, "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin")
 	}

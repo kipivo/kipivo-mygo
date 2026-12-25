@@ -1,296 +1,25 @@
-import {
-  Ban,
-  Box,
-  Check,
-  CircleUserRound,
-  Database,
-  FolderPen,
-  Globe2,
-  Plug,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  Star,
-  Terminal,
-  Unplug,
-  X,
-} from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Box, CircleUserRound, Database, Plug, Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import type { Panel, Workspace } from "../../app/controller.js";
 import { Dialog } from "../../components/dialog.js";
 import { Account } from "./account.js";
+import { Access } from "./settings-access.js";
 import { DataPrivacy } from "./settings-data.js";
-import { InfoTip, SettingsGroup } from "./settings-group.js";
+import { filterDesktopSettingsItems } from "./settings-group.js";
 import { Models } from "./settings-models.js";
 import { Appearance } from "./settings-preferences.js";
+import { LocalTools } from "./settings-tools.js";
 
 type SettingsPanel = Exclude<Panel, "access">;
 
-function Access({ app }: { app: Workspace }) {
-  const { state: s, t, busy } = app;
-  const [domain, setDomain] = useState("");
-  const cli =
-    s.active.source === "codex" ? t.codexAccess : s.active.source === "pi" ? t.piAccess : undefined;
-  return (
-    <div className="stack access">
-      <div className="access-row">
-        <ShieldCheck />
-        <div>
-          <strong>{t.allowWrites}</strong>
-          <p>{cli ?? (s.allowWrite ? t.writeDetails : t.readDetails)}</p>
-        </div>
-        <button
-          className="toggle"
-          aria-label={t.allowWrites}
-          role="switch"
-          aria-checked={s.allowWrite}
-          disabled={busy}
-          onClick={() => void app.grant("write", !s.allowWrite)}
-        >
-          <span />
-        </button>
-      </div>
-      {!cli && (
-        <>
-          <div className="access-row">
-            <Globe2 />
-            <div>
-              <strong>{s.browserHost || t.browserOff}</strong>
-              <p>{s.browserHost ? t.browserHintOn : t.browserHint}</p>
-            </div>
-            {s.browserHost && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void app.grant("browser", false)}
-              >
-                {t.revoke}
-              </button>
-            )}
-          </div>
-          {!s.browserHost && (
-            <form
-              className="domain"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void app.grant("browser", true, domain);
-              }}
-            >
-              <input
-                aria-label={t.domain}
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder="docs.example.com"
-                value={domain}
-                maxLength={253}
-                required
-                onChange={(e) => setDomain(e.target.value)}
-              />
-              <button type="submit" className="primary" disabled={busy || !domain.trim()}>
-                {t.grant}
-              </button>
-            </form>
-          )}
-        </>
-      )}
-      <p className="footnote">{t.accessNote}</p>
-    </div>
-  );
-}
-
-function Agent({ app }: { app: Workspace }) {
-  const { state: s, t, busy } = app;
-
-  function toggleDefault(sourceId: string) {
-    const nextDefault = s.settings.defaultSource === sourceId ? "" : sourceId;
-    void app.saveSettings({ ...s.settings, defaultSource: nextDefault });
-  }
-
-  return (
-    <div className="settings-sections">
-      <SettingsGroup
-        title={
-          <span className="group-title-with-tip">
-            <span>{t.installedCLI}</span>
-            <InfoTip text={t.cliDetails} />
-          </span>
-        }
-        action={
-          <button
-            className="secondary"
-            data-test="discover"
-            disabled={busy}
-            onClick={() => void app.tools("discover")}
-          >
-            {t.discover}
-          </button>
-        }
-      >
-        {(["codex", "pi"] as const).map((key) => {
-          const isDefault = s.settings.defaultSource === key;
-          return (
-            <div key={key} className="settings-row tool-line" data-test={key + "-tool"}>
-              <div className="settings-row-meta">
-                <div className="tool-head-line">
-                  <b>{key === "codex" ? "Codex CLI" : "Pi CLI"}</b>
-                  {key === "codex" ? (
-                    <>
-                      <span className="cap-pill">
-                        <FolderPen />
-                        {t.capWorkspaceWrite}
-                      </span>
-                      <span className="cap-pill">
-                        <Terminal />
-                        {t.capShellOn}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="cap-pill">
-                        <FolderPen />
-                        {t.capProjectTools}
-                      </span>
-                      <span className="cap-pill muted-pill">
-                        <Ban />
-                        {t.capShellOff}
-                      </span>
-                    </>
-                  )}
-                </div>
-                <small className="mono-value">{s[key] || t.cliMissing}</small>
-              </div>
-              <div className="settings-row-control">
-                {s[key] && (
-                  <button
-                    type="button"
-                    className="icon star-btn"
-                    aria-label={t.setDefault}
-                    title={isDefault ? t.defaultBadge : t.setDefault}
-                    aria-pressed={isDefault}
-                    disabled={busy}
-                    onClick={() => toggleDefault(key)}
-                  >
-                    <Star />
-                  </button>
-                )}
-                {s[key] && (
-                  <button
-                    type="button"
-                    className="icon"
-                    aria-label={t.removeAgent}
-                    title={t.removeAgent}
-                    disabled={busy}
-                    onClick={() => void app.tools("remove-" + key)}
-                  >
-                    <Unplug />
-                  </button>
-                )}
-                <button
-                  className="secondary"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void app.tools(key)}
-                >
-                  {s[key] ? t.replaceAgent : t.chooseAgent}
-                </button>
-                {s[key] && (
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() => {
-                      void app.chat("model", 0, key).then((ok) => {
-                        if (ok) app.openPanel();
-                      });
-                    }}
-                  >
-                    {s.active.source === key ? t.active : t.useCLI}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </SettingsGroup>
-
-      <SettingsGroup
-        title={
-          <span className="group-title-with-tip">
-            <span>{`${t.external} · ACP`}</span>
-            <InfoTip text={`${t.externalDetails} ${t.externalWarning} ${t.externalSession}`} />
-          </span>
-        }
-      >
-        <div className="settings-row connection">
-          <div className="connection-lead">
-            <Plug />
-            <div className="settings-row-meta">
-              <strong>{s.external || t.noAgent}</strong>
-              <div className="cap-row">
-                <span className="cap-pill warn-pill">
-                  <ShieldAlert />
-                  {t.capSystemPerm}
-                </span>
-                <span className="cap-pill">ACP v1 · stdio</span>
-              </div>
-            </div>
-          </div>
-          <div className="settings-row-control">
-            {s.external && (
-              <button
-                type="button"
-                className="icon star-btn"
-                aria-label={t.setDefault}
-                title={s.settings.defaultSource === "acp" ? t.defaultBadge : t.setDefault}
-                aria-pressed={s.settings.defaultSource === "acp"}
-                disabled={busy}
-                onClick={() => toggleDefault("acp")}
-              >
-                <Star />
-              </button>
-            )}
-            {s.external && (
-              <button
-                className="icon"
-                disabled={busy}
-                aria-label={t.removeAgent}
-                title={t.removeAgent}
-                onClick={() => void app.external(true)}
-              >
-                <Unplug />
-              </button>
-            )}
-            <button className="secondary" disabled={busy} onClick={() => void app.external(false)}>
-              {s.external ? t.replaceAgent : t.chooseAgent}
-            </button>
-          </div>
-        </div>
-        {s.external && (
-          <div className="settings-block">
-            <div className="buttons">
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() => {
-                  if (app.isExternal) {
-                    app.openPanel();
-                    return;
-                  }
-                  void app.chat("model", 0, "acp").then((ok) => {
-                    if (ok) app.openPanel();
-                  });
-                }}
-              >
-                <Check />
-                {app.isExternal ? t.active : t.save}
-              </button>
-            </div>
-          </div>
-        )}
-      </SettingsGroup>
-    </div>
-  );
-}
+const PANEL_VIEWS: Record<Panel, ComponentType<{ app: Workspace }>> = {
+  account: Account,
+  appearance: Appearance,
+  models: Models,
+  agent: LocalTools,
+  data: DataPrivacy,
+  access: Access,
+};
 
 export function Settings({ app }: { app: Workspace }) {
   const { panel, busy, t, openPanel, failure } = app;
@@ -409,21 +138,16 @@ export function Settings({ app }: { app: Workspace }) {
     [t],
   );
 
-  const filteredItems = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return navItems;
-    return navItems.filter(
-      (item) =>
-        item.label.toLowerCase().includes(term) ||
-        item.group.toLowerCase().includes(term) ||
-        item.keywords.some((kw) => kw.toLowerCase().includes(term)),
-    );
-  }, [navItems, query]);
+  const filteredItems = useMemo(
+    () => filterDesktopSettingsItems(navItems, query),
+    [navItems, query],
+  );
 
   if (!panel) return null;
   const isAccess = panel === "access";
   const login = !!app.state.account.code;
   const activeItem = navItems.find((item) => item.key === panel);
+  const ActivePanelView = PANEL_VIEWS[panel];
 
   const sidebar = !isAccess ? (
     <>
@@ -439,14 +163,8 @@ export function Settings({ app }: { app: Workspace }) {
             onChange={(e) => {
               const next = e.target.value;
               setQuery(next);
-              const term = next.trim().toLowerCase();
-              if (!term || busy || login) return;
-              const matches = navItems.filter(
-                (item) =>
-                  item.label.toLowerCase().includes(term) ||
-                  item.group.toLowerCase().includes(term) ||
-                  item.keywords.some((kw) => kw.toLowerCase().includes(term)),
-              );
+              if (!next.trim() || busy || login) return;
+              const matches = filterDesktopSettingsItems(navItems, next);
               if (matches.length > 0 && !matches.some((item) => item.key === panel)) {
                 openPanel(matches[0]!.key);
               }
@@ -512,19 +230,7 @@ export function Settings({ app }: { app: Workspace }) {
       locked={busy && !login}
     >
       <div className="modal-body">
-        {panel === "models" ? (
-          <Models app={app} />
-        ) : panel === "agent" ? (
-          <Agent app={app} />
-        ) : panel === "appearance" ? (
-          <Appearance app={app} />
-        ) : panel === "account" ? (
-          <Account app={app} />
-        ) : panel === "data" ? (
-          <DataPrivacy app={app} />
-        ) : (
-          <Access app={app} />
-        )}
+        <ActivePanelView app={app} />
         {failure && (
           <div className="error" role="alert">
             {failure}
