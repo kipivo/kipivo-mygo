@@ -1,5 +1,6 @@
 import type { ActiveSession } from "@kipivo/contract/api";
 import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
+import { Badge, EmptyState, LoadingRows, Spinner, StatusBanner } from "@kipivo/ui";
 import { ORPCError } from "@orpc/client";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -26,12 +27,14 @@ export function ConsoleSessionsPanel({
   const t = useTranslations("common");
   const { locale } = useLocale();
   const [filter, setFilter] = useState<SessionFilter>("all");
-  const [busy, setBusy] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [revokingOthers, setRevokingOthers] = useState(false);
   const [actionError, setActionError] = useState<AccountError | null>(null);
   const [notice, setNotice] = useState<{ kind: "one" } | { kind: "others"; count: number } | null>(
     null,
   );
 
+  const busy = revokingId !== null || revokingOthers;
   const desktopSessions = sessions.filter((item) => isDesktopSession(item.userAgent));
   const browserSessions = sessions.filter((item) => !isDesktopSession(item.userAgent));
   const filteredSessions =
@@ -43,7 +46,7 @@ export function ConsoleSessionsPanel({
   });
 
   async function revokeSession(sessionId: string) {
-    setBusy(true);
+    setRevokingId(sessionId);
     setActionError(null);
     setNotice(null);
     try {
@@ -61,12 +64,12 @@ export function ConsoleSessionsPanel({
         setActionError("sessionRevoke");
       }
     } finally {
-      setBusy(false);
+      setRevokingId(null);
     }
   }
 
   async function revokeOtherSessions() {
-    setBusy(true);
+    setRevokingOthers(true);
     setActionError(null);
     setNotice(null);
     try {
@@ -76,7 +79,7 @@ export function ConsoleSessionsPanel({
     } catch {
       setActionError("sessionRevoke");
     } finally {
-      setBusy(false);
+      setRevokingOthers(false);
     }
   }
 
@@ -126,7 +129,8 @@ export function ConsoleSessionsPanel({
               disabled={busy}
               onClick={() => void revokeOtherSessions()}
             >
-              {t("account.revokeOthers")}
+              {revokingOthers && <Spinner size={12} />}
+              <span>{t("account.revokeOthers")}</span>
             </button>
           )}
         </div>
@@ -167,57 +171,57 @@ export function ConsoleSessionsPanel({
 
       {/* Feedback banners */}
       {(error || notice) && (
-        <div className="border-b border-line px-5 py-3 sm:px-6">
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {t(`error.${error}`)}
-            </p>
-          )}
+        <div className="grid gap-2 border-b border-line px-5 py-3 sm:px-6">
+          {error && <StatusBanner tone="error">{t(`error.${error}`)}</StatusBanner>}
           {notice && (
-            <p role="status" className="text-sm text-secondary">
+            <StatusBanner tone="info">
               {notice.kind === "one"
                 ? t("account.sessionRevoked")
                 : t("account.otherSessionsRevoked", { count: notice.count })}
-            </p>
+            </StatusBanner>
           )}
         </div>
       )}
 
       {/* Session rows */}
       {loading ? (
-        <div className="divide-y divide-line px-5 sm:px-6" aria-busy="true">
-          <p role="status" className="sr-only">
-            {t("account.sessionsLoading")}
-          </p>
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="flex items-center justify-between gap-4 py-4">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
-                <div className="size-9 shrink-0 animate-pulse rounded-xl bg-hover" />
-                <div className="grid flex-1 gap-2">
-                  <div className="h-3.5 w-36 max-w-full animate-pulse rounded bg-hover" />
-                  <div className="h-3 w-52 max-w-full animate-pulse rounded bg-hover" />
-                </div>
-              </div>
-              <div className="h-7 w-14 shrink-0 animate-pulse rounded-lg bg-hover" />
-            </div>
-          ))}
-        </div>
+        <LoadingRows label={t("account.sessionsLoading")} rows={3} className="px-5 sm:px-6" />
       ) : filteredSessions.length === 0 ? (
-        <div className="px-5 py-10 text-center sm:px-6">
+        <div className="px-5 py-10 sm:px-6">
           {filter === "desktop" ? (
-            <>
-              <p className="text-sm font-medium text-ink">{t("console.emptyDesktopTitle")}</p>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-secondary">
-                {t("console.emptyDesktopBody")}
-              </p>
-              <Link to="/device" className="btn-pill-sm mt-4">
-                {t("console.connectDesktop")}
-              </Link>
-            </>
+            <EmptyState
+              bare
+              icon={
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8m-4-4v4" />
+                </svg>
+              }
+              title={t("console.emptyDesktopTitle")}
+              text={t("console.emptyDesktopBody")}
+              action={
+                <Link to="/device" className="btn-pill-sm">
+                  {t("console.connectDesktop")}
+                </Link>
+              }
+            />
           ) : (
-            <p className="text-sm text-secondary">
-              {filter === "browsers" ? t("console.emptyBrowsers") : t("account.sessionsEmpty")}
-            </p>
+            <EmptyState
+              bare
+              icon={false}
+              title={
+                filter === "browsers" ? t("console.emptyBrowsers") : t("account.sessionsEmpty")
+              }
+            />
           )}
         </div>
       ) : (
@@ -228,6 +232,7 @@ export function ConsoleSessionsPanel({
             const label = item.current
               ? t("account.currentSession")
               : (client ?? t("account.otherSession"));
+            const isRevoking = revokingId === item.id;
             return (
               <li
                 key={item.id}
@@ -274,14 +279,14 @@ export function ConsoleSessionsPanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium text-ink wrap-anywhere">{label}</p>
                       {item.current && (
-                        <span className="inline-flex items-center rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">
+                        <Badge tone="danger" className="rounded-full">
                           {t("console.badgeCurrent")}
-                        </span>
+                        </Badge>
                       )}
                       {desktop && (
-                        <span className="inline-flex items-center rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                        <Badge tone="success" className="rounded-full">
                           {t("console.badgeDesktop")}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-secondary tabular-nums wrap-anywhere">
@@ -294,11 +299,13 @@ export function ConsoleSessionsPanel({
                 </div>
                 <button
                   type="button"
-                  className="cursor-pointer rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:border-line hover:bg-surface hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:border-line hover:bg-surface hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
                   disabled={busy}
+                  aria-busy={isRevoking || undefined}
                   onClick={() => void revokeSession(item.id)}
                 >
-                  {t("account.revokeSession")}
+                  {isRevoking && <Spinner size={12} />}
+                  <span>{t("account.revokeSession")}</span>
                 </button>
               </li>
             );

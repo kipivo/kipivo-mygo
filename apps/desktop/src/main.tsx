@@ -1,5 +1,5 @@
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
-import { CircleAlert, X } from "lucide-react";
+import { CircleAlert, Loader2, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { useWorkspace, type Workspace } from "./app/controller.js";
 import { desktopHotkeys } from "./app/hotkeys.js";
@@ -22,13 +22,17 @@ function Application() {
     return (
       <div className="startup drag">
         <img src={mark} alt="Kipivo" />
-        {failure && (
+        {failure ? (
           <>
             <p role="alert">{failure}</p>
             <button className="secondary" onClick={() => void control.load()}>
               {t.retry}
             </button>
           </>
+        ) : (
+          <span className="startup-spinner" role="status" aria-label={t.working}>
+            <Loader2 className="spin" />
+          </span>
         )}
       </div>
     );

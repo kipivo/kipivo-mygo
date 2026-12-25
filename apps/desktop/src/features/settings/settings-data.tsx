@@ -68,10 +68,16 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             </button>
           )}
         </div>
-        <div className="site-address">{summary?.profileDir || "…"}</div>
+        <div className="site-address" aria-busy={!summary || undefined}>
+          {summary ? (
+            summary.profileDir || "—"
+          ) : (
+            <span className="skeleton" style={{ width: "68%", height: 14 }} />
+          )}
+        </div>
       </div>
 
-      {summary && (
+      {summary ? (
         <div className="data-stats">
           <div>
             <span>{t.historyUsage}</span>
@@ -89,6 +95,15 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             <span>{t.modelsUsage}</span>
             <strong>{summary.providersCount}</strong>
           </div>
+        </div>
+      ) : (
+        <div className="data-stats" role="status" aria-busy="true" aria-label={t.working}>
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="skeleton-tile">
+              <span className="skeleton" style={{ width: "55%", height: 11 }} />
+              <span className="skeleton" style={{ width: "40%", height: 16 }} />
+            </div>
+          ))}
         </div>
       )}
 

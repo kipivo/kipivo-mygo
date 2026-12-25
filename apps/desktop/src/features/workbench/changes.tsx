@@ -110,8 +110,12 @@ export function ProjectChanges({ app, close }: { app: Workspace; close: () => vo
     <Dialog title={t.changes} close={close} closeLabel={t.close} wide>
       <div className="work-bar">
         <span>{t.changedHelp}</span>
-        <button className="secondary" onClick={() => reload((n) => n + 1)}>
-          <RefreshCw />
+        <button
+          className="secondary"
+          disabled={!list && !error}
+          onClick={() => reload((n) => n + 1)}
+        >
+          <RefreshCw className={!list && !error ? "spin" : undefined} />
           {t.refresh}
         </button>
       </div>
@@ -119,8 +123,29 @@ export function ProjectChanges({ app, close }: { app: Workspace; close: () => vo
         <div className="empty-work" role="alert">
           {error}
         </div>
-      ) : !list?.files.length ? (
-        <div className="empty-work">{list ? t.noChanges : t.working}</div>
+      ) : !list ? (
+        <div className="workspace-view" role="status" aria-busy="true" aria-label={t.working}>
+          <div className="file-list">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="skeleton-row">
+                <span className="skeleton" style={{ width: 15, height: 15, flexShrink: 0 }} />
+                <span
+                  className="skeleton"
+                  style={{ width: i % 2 === 0 ? "72%" : "56%", height: 13 }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="compare skeleton-stack">
+            <span className="skeleton" style={{ width: "42%", height: 15 }} />
+            <span className="skeleton" style={{ width: "92%", height: 12 }} />
+            <span className="skeleton" style={{ width: "84%", height: 12 }} />
+            <span className="skeleton" style={{ width: "68%", height: 12 }} />
+            <span className="skeleton" style={{ width: "78%", height: 12 }} />
+          </div>
+        </div>
+      ) : !list.files.length ? (
+        <div className="empty-work">{t.noChanges}</div>
       ) : (
         <div className="workspace-view">
           <div className="file-list">
@@ -148,8 +173,22 @@ export function ProjectChanges({ app, close }: { app: Workspace; close: () => vo
           </div>
           {file ? (
             <Compare value={file} t={t} />
+          ) : problem ? (
+            <div className="empty-work" role="alert">
+              {problem}
+            </div>
           ) : (
-            <div className="empty-work">{problem || t.working}</div>
+            <div
+              className="compare skeleton-stack"
+              role="status"
+              aria-busy="true"
+              aria-label={t.working}
+            >
+              <span className="skeleton" style={{ width: "46%", height: 15 }} />
+              <span className="skeleton" style={{ width: "90%", height: 12 }} />
+              <span className="skeleton" style={{ width: "80%", height: 12 }} />
+              <span className="skeleton" style={{ width: "66%", height: 12 }} />
+            </div>
           )}
         </div>
       )}

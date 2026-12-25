@@ -1,6 +1,6 @@
 import { authClient } from "@kipivo/auth/client";
 import { useTranslations } from "@kipivo/i18n/web";
-import { Button, KipivoIcon } from "@kipivo/ui";
+import { Button, KipivoIcon, LoadingSpinnerRow, Skeleton, Spinner } from "@kipivo/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -67,9 +67,14 @@ export function DeviceApproval({ code, email }: { code: string; email: string })
         {t("device.heading")}
       </h1>
       {status === "checking" ? (
-        <p role="status" className="mt-4 text-secondary">
-          {t("device.checking")}
-        </p>
+        <div className="mt-5 grid gap-4">
+          <LoadingSpinnerRow label={t("device.checking")} size={16} />
+          <Skeleton width="100%" height={68} radius={12} />
+          <div className="grid gap-2">
+            <Skeleton width="80%" height={12} radius={4} className="mx-auto" />
+            <Skeleton width="60%" height={12} radius={4} className="mx-auto" />
+          </div>
+        </div>
       ) : status === "ready" || busy ? (
         <>
           <p className="mt-3 text-sm text-secondary wrap-anywhere">
@@ -90,8 +95,14 @@ export function DeviceApproval({ code, email }: { code: string; email: string })
             >
               {t("device.approve")}
             </Button>
-            <button className="btn-secondary w-full" disabled={busy} onClick={() => decide("deny")}>
-              {t("device.deny")}
+            <button
+              className="btn-secondary inline-flex w-full items-center justify-center gap-2"
+              disabled={busy}
+              aria-busy={status === "deny" || undefined}
+              onClick={() => decide("deny")}
+            >
+              {status === "deny" && <Spinner size={14} />}
+              <span>{t("device.deny")}</span>
             </button>
           </div>
         </>

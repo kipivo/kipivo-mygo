@@ -6,7 +6,7 @@ import type {
   Viewer,
 } from "@kipivo/contract/api";
 import { type AccountError, useTranslations } from "@kipivo/i18n/web";
-import { Dialog } from "@kipivo/ui";
+import { Badge, Dialog, Spinner } from "@kipivo/ui";
 import { useState, type KeyboardEvent } from "react";
 import { DeleteAccountSection } from "../account/delete-account-section.js";
 import { LinkedAccountsSection, type LinkedAccount } from "../account/linked-accounts-section.js";
@@ -142,11 +142,13 @@ export function AccountDialog({
             </button>
             <button
               type="button"
-              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl border border-line bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
+              className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-canvas px-4 text-sm font-medium text-ink transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
               disabled={signingOut}
+              aria-busy={signingOut || undefined}
               onClick={() => void signOut()}
             >
-              {t("signOut")}
+              {signingOut && <Spinner size={14} />}
+              <span>{t("signOut")}</span>
             </button>
           </div>
         </div>
@@ -164,13 +166,14 @@ export function AccountDialog({
           <p className="truncate text-sm font-semibold text-ink">{viewer.name}</p>
           <p className="truncate text-xs text-secondary">{viewer.email}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-secondary">
-          <span
-            className={`size-1.5 rounded-full ${viewer.emailVerified ? "bg-emerald-500" : "bg-amber-500"}`}
-            aria-hidden="true"
-          />
+        <Badge
+          tone={viewer.emailVerified ? "success" : "warning"}
+          size="md"
+          dot
+          className="rounded-full"
+        >
           {viewer.emailVerified ? t("auth.emailVerified") : t("auth.emailUnverified")}
-        </span>
+        </Badge>
       </div>
 
       {/* Segmented tab navigation */}

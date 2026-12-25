@@ -1,4 +1,4 @@
-import { CirclePlus, Trash2 } from "lucide-react";
+import { CirclePlus, Loader2, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type Profile, type ProviderInput } from "../../bindings.gen.js";
@@ -197,8 +197,10 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
           className="secondary"
           type="button"
           disabled={busy || probing}
+          aria-busy={probing || undefined}
           onClick={() => void testConnection()}
         >
+          {probing && <Loader2 className="spin" />}
           {probing ? t.testingConnection : t.testConnection}
         </button>
         <button className="primary" disabled={busy || probing} type="submit">

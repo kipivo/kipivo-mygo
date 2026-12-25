@@ -10,7 +10,7 @@ import {
   usePreferences as useWebLocalePreferences,
   useTranslations,
 } from "@kipivo/i18n/web";
-import { Button, useTheme } from "@kipivo/ui";
+import { Button, LoadingForm, Spinner, StatusBanner, useTheme } from "@kipivo/ui";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { api } from "./api.js";
 import { formatSessionDate } from "./session-utils.js";
@@ -43,9 +43,10 @@ export function PreferencesSection({
   const [customInstructions, setCustomInstructions] = useState<string>(
     preferences?.customInstructions ?? "",
   );
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"save" | "reset" | null>(null);
   const [notice, setNotice] = useState<"saved" | "reset" | null>(null);
   const [error, setError] = useState<AccountError | null>(null);
+  const pending = pendingAction !== null;
 
   useEffect(() => {
     if (!preferences) return;
@@ -66,7 +67,7 @@ export function PreferencesSection({
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPending(true);
+    setPendingAction("save");
     setError(null);
     setNotice(null);
     try {
@@ -84,12 +85,12 @@ export function PreferencesSection({
     } catch {
       setError("preferencesSave");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
   async function reset() {
-    setPending(true);
+    setPendingAction("reset");
     setError(null);
     setNotice(null);
     try {
@@ -100,18 +101,12 @@ export function PreferencesSection({
     } catch {
       setError("preferencesSave");
     } finally {
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
   if (loading && !preferences) {
-    return (
-      <div className="grid gap-3" aria-busy="true">
-        <div className="h-10 animate-pulse rounded-xl bg-hover" />
-        <div className="h-10 animate-pulse rounded-xl bg-hover" />
-        <div className="h-24 animate-pulse rounded-xl bg-hover" />
-      </div>
-    );
+    return <LoadingForm label={t("console.loading")} fields={4} withTextarea />;
   }
 
   const charCount = Array.from(customInstructions).length;
@@ -246,15 +241,11 @@ export function PreferencesSection({
         </span>
       </label>
 
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {t(`error.${error}`)}
-        </p>
-      )}
+      {error && <StatusBanner tone="error">{t(`error.${error}`)}</StatusBanner>}
       {notice && (
-        <p role="status" className="text-sm text-secondary">
+        <StatusBanner tone="success">
           {notice === "saved" ? t("account.preferencesSaved") : t("account.preferencesReset")}
-        </p>
+        </StatusBanner>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -270,11 +261,18 @@ export function PreferencesSection({
             type="button"
             className="btn-ghost-sm h-9 px-3 text-xs"
             disabled={pending}
+            aria-busy={pendingAction === "reset" || undefined}
             onClick={() => void reset()}
           >
-            {t("account.resetPreferences")}
+            {pendingAction === "reset" && <Spinner size={12} />}
+            <span>{t("account.resetPreferences")}</span>
           </button>
-          <Button type="submit" className="h-9 px-4 text-sm" loading={pending} disabled={pending}>
+          <Button
+            type="submit"
+            className="h-9 px-4 text-sm"
+            loading={pendingAction === "save"}
+            disabled={pending}
+          >
             {t("account.savePreferences")}
           </Button>
         </div>

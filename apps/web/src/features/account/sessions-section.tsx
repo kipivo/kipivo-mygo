@@ -1,5 +1,6 @@
 import type { ActiveSession } from "@kipivo/contract/api";
 import { type AccountError, useLocale, useTranslations } from "@kipivo/i18n/web";
+import { LoadingRows, Spinner, StatusBanner } from "@kipivo/ui";
 import { ORPCError } from "@orpc/client";
 import { useState } from "react";
 import { api } from "./api.js";
@@ -24,14 +25,17 @@ export function SessionsSection({
 }: SessionsSectionProps) {
   const t = useTranslations("common");
   const { locale } = useLocale();
-  const [busy, setBusy] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [revokingOthers, setRevokingOthers] = useState(false);
   const [actionError, setActionError] = useState<AccountError | null>(null);
   const [notice, setNotice] = useState<{ kind: "one" } | { kind: "others"; count: number } | null>(
     null,
   );
 
+  const busy = revokingId !== null || revokingOthers;
+
   async function revokeSession(sessionId: string) {
-    setBusy(true);
+    setRevokingId(sessionId);
     setActionError(null);
     setNotice(null);
     try {
@@ -47,12 +51,12 @@ export function SessionsSection({
         onSignedOut("signOutLocalOnly");
       } else setActionError("sessionRevoke");
     } finally {
-      setBusy(false);
+      setRevokingId(null);
     }
   }
 
   async function revokeOtherSessions() {
-    setBusy(true);
+    setRevokingOthers(true);
     setActionError(null);
     setNotice(null);
     try {
@@ -62,7 +66,7 @@ export function SessionsSection({
     } catch {
       setActionError("sessionRevoke");
     } finally {
-      setBusy(false);
+      setRevokingOthers(false);
     }
   }
 
@@ -79,11 +83,12 @@ export function SessionsSection({
           <div className="mb-3 flex justify-end">
             <button
               type="button"
-              className="cursor-pointer text-xs font-medium text-secondary underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-secondary underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
               disabled={busy}
               onClick={() => void revokeOtherSessions()}
             >
-              {t("account.revokeOthers")}
+              {revokingOthers && <Spinner size={12} />}
+              <span>{t("account.revokeOthers")}</span>
             </button>
           </div>
         )
@@ -93,22 +98,23 @@ export function SessionsSection({
           {sessions.length > 1 && (
             <button
               type="button"
-              className="cursor-pointer text-xs font-medium underline underline-offset-4 disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium underline underline-offset-4 disabled:opacity-50"
               disabled={busy}
               onClick={() => void revokeOtherSessions()}
             >
-              {t("account.revokeOthers")}
+              {revokingOthers && <Spinner size={12} />}
+              <span>{t("account.revokeOthers")}</span>
             </button>
           )}
         </div>
       )}
       {loading ? (
-        <p
-          role="status"
-          className={embedded ? "text-sm text-secondary" : "mt-4 text-sm text-secondary"}
-        >
-          {t("account.sessionsLoading")}
-        </p>
+        <LoadingRows
+          label={t("account.sessionsLoading")}
+          rows={2}
+          withIcon={false}
+          className={embedded ? "border-y border-line" : "mt-4"}
+        />
       ) : sessions.length === 0 ? (
         <p className={embedded ? "text-sm text-secondary" : "mt-4 text-sm text-secondary"}>
           {t("account.sessionsEmpty")}
@@ -117,6 +123,7 @@ export function SessionsSection({
         <ul className={embedded ? "divide-y divide-line border-y border-line" : "mt-4 grid gap-3"}>
           {sessions.map((item) => {
             const client = summarizeClient(item.userAgent);
+            const isRevoking = revokingId === item.id;
             return (
               <li
                 key={item.id}
@@ -132,7 +139,7 @@ export function SessionsSection({
                       ? t("account.currentSession")
                       : (client ?? t("account.otherSession"))}
                   </p>
-                  <p className="text-xs text-secondary wrap-anywhere">
+                  <p className="text-xs text-secondary tabular-nums wrap-anywhere">
                     {t("account.sessionCreated", {
                       date: dateFormat.format(new Date(item.createdAt)),
                     })}
@@ -141,11 +148,13 @@ export function SessionsSection({
                 </div>
                 <button
                   type="button"
-                  className="cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:bg-hover hover:text-destructive disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:bg-hover hover:text-destructive disabled:opacity-50"
                   disabled={busy}
+                  aria-busy={isRevoking || undefined}
                   onClick={() => void revokeSession(item.id)}
                 >
-                  {t("account.revokeSession")}
+                  {isRevoking && <Spinner size={12} />}
+                  <span>{t("account.revokeSession")}</span>
                 </button>
               </li>
             );
@@ -153,16 +162,16 @@ export function SessionsSection({
         </ul>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <StatusBanner tone="error" className="mt-3">
           {t(`error.${error}`)}
-        </p>
+        </StatusBanner>
       )}
       {notice && (
-        <p role="status" className="mt-3 text-sm text-secondary">
+        <StatusBanner tone="info" className="mt-3">
           {notice.kind === "one"
             ? t("account.sessionRevoked")
             : t("account.otherSessionsRevoked", { count: notice.count })}
-        </p>
+        </StatusBanner>
       )}
     </>
   );

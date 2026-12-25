@@ -115,12 +115,12 @@ export function Tasks({ app, close }: { app: Workspace; close: () => void }) {
           <>
             <button
               className="icon"
-              disabled={busy}
+              disabled={busy || (!view && !error)}
               aria-label={t.refresh}
               title={t.refresh}
               onClick={() => void request("list")}
             >
-              <RefreshCw />
+              <RefreshCw className={!view && !error ? "spin" : undefined} />
             </button>
             <button
               className="secondary"
@@ -229,11 +229,36 @@ export function Tasks({ app, close }: { app: Workspace; close: () => void }) {
             </div>
           </form>
         </div>
-      ) : !view?.items.length ? (
+      ) : !view ? (
+        <div
+          className="workspace-view task-view"
+          role="status"
+          aria-busy="true"
+          aria-label={t.working}
+        >
+          <div className="file-list">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton-stack" style={{ padding: "8px 10px", gap: 6 }}>
+                <span
+                  className="skeleton"
+                  style={{ width: i % 2 === 0 ? "70%" : "58%", height: 13 }}
+                />
+                <span className="skeleton" style={{ width: "46%", height: 11 }} />
+              </div>
+            ))}
+          </div>
+          <div className="compare skeleton-stack">
+            <span className="skeleton" style={{ width: "38%", height: 16 }} />
+            <span className="skeleton" style={{ width: "62%", height: 12 }} />
+            <span className="skeleton" style={{ width: "88%", height: 12 }} />
+            <span className="skeleton" style={{ width: "74%", height: 12 }} />
+          </div>
+        </div>
+      ) : !view.items.length ? (
         <div className="empty-work">
           <div className="task-empty">
             <CalendarClock />
-            <h3>{view ? t.taskEmpty : t.working}</h3>
+            <h3>{t.taskEmpty}</h3>
             <p>{canCreate ? t.taskDetails : t.taskSetup}</p>
           </div>
         </div>

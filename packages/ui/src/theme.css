@@ -21,6 +21,7 @@
   --color-muted: var(--color-hover);
   --color-muted-foreground: var(--color-secondary);
   --color-destructive: var(--color-accent);
+  --color-destructive-soft: color-mix(in srgb, var(--color-accent) 12%, transparent);
   --color-border: color-mix(in srgb, var(--color-ink) 23%, transparent);
   --color-input: color-mix(in srgb, var(--color-ink) 38%, transparent);
   --color-ring: var(--color-accent);

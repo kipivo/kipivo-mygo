@@ -5,6 +5,7 @@ import type {
   Viewer,
 } from "@kipivo/contract/api";
 import { type AccountError, useTranslations } from "@kipivo/i18n/web";
+import { Badge, Skeleton } from "@kipivo/ui";
 import { Link } from "@tanstack/react-router";
 import { isDesktopSession } from "../account/session-utils.js";
 import type { AccountTab } from "./account-dialog.js";
@@ -53,13 +54,14 @@ export function ConsoleOverview({
           </h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-secondary">
             <span className="wrap-anywhere">{viewer.email}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-secondary">
-              <span
-                className={`size-1.5 rounded-full ${viewer.emailVerified ? "bg-emerald-500" : "bg-amber-500"}`}
-                aria-hidden="true"
-              />
+            <Badge
+              tone={viewer.emailVerified ? "success" : "warning"}
+              size="md"
+              dot
+              className="rounded-full"
+            >
               {viewer.emailVerified ? t("auth.emailVerified") : t("auth.emailUnverified")}
-            </span>
+            </Badge>
             {!viewer.emailVerified && capabilities.email && (
               <button
                 type="button"
@@ -84,25 +86,25 @@ export function ConsoleOverview({
       <section className="web-card mt-6 grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <div className="px-5 py-4 sm:px-6">
           <p className="text-xs font-medium text-secondary">{t("console.metricDesktop")}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-            {sessionsLoading ? "—" : desktopCount}
-          </p>
+          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
+            {sessionsLoading ? <Skeleton width={32} height={24} radius={6} /> : desktopCount}
+          </div>
           <p className="mt-0.5 text-xs text-secondary">
             {t("console.metricDesktopSub", { count: desktopCount })}
           </p>
         </div>
         <div className="px-5 py-4 sm:px-6">
           <p className="text-xs font-medium text-secondary">{t("console.metricSessions")}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-            {sessionsLoading ? "—" : sessions.length}
-          </p>
+          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
+            {sessionsLoading ? <Skeleton width={32} height={24} radius={6} /> : sessions.length}
+          </div>
           <p className="mt-0.5 text-xs text-secondary">{t("console.metricSessionsSub")}</p>
         </div>
         <div className="px-5 py-4 sm:px-6">
           <p className="text-xs font-medium text-secondary">{t("console.metricAuth")}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
+          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
             {accountsCount}
-          </p>
+          </div>
           <p className="mt-0.5 text-xs text-secondary">
             {viewer.hasPassword
               ? t("console.metricAuthPasswordSet")

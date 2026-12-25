@@ -6,7 +6,7 @@ import type {
   Viewer,
 } from "@kipivo/contract/api";
 import { type AccountError, usePreferences, useTranslations } from "@kipivo/i18n/web";
-import { Button, KipivoIcon } from "@kipivo/ui";
+import { Button, KipivoIcon, Loading, LoadingRows, Skeleton, StatusBanner } from "@kipivo/ui";
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { WebPreferences } from "../../components/web-preferences.js";
@@ -304,51 +304,53 @@ export function ConsolePage({
               </Button>
             </div>
           ) : !viewer ? (
-            <div aria-busy="true" className="grid gap-6">
-              <p role="status" className="sr-only">
-                {t("console.loading")}
-              </p>
-              <div className="grid gap-2">
-                <div className="h-8 w-52 max-w-full animate-pulse rounded-lg bg-hover" />
-                <div className="h-4 w-64 max-w-full animate-pulse rounded bg-hover" />
+            <Loading label={t("console.loading")} className="grid gap-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="grid gap-2">
+                  <Skeleton width="14rem" height={30} radius={8} />
+                  <Skeleton width="18rem" height={16} radius={6} />
+                </div>
+                <Skeleton width="9rem" height={38} radius={999} />
               </div>
-              <div className="web-card h-24 animate-pulse" />
-              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="web-card h-72 animate-pulse" />
+              <div className="web-card grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                {[0, 1, 2].map((index) => (
+                  <div key={index} className="grid gap-2 px-5 py-4 sm:px-6">
+                    <Skeleton width="6rem" height={12} radius={4} />
+                    <Skeleton width="3rem" height={28} radius={6} />
+                    <Skeleton width="9rem" height={12} radius={4} />
+                  </div>
+                ))}
+              </div>
+              <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="web-card px-5 py-2 sm:px-6">
+                  <LoadingRows label={t("account.sessionsLoading")} rows={3} />
+                </div>
                 <div className="grid gap-6">
-                  <div className="web-card h-44 animate-pulse" />
-                  <div className="web-card h-44 animate-pulse" />
+                  <div className="web-card grid gap-3 p-5 sm:p-6">
+                    <Skeleton width="8rem" height={16} radius={6} />
+                    <Skeleton width="100%" height={12} radius={4} />
+                    <Skeleton width="100%" height={40} radius={12} />
+                    <Skeleton width="100%" height={38} radius={12} />
+                  </div>
+                  <div className="web-card grid gap-3 p-5">
+                    <Skeleton width="9rem" height={16} radius={6} />
+                    <Skeleton width="100%" height={32} radius={8} />
+                    <Skeleton width="100%" height={32} radius={8} />
+                  </div>
                 </div>
               </div>
-            </div>
+            </Loading>
           ) : (
             <>
               {/* Inline status / error banners */}
               {(topError || (verified && viewer.emailVerified) || verifySent) && (
                 <div className="mb-5 grid gap-2">
-                  {topError && (
-                    <p
-                      role="alert"
-                      className="rounded-xl border border-destructive/30 bg-destructive/8 px-4 py-2.5 text-sm text-destructive"
-                    >
-                      {t(`error.${topError}`)}
-                    </p>
-                  )}
+                  {topError && <StatusBanner tone="error">{t(`error.${topError}`)}</StatusBanner>}
                   {verified && viewer.emailVerified && (
-                    <p
-                      role="status"
-                      className="rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-4 py-2.5 text-sm text-ink"
-                    >
-                      {t("auth.verifySuccess")}
-                    </p>
+                    <StatusBanner tone="success">{t("auth.verifySuccess")}</StatusBanner>
                   )}
                   {verifySent && (
-                    <p
-                      role="status"
-                      className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-secondary"
-                    >
-                      {t("auth.verificationSent")}
-                    </p>
+                    <StatusBanner tone="info">{t("auth.verificationSent")}</StatusBanner>
                   )}
                 </div>
               )}
