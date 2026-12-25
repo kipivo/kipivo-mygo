@@ -1,0 +1,33 @@
+apps/desktop/window_boundary_test.go
+  s_5f30390b9784f5::t_5bb4ea3ab99a6b 32-40,55-58,74-76
+package.json
+  s_5f30390b9784f5::t_573b91df39fee6 36,48
+packages/ui/src/theme.css
+  s_5f30390b9784f5::t_b2f978d1b208a9 4-7,21,24-26,31,33,35-37,41-43,45,47-48
+scripts/commands/check.mjs
+  s_5f30390b9784f5::t_0f8be9000b54f1 58-67
+scripts/workspace/check.mjs
+  s_5f30390b9784f5::t_5bfc1cbc014d0f 21
+scripts/workspace/doc-links.mjs
+  s_5f30390b9784f5::t_d0d9d856b64715 1-109
+scripts/workspace/doc-links.test.mjs
+  s_5f30390b9784f5::t_2b45311ca81b36 1-37
+tests/web.spec.ts
+  s_5f30390b9784f5::t_f580463ba0535d 536-545,689-693,700-706
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "f3cd19f589d905b0677268a0abdacfcd5c691582",
+  "prompts": {},
+  "sessions": {
+    "s_5f30390b9784f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ab22-a91b-7621-926a-b6b4e90a5f04",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
