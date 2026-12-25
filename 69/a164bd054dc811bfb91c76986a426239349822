@@ -1,0 +1,21 @@
+.github/workflows/ci.yml
+  s_4d5092d357e491::t_af87a6633c8cbf 129
+docs/services/database-and-api.md
+  s_4d5092d357e491::t_af87a6633c8cbf 46-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "69a164bd054dc811bfb91c76986a426239349822",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
