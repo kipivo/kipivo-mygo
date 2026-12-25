@@ -1,0 +1,23 @@
+scripts/workspace/check.test.mjs
+  s_4d5092d357e491::t_b7f29ed961711d 1-62
+scripts/cli.mjs
+  s_4d5092d357e491::t_b7f29ed961711d 28,38,89-90
+scripts/workspace/check.mjs
+  s_4d5092d357e491::t_b7f29ed961711d 1-2,4-30,33-34,37-47,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "0695f209d188151191e9f5d8a00b168a4a724d48",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
