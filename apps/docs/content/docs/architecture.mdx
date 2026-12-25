@@ -1,0 +1,25 @@
+---
+title: Architecture
+description: Runtime ownership and security boundaries in Kipivo MyGo.
+---
+
+# Architecture
+
+The workspace keeps the browser, service and native boundaries explicit.
+
+## Desktop
+
+The Go host owns workspace revisions, permissions, process lifetime, native dialogs and patch approval. It invokes kipivo-core as an independent Rust executable over a subprocess boundary. The Go host and all desktop builds use CGO_ENABLED=0.
+
+## Services
+
+The API, web and docs apps use Nitro's Bun preset. The Relay is a standalone Bun WebSocket service. The package @kipivo/rpc contains the typed client, server procedures and OpenAPI handlers. The package @kipivo/contract remains the public API contract.
+
+## Linux
+
+Linux is CLI-only for the desktop product. Web, API, Relay and CI jobs remain available on Linux independently of desktop packaging.
+
+<Callout type="warn" title="Keep the boundaries narrow">
+  Browser code imports @kipivo/rpc/client. Only the API application imports @kipivo/rpc/server,
+  which can access authentication, database and relay credentials.
+</Callout>

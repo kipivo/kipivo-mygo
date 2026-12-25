@@ -10,6 +10,7 @@ import { isRouteHandlerImport } from "./web.mjs";
 const dependencies = {
   "apps/api": ["auth", "contract", "db", "rpc"],
   "apps/desktop": ["agent"],
+  "apps/docs": [],
   "apps/relay": ["protocol"],
   "apps/web": ["auth", "contract", "i18n", "rpc", "ui"],
   "packages/agent": [],

@@ -43,9 +43,11 @@ Use [the environment template](../../.env.example) for a separately managed data
 
 Review the migration SQL and confirm the database target before running `bun run db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
 
-### Railway API deployment
+### Railway deployments
 
 Build the API service from the repository root with [docker/Dockerfile.api](../../docker/Dockerfile.api). Set its pre-deploy command to `bun packages/db/src/migrate.mjs` and its health check path to `/api/health`. Leave the start command unset so Railway uses the image's `CMD`.
+
+Build the public documentation service from the repository root with [docker/Dockerfile.docs](../../docker/Dockerfile.docs). Set its health check path to `/`, expose port `3200`, and leave the start command unset so Railway uses the image's `CMD`. The docs service has no database, authentication or API dependency and can be deployed independently of the API and web services.
 
 Bun runs the bundled migration entry point and reads the Drizzle migrations under `/app/packages/db`. In a checkout, `bun run db:migrate` runs the TypeScript source directly. Keep the pre-deploy command in sync with the runtime image when rolling back across runtime versions.
 

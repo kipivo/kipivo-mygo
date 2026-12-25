@@ -1,0 +1,40 @@
+---
+title: Services
+description: Deploy the Bun service images and database migrations.
+---
+
+# Services
+
+The production service images use oven/bun:1.5.0-slim.
+
+## API
+
+Build the API image with docker/Dockerfile.api. Railway runs the migration bundle before the API starts:
+
+```sh
+bun packages/db/src/migrate.mjs
+```
+
+The health check is /api/health.
+
+## Web
+
+The Web image uses docker/Dockerfile.web and serves the Nitro output on port 3100. It forwards browser API requests to the API service through API_UPSTREAM_URL.
+
+## Docs
+
+The Docs image uses docker/Dockerfile.docs and serves the Fumadocs MDX site on port 3200. It is public and has no database, authentication or API dependency.
+
+## Relay
+
+The Relay image uses docker/Dockerfile.relay and exposes /health on port 3102. It uses Bun's WebSocket implementation and bearer ticket authentication.
+
+## Database
+
+Run migrations only against an explicitly selected PostgreSQL database:
+
+```sh
+DATABASE_URL=postgresql://... bun run db:migrate
+```
+
+The migration command is idempotent and is also exercised in the production browser test job.

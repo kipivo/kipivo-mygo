@@ -1,0 +1,21 @@
+---
+title: Kipivo MyGo
+description: Documentation for the Kipivo MyGo workspace, desktop host, services and CLI.
+---
+
+# Kipivo MyGo
+
+Kipivo MyGo is a local-first coding agent with a web console, API services and native desktop clients.
+
+This documentation covers the workspace architecture, service boundaries and the supported development workflow.
+
+## Choose a path
+
+- **Getting started** explains the local toolchain and the first development commands.
+- **Architecture** describes the Go desktop host, the Rust helper and the service boundaries.
+- **Services** documents the Bun API, Web, Docs, Relay and database migration runtime.
+
+<Callout type="info" title="Runtime policy">
+  The API, Web, Docs, Relay and database migrations run on the pinned Bun runtime. Desktop Go builds
+  keep CGO_ENABLED=0, and Linux remains CLI-only.
+</Callout>

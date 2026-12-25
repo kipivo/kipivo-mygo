@@ -4,9 +4,9 @@ Kipivo MyGo is a full-stack monorepo combining the web/API/relay services with a
 
 ## Service runtimes
 
-The API and web app use Nitro's Bun preset. Bun runs Vite for local development and production builds. The relay is a standalone Bun bundle using Bun's WebSocket compatibility layer. The service images build and run on the pinned Bun release. Node.js 24 remains a development dependency for workspace automation, Vitest, Playwright and desktop tooling.
+The API, web app and documentation app use Nitro's Bun preset. Bun runs Vite for local development and production builds. The relay is a standalone Bun bundle using Bun's WebSocket compatibility layer. The service images build and run on the pinned Bun release. Node.js 24 remains a development dependency for workspace automation, Vitest, Playwright and desktop tooling.
 
-The API image includes a separate Bun migration bundle and its SQL files. Run it as a [pre-deploy step](./docs/services/database-and-api.md#railway-api-deployment) against the selected database. API startup checks connectivity without changing the schema.
+The API image includes a separate Bun migration bundle and its SQL files. Run it as a [pre-deploy step](./docs/services/database-and-api.md#railway-deployments) against the selected database. API startup checks connectivity without changing the schema.
 
 ## Workspace Units
 
@@ -14,6 +14,7 @@ The API image includes a separate Bun migration bundle and its SQL files. Run it
 | ------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `apps/api`          | Hono + Nitro + oRPC (RPC + OpenAPI REST/spec) API and Better Auth server          | `@kipivo/auth/server`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/db`, `@kipivo/rpc/server`                     |
 | `apps/web`          | TanStack Start web app and account views                                          | `@kipivo/auth/client`, `@kipivo/auth/proxy`, `@kipivo/contract/api`, `@kipivo/i18n/web`, `@kipivo/rpc/client`, `@kipivo/ui` |
+| `apps/docs`         | TanStack Start + Fumadocs MDX public documentation site                           | None                                                                                                                        |
 | `apps/relay`        | WebSocket relay service                                                           | `@kipivo/protocol`                                                                                                          |
 | `apps/desktop`      | MyGo desktop entry, React WebView and desktop packaging                           | `@kipivo/agent/worker` in the desktop build only                                                                            |
 | `internal/`         | Go packages for the window, native tray UI, host, diff, agent events and browser  | Imported by `apps/desktop` under root `go.mod`                                                                              |

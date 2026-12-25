@@ -24,7 +24,7 @@ Start with the root [package.json](../../package.json), [bunfig.toml](../../bunf
 
 ## Build cache and hooks
 
-- Keep API, web, relay and database migrations on the pinned Bun runtime. Run Vite with `bun --bun` for both Nitro services. Check [the Railway migration command](../../docs/services/database-and-api.md#railway-api-deployment) whenever the API image changes.
+- Keep API, web, docs, relay and database migrations on the pinned Bun runtime. Run Vite with `bun --bun` for Nitro services. Check [the Railway migration command](../../docs/services/database-and-api.md#railway-deployments) whenever a service image changes.
 - Check [turbo.json](../../turbo.json) and [scripts/workspace/turbo.mjs](../../scripts/workspace/turbo.mjs) together. Include all inputs that change output, including assets outside the package.
 - Validate hooks with `bun x --no-install lefthook validate` and install them with `bun x --no-install lefthook install`. Pre-commit checks staged files. Pre-push runs `bun run check`.
 - When changing scripts or workflows, review [lefthook.yml](../../lefthook.yml), [.github/workflows/ci.yml](../../.github/workflows/ci.yml), and [.github/workflows/release.yml](../../.github/workflows/release.yml) together. Use the [verification matrix](../../AGENTS.md#verification) for affected consumers.

@@ -1,0 +1,37 @@
+---
+title: Getting started
+description: Install the toolchain and run the Kipivo MyGo workspace.
+---
+
+# Getting started
+
+Use the pinned versions from mise.toml or the versions declared in the root package.json.
+
+## Install dependencies
+
+```sh
+bun install
+```
+
+The workspace uses Bun for service development and builds. Node.js 24 remains part of the development toolchain for Vitest, Playwright and desktop automation.
+
+## Start the services
+
+```sh
+bun run dev:api
+bun run dev:web
+bun run dev:docs
+bun run dev:relay
+```
+
+The web app uses the API proxy on port 3100 and the API listens on port 3101 by default.
+The docs app runs independently on port 3200.
+
+## Run the checks
+
+```sh
+bun run check
+bun run check:all
+```
+
+Use bun run check:all before changing native desktop or packaging code. It includes the Go and Rust desktop checks.

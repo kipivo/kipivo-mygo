@@ -13,7 +13,12 @@
       "inputs": ["src/routes/**", "package.json", "tsr.config.json"],
       "outputs": ["src/routeTree.gen.ts"]
     },
+    "docs#generate": {
+      "inputs": ["src/routes/**", "package.json", "tsr.config.json"],
+      "outputs": ["src/routeTree.gen.ts"]
+    },
     "web#typecheck": { "dependsOn": ["^typecheck", "generate"] },
+    "docs#typecheck": { "dependsOn": ["^typecheck", "generate"] },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".output/**"]
@@ -26,6 +31,11 @@
     "web#build": {
       "dependsOn": ["^build", "generate"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/assets/brand/web/**"],
+      "outputs": [".output/**"]
+    },
+    "docs#build": {
+      "dependsOn": ["^build", "generate"],
+      "inputs": ["$TURBO_DEFAULT$", "content/**", "source.config.ts"],
       "outputs": [".output/**"]
     },
     "test": { "cache": false },

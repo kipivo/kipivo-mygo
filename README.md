@@ -18,6 +18,7 @@ The desktop app supports macOS (Apple silicon and Intel) and Windows x64. Linux 
 | `internal/{window,ui,host,diff,browser}`                    | Root Go module packages for windowing, native tray UI, desktop host, pure Go diff engine, and isolated Chrome browser |
 | `apps/web`                                                  | TanStack Start web application and account views                                                                      |
 | `apps/api`                                                  | Hono + Nitro + oRPC API server and Better Auth backend                                                                |
+| `apps/docs`                                                 | TanStack Start + Fumadocs MDX documentation site                                                                      |
 | `apps/relay`                                                | WebSocket relay server                                                                                                |
 | `packages/{auth,contract,db,i18n,protocol,rpc,tsconfig,ui}` | Shared TypeScript packages for web, API, and relay                                                                    |
 | `crates/core`                                               | Bundled Rust helper (`kipivo-core`) for read-only Git, macOS Seatbelt and Tree-sitter                                 |
@@ -81,7 +82,7 @@ Switching accounts clears drafts, grants, active projects and terminal tabs. If 
 
 ## Develop
 
-The API, web app, relay and database migrations run on Bun 1.5.0. Their production images use Bun throughout. Node.js 24 is still required for workspace tools, tests and desktop automation. See [the API deployment guide](./docs/services/database-and-api.md#railway-api-deployment) for the packaged migration command.
+The API, web app, documentation site, relay and database migrations run on Bun 1.5.0. Their production images use Bun throughout. Node.js 24 is still required for workspace tools, tests and desktop automation. See [the service deployment guide](./docs/services/database-and-api.md#railway-deployments) for Railway settings.
 
 Use macOS with Xcode Command Line Tools, Go 1.27.3, Node.js 24.24.0, Bun 1.5.0 and a Rust toolchain with Cargo. Install the Rust target matching Node's architecture (`aarch64-apple-darwin` or `x86_64-apple-darwin`). Desktop commands build the Go host with CGO disabled and ignore settings from `go env -w` and parent Go workspaces. Export any required Go cache or proxy settings in your shell.
 
@@ -102,6 +103,8 @@ Run `bun run --filter @kipivo/agent test` to test the Pi worker without building
 | `bun run dev:desktop`        | Start the MyGo desktop app with Vite Fast Refresh and live worker rebuilds.                                                                     |
 | `bun run dev:web`            | Start `apps/web` and `apps/api` together for local full-stack development.                                                                      |
 | `bun run dev:api` / `:relay` | Start the API or WebSocket relay individually.                                                                                                  |
+| `bun run dev:docs`           | Start the Fumadocs documentation site on `http://127.0.0.1:3200`.                                                                               |
+| `bun run start:docs`         | Serve the built documentation site with Nitro's Bun output.                                                                                     |
 | `bun run clean`              | Clean build outputs and runtime caches (pass `-- --deep` to also remove Rust `target/`, Playwright `.cache/`, and desktop download caches).     |
 | `bun run check`              | Check lint, formatting, architecture boundaries, Drizzle migrations, workspace TypeScript, all JS/TS tests, and builds.                         |
 | `bun run check:all`          | Run `bun run check` plus desktop Go/Rust checks (`gofmt`, bindings verification, `go vet -tags=e2e`, `go test -race`, `cargo fmt/clippy/test`). |
