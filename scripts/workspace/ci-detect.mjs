@@ -1,10 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const defaultRoot = path.resolve(import.meta.dirname, "../..");
-
-// Mirrors the desktop change-detection list in .github/workflows/ci.yml.
-export const DESKTOP_WATCH_PREFIXES = [
+const desktopPaths = [
   "apps/desktop/",
   "crates/",
   "internal/",
@@ -12,52 +10,38 @@ export const DESKTOP_WATCH_PREFIXES = [
   "packages/tsconfig/",
   "scripts/architecture-checks/",
   "scripts/workspace/",
+  "scripts/cli.mjs",
   "tests/fixtures/",
   ".github/actions/setup-workspace/",
   ".github/workflows/",
-];
-
-export const DESKTOP_WATCH_FILES = new Set([
-  "Cargo.toml",
-  "Cargo.lock",
-  "go.mod",
-  "go.sum",
+  "Cargo.*",
+  "go.*",
   "package.json",
   "bun.lock",
   "bunfig.toml",
-  "scripts/cli.mjs",
   "turbo.json",
   "mise.toml",
-]);
-
-export function shouldRunDesktopChecks(changedFiles) {
-  for (const raw of changedFiles) {
-    const file = raw.replaceAll("\\", "/").replace(/^\.\//, "");
-    if (!file) continue;
-    if (DESKTOP_WATCH_FILES.has(file)) return true;
-    if (DESKTOP_WATCH_PREFIXES.some((prefix) => file.startsWith(prefix))) return true;
-  }
-  return false;
-}
+];
 
 export function detectDesktopChanges({ root = defaultRoot, base, head = "HEAD" } = {}) {
-  if (!base) return { desktop: true, reason: "no-base", changed: [] };
-  try {
-    execFileSync("git", ["cat-file", "-e", `${base}^{commit}`], {
-      cwd: root,
-      stdio: "ignore",
-    });
-  } catch {
-    return { desktop: true, reason: "unknown-base", changed: [] };
-  }
-  const output = execFileSync("git", ["diff", "--name-only", base, head], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  const changed = output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const desktop = shouldRunDesktopChecks(changed);
-  return { desktop, reason: desktop ? "matched" : "unchanged", changed };
+  if (!base) return { desktop: true, reason: "no-base" };
+  // Filter in Git so both sides of a move count, independent of path quoting and diff size.
+  const { status, error } = spawnSync(
+    "git",
+    [
+      "diff",
+      "--quiet",
+      "--no-renames",
+      "--end-of-options",
+      `${base}^{commit}`,
+      `${head}^{commit}`,
+      "--",
+      ...desktopPaths,
+    ],
+    { cwd: root, stdio: "ignore" },
+  );
+  if (error) throw error;
+  if (status === 0) return { desktop: false, reason: "unchanged" };
+  // New or rewritten branches may not have a reachable base. Check them in full.
+  return { desktop: true, reason: status === 1 ? "matched" : "unknown-revision" };
 }

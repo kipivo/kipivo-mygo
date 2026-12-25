@@ -105,7 +105,7 @@ Run `bun run --filter @kipivo/agent test` to test the Pi worker without building
 | `bun run check:all`          | Run `bun run check` plus desktop Go/Rust checks (`gofmt`, bindings verification, `go vet -tags=e2e`, `go test -race`, `cargo fmt/clippy/test`). |
 | `bun run test:e2e`           | Run Playwright browser end-to-end tests against `apps/web` and `apps/api` (`bun run cli browser install` installs Chromium).                    |
 | `bun run build:desktop`      | Build and verify the signed app, ZIP and matching `.release.json` under `apps/desktop/dist/`.                                                   |
-| `bun run cli desktop <cmd>`  | Run desktop-specific tasks (`generate`, `dev-host`, `e2e`, `verify-bundle`, `smoke`, `integrations`, `check-host`, `runtime`, `bench-host`).    |
+| `bun run cli desktop <cmd>`  | Run a desktop task such as `build-agent`, `runtime` or `dev --test`. See `bun run cli desktop --help` for the full list.                        |
 
 For optional CLI checks, pass installed executable paths:
 

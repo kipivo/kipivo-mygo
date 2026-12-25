@@ -31,25 +31,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: ./.github/actions/setup-workspace
       - name: Detect desktop changes
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          # Compare the tested merge with its PR base, or the full range of a push.
-          # Manual runs and new or rewritten branches without a base get all checks.
-          desktop=true
-          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null &&
-            git diff --quiet "$BASE" HEAD -- \
-              apps/desktop/ crates/ internal/ packages/agent/ packages/tsconfig/ \
-              scripts/architecture-checks/ scripts/workspace/ scripts/cli.mjs \
-              tests/fixtures/ \
-              .github/actions/setup-workspace/ .github/workflows/ \
-              'Cargo.*' 'go.*' package.json bun.lock bunfig.toml turbo.json mise.toml; then
-            desktop=false
-          fi
-          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-workspace
+        run: bun run cli ci detect-desktop --base="$BASE" --github-output
       - run: bun run check
 
   windows:

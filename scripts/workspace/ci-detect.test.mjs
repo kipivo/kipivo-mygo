@@ -1,53 +1,87 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { shouldRunDesktopChecks } from "./ci-detect.mjs";
+import { detectDesktopChanges } from "./ci-detect.mjs";
 
-const repoRoot = path.resolve(import.meta.dirname, "../..");
-
-test("detects desktop-relevant file paths across Go, Rust, desktop, and root manifests", () => {
-  assert.equal(shouldRunDesktopChecks(["apps/web/src/routes/index.tsx"]), false);
-  assert.equal(
-    shouldRunDesktopChecks(["apps/api/src/routes/orpc.ts", "docs/desktop/architecture.md"]),
-    false,
+test("local and CI detection use the same command after installing its dependencies", () => {
+  const workflow = parseYaml(
+    readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8"),
   );
-  assert.equal(shouldRunDesktopChecks(["internal/diff/diff.go"]), true);
-  assert.equal(shouldRunDesktopChecks(["crates/core/src/git.rs"]), true);
-  assert.equal(shouldRunDesktopChecks(["packages/agent/src/providers.ts"]), true);
-  assert.equal(shouldRunDesktopChecks(["apps/desktop/src/main.tsx"]), true);
-  assert.equal(shouldRunDesktopChecks(["go.mod"]), true);
-  assert.equal(shouldRunDesktopChecks(["scripts/cli.mjs"]), true);
-  assert.equal(shouldRunDesktopChecks(["scripts/workspace/check.mjs"]), true);
+  const steps = workflow.jobs.check.steps;
+  const setup = steps.findIndex((step) => step.uses === "./.github/actions/setup-workspace");
+  const changes = steps.findIndex((step) => step.id === "changes");
+  assert(setup >= 0 && setup < changes);
+  assert.equal(steps[changes].run, 'bun run cli ci detect-desktop --base="$BASE" --github-output');
 });
 
-test("stays in sync with the desktop change-detection pathspecs in .github/workflows/ci.yml", () => {
-  const workflow = parseYaml(readFileSync(path.join(repoRoot, ".github/workflows/ci.yml"), "utf8"));
-  const step = workflow.jobs?.check?.steps?.find((item) => item.id === "changes");
-  assert(step?.run, "Could not locate desktop change-detection step in ci.yml");
-  const match = step.run.match(/git diff --quiet "\$BASE" HEAD -- \\\n([\s\S]+?);\s*then/);
-  assert(match, "Could not locate git diff pathspecs in ci.yml changes step");
-  const tokens = match[1]
-    .replaceAll("\\\n", " ")
-    .split(/\s+/)
-    .map((token) => token.replace(/^'|'$/g, ""))
-    .filter(Boolean);
-  assert(tokens.length > 0);
-  for (const token of tokens) {
-    if (token === "Cargo.*") {
-      assert.equal(shouldRunDesktopChecks(["Cargo.toml"]), true);
-      assert.equal(shouldRunDesktopChecks(["Cargo.lock"]), true);
-    } else if (token === "go.*") {
-      assert.equal(shouldRunDesktopChecks(["go.mod"]), true);
-      assert.equal(shouldRunDesktopChecks(["go.sum"]), true);
-    } else {
-      const sample = token.endsWith("/") ? `${token}sample.txt` : token;
-      assert.equal(
-        shouldRunDesktopChecks([sample]),
-        true,
-        `ci-detect.mjs must match ci.yml watch entry "${token}"`,
-      );
-    }
+test("unavailable comparison bases retain desktop checks", () => {
+  for (const base of ["", "0".repeat(40), "unknown-branch-for-kipivo-test"]) {
+    assert.equal(detectDesktopChanges({ base }).desktop, true);
+  }
+});
+
+test("desktop detection handles path moves, non-ASCII names and explicit revisions", (t) => {
+  for (const key of [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+  ]) {
+    vi.stubEnv(key, undefined);
+  }
+  const root = mkdtempSync(path.join(tmpdir(), "kipivo-ci-"));
+  t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
+  git("init", "--quiet");
+  function commit() {
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.invalid",
+      "-c",
+      "core.hooksPath=disabled",
+      "commit",
+      "--no-gpg-sign",
+      "-qm",
+      "fixture",
+    );
+  }
+  const file = (name) => {
+    const target = path.join(root, name);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, "fixture");
+  };
+  file("README.md");
+  commit();
+  file("apps/web/routes.ts");
+  commit();
+  const changed = (head = "HEAD") => detectDesktopChanges({ root, base: head + "^", head }).desktop;
+  assert.equal(changed(), false);
+  file("apps/desktop/入口.ts");
+  commit();
+  assert.equal(changed(), true);
+  renameSync(path.join(root, "apps/desktop/入口.ts"), path.join(root, "notes.md"));
+  commit();
+  assert.equal(changed(), true);
+  assert.equal(changed("HEAD~2"), false);
+  for (const name of [
+    "internal/diff/diff.go",
+    "crates/core/src/git.rs",
+    "packages/agent/src/providers.ts",
+    "scripts/cli.mjs",
+    "scripts/workspace/check.mjs",
+    "go.mod",
+    "Cargo.lock",
+  ]) {
+    file(name);
+    commit();
+    assert.equal(changed(), true, name);
   }
 });
