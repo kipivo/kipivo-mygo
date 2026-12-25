@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
@@ -69,7 +69,7 @@ jobs:
       - name: Upload desktop archive
         id: upload
         if: github.event_name == 'push' || inputs.package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kipivo-mygo-${{ runner.os == 'Windows' && 'windows' || 'macos' }}-${{ runner.arch }}
           path: |
@@ -86,7 +86,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           merge-multiple: true

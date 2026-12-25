@@ -1,8 +1,10 @@
-use std::env;
-use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
+use std::path::Path;
+use std::path::PathBuf;
 
 use crate::paths::{canonical_root, resolve_inside_dir, validate_no_control};
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct ExecOptions {
     pub root: PathBuf,
     pub cwd: PathBuf,
@@ -97,6 +99,7 @@ pub fn parse_exec_args(args: &[String]) -> Result<ExecOptions, String> {
     })
 }
 
+#[cfg(target_os = "macos")]
 fn sbpl_escape(path: &Path) -> Result<String, String> {
     let text = path
         .to_str()
@@ -113,6 +116,7 @@ fn sbpl_escape(path: &Path) -> Result<String, String> {
     Ok(out)
 }
 
+#[cfg(target_os = "macos")]
 pub fn build_seatbelt_profile(opts: &ExecOptions) -> Result<String, String> {
     let root = sbpl_escape(&opts.root)?;
     let mut rules = String::new();
@@ -202,6 +206,7 @@ pub fn build_seatbelt_profile(opts: &ExecOptions) -> Result<String, String> {
 
 #[cfg(target_os = "macos")]
 pub fn run_exec(opts: ExecOptions) -> Result<(), String> {
+    use std::env;
     use std::os::unix::process::CommandExt;
     use std::process::Command;
 
@@ -225,6 +230,7 @@ pub fn run_exec(_opts: ExecOptions) -> Result<(), String> {
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
+    use std::env;
     use std::fs;
     use std::net::TcpListener;
     use std::process::Command;

@@ -144,12 +144,12 @@ fn reads_head_and_filters_untracked_files_without_a_git_executable() {
 #[test]
 fn bounds_head_before_writing_any_output() {
     let f = Fixture::new("limits");
-    f.write("nul", b"x\0y");
+    f.write("nul-byte", b"x\0y");
     f.write("invalid", [0xff]);
     f.write("too-many", "\n".repeat(3501));
     f.write("too-large", vec![b'x'; 256 * 1024 + 1]);
     f.write("limit", vec![b'x'; 256 * 1024]);
-    let files = ["nul", "invalid", "too-many", "too-large", "limit"];
+    let files = ["nul-byte", "invalid", "too-many", "too-large", "limit"];
     f.commit(&files);
     for name in files {
         f.write(name, "new");

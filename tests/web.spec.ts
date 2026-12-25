@@ -3,14 +3,32 @@ import { withinAuthLimit } from "./auth-window.js";
 
 test.use({ locale: "en-US" });
 
+async function submitEmailAuth(
+  page: Page,
+  path: "sign-in" | "sign-up",
+  trigger: () => Promise<unknown>,
+) {
+  return withinAuthLimit(async () => {
+    const posted = page.waitForResponse(`**/api/auth/${path}/email`);
+    await trigger();
+    return posted;
+  });
+}
+
 async function changeLanguage(
   page: Page,
   language: "en" | "zh-CN",
   surface: "account" | "landing" | "console" = "account",
 ) {
   const chinese = language === "zh-CN";
-  await page.getByRole("button", { name: /^(Language|语言)$/ }).click();
-  await page.getByRole("menuitemradio", { name: chinese ? "简体中文" : "English" }).click();
+  const trigger = page.getByRole("button", { name: /^(Language|语言)$/ });
+  const item = page.getByRole("menuitemradio", { name: chinese ? "简体中文" : "English" });
+  await expect(async () => {
+    if (!(await item.isVisible())) {
+      await trigger.click();
+    }
+    await item.click({ timeout: 2000 });
+  }).toPass({ timeout: 10_000 });
   await expect(page.locator("html")).toHaveAttribute("lang", language);
   const title =
     surface === "landing"
@@ -144,7 +162,7 @@ test("a new account survives reload and can sign out and sign back in", async ({
   await page.getByLabel("Name", { exact: true }).fill("Ada");
   await emailField.fill(email);
   await passwordField.fill(password);
-  await create.click();
+  expect((await submitEmailAuth(page, "sign-up", () => create.click())).status()).toBe(200);
   await expect(page).toHaveURL(/\/console$/);
   await expect(page).toHaveTitle("Kipivo Console");
   await expect(welcome).toBeVisible();
@@ -171,13 +189,19 @@ test("a new account survives reload and can sign out and sign back in", async ({
 
   await emailField.fill(email);
   await passwordField.fill("incorrect-password");
-  await signIn.click();
+  await submitEmailAuth(page, "sign-in", () => signIn.click());
   await expect(page.getByRole("alert")).toContainText("email or password is incorrect");
   await changeLanguage(page, "zh-CN");
   await expect(page.getByRole("alert")).toContainText("邮箱或密码不正确");
   await expect(page.getByLabel("邮箱", { exact: true })).toHaveValue(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "登录", exact: true }).click();
+  expect(
+    (
+      await submitEmailAuth(page, "sign-in", () =>
+        page.getByRole("button", { name: "登录", exact: true }).click(),
+      )
+    ).status(),
+  ).toBe(200);
   await expect(page).toHaveURL(/\/console$/);
   const greeting = page.getByRole("heading", { name: "欢迎，Ada" });
   await expect(greeting).toBeVisible();
@@ -209,7 +233,9 @@ test("a new account survives reload and can sign out and sign back in", async ({
   await page.getByRole("button", { name: "打开账号设置" }).click();
   await expect(page.getByRole("dialog", { name: "账号设置" })).toBeVisible();
   await page.getByRole("button", { name: "退出登录" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "账号设置" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "登录 Kipivo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录", exact: true })).toBeEnabled();
   await expect(page.getByRole("alert")).toContainText("无法确认服务器上的会话");
   await changeLanguage(page, "en");
   await expect(page.getByRole("alert")).toContainText("Server sign-out couldn’t be confirmed");
@@ -461,11 +487,12 @@ test("a desktop request survives web sign-up, requires confirmation and can be d
     "frame-ancestors 'none'",
   );
   const create = page.getByRole("button", { name: "Create account" });
+  await expect(create).toBeEnabled();
   await create.click();
   await page.getByLabel("Name", { exact: true }).fill("Ada");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(crypto.randomUUID());
-  await create.press("Enter");
+  expect((await submitEmailAuth(page, "sign-up", () => create.press("Enter"))).status()).toBe(200);
   await expect(page.getByText(login.code)).toBeVisible();
   await expect(page.getByText(email, { exact: false })).toBeVisible();
   await page.reload();
@@ -513,18 +540,18 @@ test("account settings update profile, change password, revoke desktop sessions 
   const password = crypto.randomUUID();
   const nextPassword = crypto.randomUUID();
   async function submit(path: "sign-in" | "sign-up", name: string) {
-    const response = await withinAuthLimit(async () => {
-      const posted = page.waitForResponse("**/api/auth/" + path + "/email");
-      await page.getByRole("button", { name, exact: true }).click();
-      return posted;
-    });
+    const response = await submitEmailAuth(page, path, () =>
+      page.getByRole("button", { name, exact: true }).click(),
+    );
     expect(response.status()).toBe(200);
   }
 
   // 1. Register and sign in on the web app at a narrow viewport.
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/login");
-  await page.getByRole("button", { name: "Create account" }).click();
+  const createButton = page.getByRole("button", { name: "Create account" });
+  await expect(createButton).toBeEnabled();
+  await createButton.click();
   await page.getByLabel("Name", { exact: true }).fill("Ada");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -586,10 +613,12 @@ test("account settings update profile, change password, revoke desktop sessions 
   const browserName = "ExampleBrowser/1.0 (Kipivo Help)";
   const otherBrowser = await playwright.request.newContext({ baseURL, userAgent: browserName });
   try {
-    const signedIn = await otherBrowser.post("/api/auth/sign-in/email", {
-      headers: { origin },
-      data: { email, password },
-    });
+    const signedIn = await withinAuthLimit(() =>
+      otherBrowser.post("/api/auth/sign-in/email", {
+        headers: { origin },
+        data: { email, password },
+      }),
+    );
     expect(signedIn.status()).toBe(200);
   } finally {
     await otherBrowser.dispose();
@@ -674,11 +703,12 @@ test("synced user preferences persist across reload and account deletion removes
   const password = crypto.randomUUID();
   await page.goto("/login");
   const create = page.getByRole("button", { name: "Create account" });
+  await expect(create).toBeEnabled();
   await create.click();
   await page.getByLabel("Name", { exact: true }).fill("Grace");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await create.click();
+  expect((await submitEmailAuth(page, "sign-up", () => create.click())).status()).toBe(200);
   await expect(page).toHaveURL(/\/console$/);
 
   await page.getByRole("button", { name: "Open account settings" }).click();
@@ -724,7 +754,9 @@ test("synced user preferences persist across reload and account deletion removes
 
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await submitEmailAuth(page, "sign-in", () =>
+    page.getByRole("button", { name: "Sign in", exact: true }).click(),
+  );
   await expect(page.getByRole("alert")).toContainText("email or password is incorrect");
 });
 
