@@ -26,7 +26,7 @@
     "@kipivo/tsconfig": "workspace:*",
     "@types/node": "catalog:dev",
     "drizzle-kit": "catalog:dev",
-    "oxc-parser": "catalog:drizzle",
+    "oxc-parser": "catalog:dev",
     "typescript": "catalog:dev"
   }
 }

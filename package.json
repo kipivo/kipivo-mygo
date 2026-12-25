@@ -24,11 +24,11 @@
       "@voidmix/ui": "0.7.0",
       "@xterm/addon-fit": "0.11.0",
       "@xterm/xterm": "6.0.0",
-      "better-auth": "1.7.31",
+      "better-auth": "1.7.32",
       "drizzle-orm": "1.0.0-rc.6",
       "hono": "5.0.5",
       "lucide-react": "1.96.0",
-      "mygo-runtime": "1.0.0-beta.15",
+      "mygo-runtime": "1.0.0-beta.16",
       "postgres": "4.3.0",
       "react": "19.3.1",
       "react-dom": "19.3.1",
@@ -38,9 +38,6 @@
       "zod": "4.6.7"
     },
     "catalogs": {
-      "drizzle": {
-        "oxc-parser": "0.157.0"
-      },
       "dev": {
         "@electric-sql/pglite": "0.6.4",
         "@playwright/test": "1.66.1",
@@ -66,7 +63,7 @@
         "tailwindcss": "4.3.5",
         "turbo": "2.11.17",
         "typescript": "7.1.2",
-        "vite": "8.4.5",
+        "vite": "8.4.6",
         "vitest": "5.1.2",
         "yaml": "2.9.1"
       }

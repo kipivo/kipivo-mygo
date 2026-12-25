@@ -10,11 +10,11 @@ ignore (
 
 require (
 	github.com/bluekeyes/go-gitdiff v0.9.0
-	github.com/chromedp/cdproto v0.162.6
-	github.com/chromedp/chromedp v0.24.8
+	github.com/chromedp/cdproto v0.162.7
+	github.com/chromedp/chromedp v0.25.0
 	github.com/coder/acp-go-sdk v0.20.0
 	github.com/creack/pty v1.1.24
-	github.com/egoist/mygo v1.0.0-beta.15
+	github.com/egoist/mygo v1.0.0-beta.16
 	golang.org/x/sys v0.51.0
 )
 
