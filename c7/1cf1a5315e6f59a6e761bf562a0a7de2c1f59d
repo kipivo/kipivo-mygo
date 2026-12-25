@@ -1,0 +1,34 @@
+apps/desktop/scripts/cli.test.mjs
+  s_4d5092d357e491::t_d9667edb110040 10,33,58-65,67
+  s_4d5092d357e491::t_abd365bbd68dd2 66,68-69
+apps/desktop/package.json
+  s_4d5092d357e491::t_d10a9f8337923f 9-10,15
+apps/desktop/pi_test.go
+  s_4d5092d357e491::t_d366faf5f6a9bf 59
+apps/desktop/scripts/agent.mjs
+  s_4d5092d357e491::t_81e0f1437bcfcc 50-54,91
+apps/desktop/scripts/cli.mjs
+  s_4d5092d357e491::t_a7035a62cd95ce 25-50,52-56,58-60,63-70,73,76-84,87-96,99-107,110-118,121-135,138-146,149-157,160-168,171-176,178,185-187
+docs/desktop/releases.md
+  s_4d5092d357e491::t_701523aa0f62c1 13
+scripts/workspace/doctor.mjs
+  s_4d5092d357e491::t_0a4770f2d721db 142
+skills/kipivo-workspace/SKILL.md
+  s_4d5092d357e491::t_cb369e0dd411b1 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "c71cf1a5315e6f59a6e761bf562a0a7de2c1f59d",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
