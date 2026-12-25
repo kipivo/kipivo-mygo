@@ -4,15 +4,6 @@ import { defineCommand, runMain } from "citty";
 import pc from "picocolors";
 
 const root = path.resolve(import.meta.dirname, "..");
-const rustTasks = new Set(["all", "fmt", "test"]);
-
-export function parseRustCheckArgs(args, rawArgs = []) {
-  if (rawArgs.length > 0 && rustTasks.has(rawArgs[0])) {
-    return { task: rawArgs[0], extra: rawArgs.slice(1) };
-  }
-  const task = String(args?.task || "all");
-  return { task, extra: rawArgs };
-}
 
 function makeDbSubcommand(task, description) {
   return defineCommand({
@@ -87,7 +78,7 @@ const checkCommand = defineCommand({
         },
       },
       async run({ args, rawArgs }) {
-        const { runRustCheck } = await import("./workspace/check-rust.mjs");
+        const { parseRustCheckArgs, runRustCheck } = await import("./workspace/rust.mjs");
         const { task, extra } = parseRustCheckArgs(args, rawArgs);
         runRustCheck(task, extra);
       },

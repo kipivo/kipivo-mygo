@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { runCargo } from "../../../scripts/workspace/cargo.mjs";
+import { runCargo } from "../../../scripts/workspace/rust.mjs";
 import { GoPurpose, planGo, readGoRoot, runGo } from "./lib/go.mjs";
 import { helperNotices } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";

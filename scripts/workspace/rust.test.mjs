@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
-import { runCargo } from "./cargo.mjs";
+import { parseRustCheckArgs, runCargo, runRustCheck } from "./rust.mjs";
 
 test("Cargo prefers the configured toolchain and falls back to PATH without changing the caller", async () => {
   const root = await mkdtemp(join(tmpdir(), "kipivo-cargo-"));
@@ -25,4 +25,21 @@ test("Cargo prefers the configured toolchain and falls back to PATH without chan
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("parseRustCheckArgs preserves passthrough flags for both explicit and default tasks", () => {
+  assert.deepEqual(parseRustCheckArgs({ task: "all" }, []), { task: "all", extra: [] });
+  assert.deepEqual(parseRustCheckArgs({ task: "fmt" }, ["fmt"]), { task: "fmt", extra: [] });
+  assert.deepEqual(parseRustCheckArgs({ task: "test" }, ["test", "--", "--nocapture"]), {
+    task: "test",
+    extra: ["--", "--nocapture"],
+  });
+  assert.deepEqual(parseRustCheckArgs({ task: "all" }, ["--", "--nocapture"]), {
+    task: "all",
+    extra: ["--", "--nocapture"],
+  });
+});
+
+test("rejects unsupported Rust checks before starting Cargo", () => {
+  assert.throws(() => runRustCheck("update"), /Unknown Rust check: update/);
 });

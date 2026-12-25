@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { renderUsage } from "citty";
 import { test } from "vitest";
-import { parseRustCheckArgs, rootCommand } from "./cli.mjs";
+import { rootCommand } from "./cli.mjs";
 
 test("root CLI registers all command groups lazily", async () => {
   const names = Object.keys(rootCommand.subCommands).sort();
@@ -49,17 +49,4 @@ test("group commands never define a parent run hook alongside subCommands", asyn
     assert.equal(group.run, undefined, `${name} group must not define a parent run hook`);
     assert(Object.keys(group.subCommands).length > 0, `${name} must expose subCommands`);
   }
-});
-
-test("parseRustCheckArgs preserves passthrough flags for both explicit and default tasks", () => {
-  assert.deepEqual(parseRustCheckArgs({ task: "all" }, []), { task: "all", extra: [] });
-  assert.deepEqual(parseRustCheckArgs({ task: "fmt" }, ["fmt"]), { task: "fmt", extra: [] });
-  assert.deepEqual(parseRustCheckArgs({ task: "test" }, ["test", "--", "--nocapture"]), {
-    task: "test",
-    extra: ["--", "--nocapture"],
-  });
-  assert.deepEqual(parseRustCheckArgs({ task: "all" }, ["--", "--nocapture"]), {
-    task: "all",
-    extra: ["--", "--nocapture"],
-  });
 });

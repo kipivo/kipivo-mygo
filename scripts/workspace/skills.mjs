@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { globSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
+import { existsSync, globSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
-import { checkSkillLinks } from "./skill-links.mjs";
 
 const defaultRoot = path.resolve(import.meta.dirname, "../..");
 
@@ -37,8 +36,29 @@ function skillHash(dir) {
   return hash.digest("hex");
 }
 
-export function runSkillChecks(root = defaultRoot) {
-  const { version, skills } = JSON.parse(readFileSync(path.join(root, "skills-lock.json"), "utf8"));
+// Follow only this skill's guides. Check that links into the rest of the repo
+// exist without walking unrelated documentation or third-party skills.
+export function checkSkillLinks(dir) {
+  const guides = new Set(globSync("references/**/*.md", { cwd: dir }));
+  const pending = ["SKILL.md"];
+  while (pending.length) {
+    const file = pending.pop();
+    const source = readFileSync(path.join(dir, file), "utf8");
+    for (const [, link] of source.matchAll(/\]\(([^)]+)\)/g)) {
+      const [relative] = link.split("#");
+      if (!relative || /^[a-z][a-z\d+.-]*:/i.test(relative)) continue;
+      const target = path.join(path.dirname(file), relative);
+      assert(
+        existsSync(path.join(dir, target)),
+        `${path.basename(dir)}/${file} links to missing ${relative}`,
+      );
+      if (guides.delete(target)) pending.push(target);
+    }
+  }
+  assert(!guides.size, `Unreachable guides in ${path.basename(dir)}: ${[...guides].join(", ")}`);
+}
+
+function projectSkills(root) {
   // Project sources live separately from pinned imports and postinstall-managed aliases.
   const project = readdirSync(path.join(root, "skills"), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -67,49 +87,63 @@ export function runSkillChecks(root = defaultRoot) {
     );
   }
 
+  return project;
+}
+
+function checkSkillHeader(dir, name) {
+  const source = readFileSync(path.join(dir, "SKILL.md"), "utf8").replaceAll("\r\n", "\n");
+  const header = source.match(/^---\n([\s\S]+?)\n---\n/)?.[1] ?? "";
+  const frontmatter = parseYaml(header) ?? {};
+  assert.equal(frontmatter.name, name, `Check the skill name in ${name}/SKILL.md`);
+  assert(
+    typeof frontmatter.description === "string" && frontmatter.description.trim().length > 0,
+    `Describe when to use ${name}`,
+  );
+}
+
+function checkProjectSkill(dir, name) {
+  checkSkillLinks(dir);
+  const metadata = parseYaml(readFileSync(path.join(dir, "agents/openai.yaml"), "utf8")) ?? {};
+  const defaultPrompt = metadata.interface?.default_prompt;
+  assert(
+    typeof defaultPrompt === "string" && defaultPrompt.includes(`$${name}`),
+    `Use $${name} in the skill's default prompt`,
+  );
+}
+
+function checkPinnedSkill(dir, name, pin) {
+  assert.equal(pin.sourceType, "github");
+  assert.match(pin.source, /^[\w.-]+\/[\w.-]+$/);
+  assert.match(pin.commit, /^[a-f0-9]{40}$/);
+  assert.match(pin.skillPath, /^skills\/[\w.-]+\/SKILL\.md$/);
+  assert.equal(
+    skillHash(dir),
+    pin.computedHash,
+    `Restore the pinned contents of ${name} or update its lock entry`,
+  );
+}
+
+export function runSkillChecks(root = defaultRoot) {
+  const { version, skills } = JSON.parse(readFileSync(path.join(root, "skills-lock.json"), "utf8"));
   assert.equal(version, 2, "Expected a version 2 skills lockfile");
   checkLink(root, ".cursor/skills", "../.agents/skills");
-  // Only check repository skills. postinstall links approved dependency skills locally.
+  const project = projectSkills(root);
+  // Ignore dependency aliases created locally by postinstall.
   for (const name of [...project, ...Object.keys(skills)]) {
     assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     const local = project.includes(name);
     const dir = path.join(root, local ? "skills" : ".agents/skills", name);
-    const source = readFileSync(path.join(dir, "SKILL.md"), "utf8").replaceAll("\r\n", "\n");
-    const header = source.match(/^---\n([\s\S]+?)\n---\n/)?.[1] ?? "";
-    const frontmatter = parseYaml(header) ?? {};
-    assert.equal(frontmatter.name, name, `Check the skill name in ${name}/SKILL.md`);
-    assert(
-      typeof frontmatter.description === "string" && frontmatter.description.trim().length > 0,
-      `Describe when to use ${name}`,
-    );
+    checkSkillHeader(dir, name);
     checkLink(root, `.claude/skills/${name}`, `../../.agents/skills/${name}`);
-
     if (local) {
-      checkLink(root, `.agents/skills/${name}`, `../../skills/${name}`);
-      checkSkillLinks(dir);
       assert(!skills[name], `Track ${name} directly in Git`);
-      const metadata = parseYaml(readFileSync(path.join(dir, "agents/openai.yaml"), "utf8")) ?? {};
-      const defaultPrompt = metadata.interface?.default_prompt;
-      assert(
-        typeof defaultPrompt === "string" && defaultPrompt.includes(`$${name}`),
-        `Use $${name} in the skill's default prompt`,
-      );
-      continue;
+      checkLink(root, `.agents/skills/${name}`, `../../skills/${name}`);
+      checkProjectSkill(dir, name);
+    } else {
+      checkPinnedSkill(dir, name, skills[name]);
     }
-    const pin = skills[name];
-    assert.equal(pin.sourceType, "github");
-    assert.match(pin.source, /^[\w.-]+\/[\w.-]+$/);
-    assert.match(pin.commit, /^[a-f0-9]{40}$/);
-    assert.match(pin.skillPath, /^skills\/[\w.-]+\/SKILL\.md$/);
-    assert.equal(
-      skillHash(dir),
-      pin.computedHash,
-      `Restore the pinned contents of ${name} or update its lock entry`,
-    );
   }
   console.log("Skill checks passed.");
 }
 
-if (import.meta.main) {
-  runSkillChecks();
-}
+if (import.meta.main) runSkillChecks();

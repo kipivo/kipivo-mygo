@@ -1,10 +1,30 @@
 import { chmod, copyFile, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
-import { join } from "node:path";
-import { runCargo } from "../../../scripts/workspace/cargo.mjs";
+import { isAbsolute, join } from "node:path";
+import { runCargo } from "../../../scripts/workspace/rust.mjs";
 import { verifyHelper } from "./lib/artifacts.mjs";
-import { coreExecutable } from "./lib/core-artifact.mjs";
 import { bundleLayout } from "./lib/release.mjs";
 import { resolveDesktopTarget } from "./lib/target.mjs";
+
+export function coreExecutable(messages) {
+  const matches = [];
+  for (const line of messages.split("\n")) {
+    if (!line.trim()) continue;
+    const event = JSON.parse(line);
+    if (
+      event.reason === "compiler-artifact" &&
+      event.target?.name === "kipivo-core" &&
+      event.target.kind?.includes("bin") &&
+      !event.profile?.test &&
+      event.executable
+    ) {
+      matches.push(event.executable);
+    }
+  }
+  if (matches.length !== 1 || !isAbsolute(matches[0])) {
+    throw new Error("Cargo must report exactly one absolute kipivo-core executable path");
+  }
+  return matches[0];
+}
 
 export async function buildCore(runtime, target) {
   const messages = runCargo(

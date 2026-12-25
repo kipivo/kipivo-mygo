@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "vitest";
-import { runCargo } from "../../../../scripts/workspace/cargo.mjs";
-import { verifyArchitecture } from "./architecture.mjs";
-import { coreExecutable } from "./core-artifact.mjs";
-import { helperVersions } from "./release.mjs";
-import { resolveDesktopTarget } from "./target.mjs";
+import { runCargo } from "../../../scripts/workspace/rust.mjs";
+import { coreExecutable } from "./core.mjs";
+import { verifyArchitecture } from "./lib/architecture.mjs";
+import { helperVersions } from "./lib/release.mjs";
+import { resolveDesktopTarget } from "./lib/target.mjs";
 
 const binary = {
   reason: "compiler-artifact",
@@ -71,7 +71,7 @@ test.skipIf(process.platform !== "darwin")(
         'fn main() { println!("kipivo-core {}", env!("CARGO_PKG_VERSION")); }\n',
       );
       runCargo(["generate-lockfile"], { cwd: root, env });
-      const task = fileURLToPath(new URL("../core.mjs", import.meta.url));
+      const task = fileURLToPath(new URL("./core.mjs", import.meta.url));
       execFileSync(process.execPath, [task], { cwd, env });
       const helper = join(cwd, ".cache/runtime/kipivo-core");
       const artifact = join(env.CARGO_TARGET_DIR, target.rustTriple, "release", "kipivo-core");
