@@ -151,7 +151,7 @@ export function ConsoleSessionsPanel({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(item.id)}
-                className={`inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                className={`inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium outline-none transition-colors focus-visible:shadow-[inset_0_0_0_1px_var(--color-border)] ${
                   active ? "bg-ink text-canvas" : "text-secondary hover:bg-hover hover:text-ink"
                 }`}
               >
@@ -299,7 +299,7 @@ export function ConsoleSessionsPanel({
                 </div>
                 <button
                   type="button"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-secondary transition-colors hover:border-line hover:bg-surface hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 text-xs font-medium text-secondary outline-none transition-colors hover:border-line hover:bg-surface hover:text-destructive focus-visible:border-ink/25 focus-visible:bg-surface disabled:opacity-50"
                   disabled={busy}
                   aria-busy={isRevoking || undefined}
                   onClick={() => void revokeSession(item.id)}

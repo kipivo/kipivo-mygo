@@ -1,13 +1,18 @@
 import {
+  Ban,
   Box,
   Check,
   CircleUserRound,
   Database,
+  FolderPen,
   Globe2,
   Plug,
   Search,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Star,
+  Terminal,
   Unplug,
   X,
 } from "lucide-react";
@@ -16,7 +21,7 @@ import type { Panel, Workspace } from "../../app/controller.js";
 import { Dialog } from "../../components/dialog.js";
 import { Account } from "./account.js";
 import { DataPrivacy } from "./settings-data.js";
-import { SettingsGroup } from "./settings-group.js";
+import { InfoTip, SettingsGroup } from "./settings-group.js";
 import { Models } from "./settings-models.js";
 import { Appearance } from "./settings-preferences.js";
 
@@ -96,10 +101,21 @@ function Access({ app }: { app: Workspace }) {
 
 function Agent({ app }: { app: Workspace }) {
   const { state: s, t, busy } = app;
+
+  function toggleDefault(sourceId: string) {
+    const nextDefault = s.settings.defaultSource === sourceId ? "" : sourceId;
+    void app.saveSettings({ ...s.settings, defaultSource: nextDefault });
+  }
+
   return (
     <div className="settings-sections">
       <SettingsGroup
-        title={t.installedCLI}
+        title={
+          <span className="group-title-with-tip">
+            <span>{t.installedCLI}</span>
+            <InfoTip text={t.cliDetails} />
+          </span>
+        }
         action={
           <button
             className="secondary"
@@ -111,64 +127,128 @@ function Agent({ app }: { app: Workspace }) {
           </button>
         }
       >
-        <div className="settings-block">
-          <p>{t.cliDetails}</p>
-        </div>
-        {(["codex", "pi"] as const).map((key) => (
-          <div key={key} className="settings-row tool-line" data-test={key + "-tool"}>
-            <div className="settings-row-meta">
-              <b>{key === "codex" ? "Codex CLI" : "Pi CLI"}</b>
-              <small>{s[key] || t.cliMissing}</small>
-            </div>
-            <div className="settings-row-control">
-              {s[key] && (
+        {(["codex", "pi"] as const).map((key) => {
+          const isDefault = s.settings.defaultSource === key;
+          return (
+            <div key={key} className="settings-row tool-line" data-test={key + "-tool"}>
+              <div className="settings-row-meta">
+                <div className="tool-head-line">
+                  <b>{key === "codex" ? "Codex CLI" : "Pi CLI"}</b>
+                  {key === "codex" ? (
+                    <>
+                      <span className="cap-pill">
+                        <FolderPen />
+                        {t.capWorkspaceWrite}
+                      </span>
+                      <span className="cap-pill">
+                        <Terminal />
+                        {t.capShellOn}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="cap-pill">
+                        <FolderPen />
+                        {t.capProjectTools}
+                      </span>
+                      <span className="cap-pill muted-pill">
+                        <Ban />
+                        {t.capShellOff}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <small className="mono-value">{s[key] || t.cliMissing}</small>
+              </div>
+              <div className="settings-row-control">
+                {s[key] && (
+                  <button
+                    type="button"
+                    className="icon star-btn"
+                    aria-label={t.setDefault}
+                    title={isDefault ? t.defaultBadge : t.setDefault}
+                    aria-pressed={isDefault}
+                    disabled={busy}
+                    onClick={() => toggleDefault(key)}
+                  >
+                    <Star />
+                  </button>
+                )}
+                {s[key] && (
+                  <button
+                    type="button"
+                    className="icon"
+                    aria-label={t.removeAgent}
+                    title={t.removeAgent}
+                    disabled={busy}
+                    onClick={() => void app.tools("remove-" + key)}
+                  >
+                    <Unplug />
+                  </button>
+                )}
                 <button
+                  className="secondary"
                   type="button"
-                  className="icon"
-                  aria-label={t.removeAgent}
-                  title={t.removeAgent}
                   disabled={busy}
-                  onClick={() => void app.tools("remove-" + key)}
+                  onClick={() => void app.tools(key)}
                 >
-                  <Unplug />
+                  {s[key] ? t.replaceAgent : t.chooseAgent}
                 </button>
-              )}
-              <button
-                className="secondary"
-                type="button"
-                disabled={busy}
-                onClick={() => void app.tools(key)}
-              >
-                {s[key] ? t.replaceAgent : t.chooseAgent}
-              </button>
-              {s[key] && (
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => {
-                    void app.chat("model", 0, key).then((ok) => {
-                      if (ok) app.openPanel();
-                    });
-                  }}
-                >
-                  {s.active.source === key ? t.active : t.useCLI}
-                </button>
-              )}
+                {s[key] && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      void app.chat("model", 0, key).then((ok) => {
+                        if (ok) app.openPanel();
+                      });
+                    }}
+                  >
+                    {s.active.source === key ? t.active : t.useCLI}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </SettingsGroup>
 
-      <SettingsGroup title={`${t.external} · ACP`}>
+      <SettingsGroup
+        title={
+          <span className="group-title-with-tip">
+            <span>{`${t.external} · ACP`}</span>
+            <InfoTip text={`${t.externalDetails} ${t.externalWarning} ${t.externalSession}`} />
+          </span>
+        }
+      >
         <div className="settings-row connection">
           <div className="connection-lead">
             <Plug />
             <div className="settings-row-meta">
               <strong>{s.external || t.noAgent}</strong>
-              <p>{t.externalDetails}</p>
+              <div className="cap-row">
+                <span className="cap-pill warn-pill">
+                  <ShieldAlert />
+                  {t.capSystemPerm}
+                </span>
+                <span className="cap-pill">ACP v1 · stdio</span>
+              </div>
             </div>
           </div>
           <div className="settings-row-control">
+            {s.external && (
+              <button
+                type="button"
+                className="icon star-btn"
+                aria-label={t.setDefault}
+                title={s.settings.defaultSource === "acp" ? t.defaultBadge : t.setDefault}
+                aria-pressed={s.settings.defaultSource === "acp"}
+                disabled={busy}
+                onClick={() => toggleDefault("acp")}
+              >
+                <Star />
+              </button>
+            )}
             {s.external && (
               <button
                 className="icon"
@@ -185,10 +265,8 @@ function Agent({ app }: { app: Workspace }) {
             </button>
           </div>
         </div>
-        <div className="settings-block">
-          <p>{t.externalWarning}</p>
-          <p className="footnote">{t.externalSession}</p>
-          {s.external && (
+        {s.external && (
+          <div className="settings-block">
             <div className="buttons">
               <button
                 className="primary"
@@ -207,8 +285,8 @@ function Agent({ app }: { app: Workspace }) {
                 {app.isExternal ? t.active : t.save}
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </SettingsGroup>
     </div>
   );
@@ -272,6 +350,7 @@ export function Settings({ app }: { app: Workspace }) {
           Icon: Box,
           keywords: [
             "model",
+            "default",
             "api",
             "key",
             "openai",
@@ -280,6 +359,7 @@ export function Settings({ app }: { app: Workspace }) {
             "endpoint",
             "context",
             "模型",
+            "默认",
             "密钥",
             "接口",
             "连接",

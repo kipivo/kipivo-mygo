@@ -63,7 +63,7 @@ function SidebarBody({
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line/70 px-4">
           <Link
             to="/"
-            className="inline-flex min-w-0 items-center gap-2 rounded-full pr-1 text-[0.9375rem] font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-[0.9375rem] font-semibold tracking-[-0.02em] outline-none focus-visible:bg-hover"
           >
             <KipivoIcon size={22} />
             <span>Kipivo</span>
@@ -88,7 +88,7 @@ function SidebarBody({
                     onSelectSection(item.id);
                     if (isDrawer) onCloseMobile();
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] outline-none transition-colors focus-visible:bg-hover focus-visible:text-ink focus-visible:shadow-[inset_0_0_0_1px_var(--color-border)] ${
                     active
                       ? "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)]"
                       : "text-secondary hover:bg-hover/70 hover:text-ink"
@@ -128,7 +128,7 @@ function SidebarBody({
             onClick={() => {
               if (isDrawer) onCloseMobile();
             }}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-secondary transition-colors hover:bg-hover/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] text-secondary outline-none transition-colors hover:bg-hover/70 hover:text-ink focus-visible:bg-hover focus-visible:text-ink focus-visible:shadow-[inset_0_0_0_1px_var(--color-border)]"
           >
             <svg
               width="15"
@@ -159,7 +159,7 @@ function SidebarBody({
               if (isDrawer) onCloseMobile();
               onOpenAccount();
             }}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left transition-colors hover:border-line hover:bg-hover/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-2 text-left outline-none transition-colors hover:border-line hover:bg-hover/80 focus-visible:border-ink/25 focus-visible:bg-hover/80"
           >
             <Avatar
               name={viewer.name || viewer.email}
@@ -236,7 +236,7 @@ export function ConsoleSidebar({
           <Link
             to="/"
             onClick={onCloseMobile}
-            className="inline-flex min-w-0 items-center gap-2 rounded-full pr-1 text-[0.9375rem] font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 text-[0.9375rem] font-semibold tracking-[-0.02em] outline-none focus-visible:bg-hover"
           >
             <KipivoIcon size={22} />
             <span>Kipivo</span>

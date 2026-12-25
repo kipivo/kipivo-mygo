@@ -48,7 +48,7 @@ export function ConsoleDeviceCard() {
           spellCheck={false}
           maxLength={32}
           aria-invalid={deviceError || undefined}
-          className="h-10 w-full rounded-xl border border-input bg-canvas px-3.5 font-mono text-sm tracking-[0.14em] text-ink uppercase placeholder:tracking-[0.14em] placeholder:text-secondary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-10 w-full rounded-xl border border-input bg-canvas px-3.5 font-mono text-sm tracking-[0.14em] text-ink uppercase outline-none transition-colors placeholder:tracking-[0.14em] placeholder:text-secondary/60 focus-visible:border-ink/45"
         />
         {deviceError && (
           <p role="alert" className="text-xs text-destructive">

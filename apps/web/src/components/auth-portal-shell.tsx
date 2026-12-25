@@ -32,7 +32,7 @@ export function AuthPortalShell({ children, showDeviceLink = false }: AuthPortal
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 rounded-full pr-1 text-[0.9375rem] font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex items-center gap-2.5 rounded-xl pr-1.5 text-[0.9375rem] font-semibold tracking-[-0.02em] outline-none focus-visible:bg-hover"
         >
           <span className="grid size-8 place-items-center rounded-xl border border-line bg-surface/85 shadow-[0_1px_2px_rgba(0,0,0,0.06)] backdrop-blur-md">
             <KipivoIcon size={20} />

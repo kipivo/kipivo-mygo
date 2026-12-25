@@ -1,5 +1,6 @@
 import { useAppHotkeys, useFormatForDisplay } from "@tanstack/react-hotkeys";
 import {
+  EyeOff,
   FolderClock,
   History,
   MessageSquare,
@@ -141,31 +142,33 @@ export function Sidebar({ app }: { app: Workspace }) {
             </button>
           </p>
         )}
-        <button
-          className="history-pref"
-          data-test="history"
-          role="switch"
-          aria-checked={s.history}
-          title={s.history ? t.stored : t.ephemeral}
-          aria-label={t.history}
-          disabled={busy || s.account.status === "offline"}
-          onClick={() => void app.history(!s.history)}
-        >
-          <History />
-          <span>{s.history ? t.stored : t.historyHint}</span>
-          <i />
-        </button>
-        <button
-          className="preferences"
-          data-test="settings"
-          onClick={() => app.openPanel("models")}
-          disabled={busy}
-        >
-          <img alt="" src={mark} />
-          <strong>Kipivo</strong>
-          <span title={s.account.email || undefined}>{accountBadge}</span>
-          <Settings2 aria-label={t.settings} />
-        </button>
+        <div className="sidebar-footer-row">
+          <button
+            className="preferences"
+            data-test="settings"
+            onClick={() => app.openPanel("models")}
+            disabled={busy}
+          >
+            <img alt="" src={mark} />
+            <strong>Kipivo</strong>
+            <span title={s.account.email || undefined}>{accountBadge}</span>
+            <Settings2 aria-label={t.settings} />
+          </button>
+          <button
+            type="button"
+            className={s.history ? "icon history-badge" : "history-badge incognito-on"}
+            data-test="history"
+            role="switch"
+            aria-checked={s.history}
+            title={s.history ? t.stored : t.ephemeral}
+            aria-label={t.history}
+            disabled={busy || s.account.status === "offline"}
+            onClick={() => void app.history(!s.history)}
+          >
+            {s.history ? <History /> : <EyeOff />}
+            {!s.history && <span>{t.incognitoBadge}</span>}
+          </button>
+        </div>
       </div>
       {deleting !== undefined && (
         <Dialog

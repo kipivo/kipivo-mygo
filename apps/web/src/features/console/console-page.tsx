@@ -5,7 +5,7 @@ import type {
   UserPreferences,
   Viewer,
 } from "@kipivo/contract/api";
-import { type AccountError, usePreferences, useTranslations } from "@kipivo/i18n/web";
+import { type AccountError, useTranslations } from "@kipivo/i18n/web";
 import {
   Avatar,
   Button,
@@ -15,9 +15,8 @@ import {
   Skeleton,
   StatusBanner,
 } from "@kipivo/ui";
-import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { WebPreferences } from "../../components/web-preferences.js";
 import { api, callbackErrorKey, defaultCapabilities } from "../account/api.js";
 import type { LinkedAccount } from "../account/linked-accounts-section.js";
 import { AccountDialog, type AccountTab } from "./account-dialog.js";
@@ -39,10 +38,8 @@ export function ConsolePage({
   initialAccountTab,
   initialSection,
 }: ConsolePageProps) {
-  const hydrated = useHydrated();
   const navigate = useNavigate();
   const t = useTranslations("common");
-  const preferences = usePreferences();
 
   const [viewer, setViewer] = useState<Viewer | null>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -241,7 +238,7 @@ export function ConsolePage({
                 aria-label={t("console.openSidebar")}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen(true)}
-                className="grid size-8.5 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-surface/80 text-secondary transition-colors hover:border-ink/25 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
+                className="grid size-8.5 shrink-0 cursor-pointer place-items-center rounded-xl border border-line bg-surface/80 text-secondary outline-none transition-colors hover:border-ink/25 hover:bg-surface hover:text-ink focus-visible:border-ink/35 focus-visible:bg-surface focus-visible:text-ink lg:hidden"
               >
                 <svg
                   width="16"
@@ -260,7 +257,7 @@ export function ConsolePage({
 
               <Link
                 to="/"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full text-sm font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm font-semibold tracking-[-0.02em] outline-none focus-visible:bg-hover lg:hidden"
               >
                 <KipivoIcon size={21} />
                 <span className="hidden min-[380px]:inline">Kipivo</span>
@@ -272,7 +269,6 @@ export function ConsolePage({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <WebPreferences {...preferences} disabled={!hydrated} />
               {viewer && (
                 <button
                   type="button"
@@ -454,7 +450,6 @@ export function ConsolePage({
           accounts={accounts}
           sessions={sessions}
           sessionsLoading={sessionsLoading}
-          sessionsError={sessionsError}
           userPreferences={userPreferences}
           preferencesLoading={preferencesLoading}
           preferencesError={preferencesError}
@@ -462,6 +457,10 @@ export function ConsolePage({
           verifySent={verifySent}
           onOpenChange={setAccountOpen}
           onTabChange={setAccountTab}
+          onNavigateSessions={() => {
+            setAccountOpen(false);
+            setSection("sessions");
+          }}
           onRefreshViewer={refreshViewer}
           onRefreshAccounts={loadAccounts}
           onRefreshSessions={loadSessions}

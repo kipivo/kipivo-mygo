@@ -8,17 +8,19 @@ function parseAccountTab(value: unknown): AccountTab | undefined {
     value === "profile" ||
     value === "preferences" ||
     value === "security" ||
-    value === "linked" ||
-    value === "sessions"
+    value === "linked"
   ) {
     return value;
   }
   return undefined;
 }
 
-function parseSection(value: unknown): ConsoleSection | undefined {
+function parseSection(value: unknown, account?: unknown): ConsoleSection | undefined {
   if (value === "overview" || value === "sessions" || value === "device") {
     return value;
+  }
+  if (account === "sessions") {
+    return "sessions";
   }
   return undefined;
 }
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/console")({
     section?: ConsoleSection;
   } => {
     const tab = parseAccountTab(account);
-    const parsedSection = parseSection(section);
+    const parsedSection = parseSection(section, account);
     return {
       ...(typeof error === "string" && error ? { error } : {}),
       ...(verified === "1" || verified === 1 || verified === true ? { verified: true } : {}),

@@ -292,7 +292,7 @@ export function Account({ deviceCode, callbackError, verified, warning }: Accoun
               <div className="flex justify-end">
                 <button
                   type="button"
-                  className="cursor-pointer rounded-sm py-1 text-xs font-medium text-secondary underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="cursor-pointer rounded-sm py-1 text-xs font-medium text-secondary underline-offset-4 hover:text-ink hover:underline outline-none focus-visible:text-ink focus-visible:underline"
                   disabled={busy}
                   onClick={() => switchMode("forgot")}
                 >
@@ -317,7 +317,7 @@ export function Account({ deviceCode, callbackError, verified, warning }: Accoun
         <div className="mt-3 text-center">
           <button
             type="button"
-            className="cursor-pointer rounded-sm py-1.5 text-sm font-medium text-secondary underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="cursor-pointer rounded-sm py-1.5 text-sm font-medium text-secondary underline-offset-4 hover:text-ink hover:underline outline-none focus-visible:text-ink focus-visible:underline"
             disabled={busy}
             onClick={() => switchMode("magicLink")}
           >
@@ -365,7 +365,7 @@ export function Account({ deviceCode, callbackError, verified, warning }: Accoun
         {mode === "magicLink" || mode === "forgot" ? (
           <button
             type="button"
-            className="cursor-pointer rounded-sm py-2 font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
+            className="cursor-pointer rounded-sm py-2 font-medium text-ink underline-offset-4 hover:underline outline-none focus-visible:text-ink focus-visible:underline disabled:cursor-wait"
             disabled={busy}
             onClick={() => switchMode("signIn")}
           >
@@ -376,7 +376,7 @@ export function Account({ deviceCode, callbackError, verified, warning }: Accoun
             {creating ? t("existingAccount") : t("newAccount")}{" "}
             <button
               type="button"
-              className="cursor-pointer rounded-sm py-2 font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait"
+              className="cursor-pointer rounded-sm py-2 font-medium text-ink underline-offset-4 hover:underline outline-none focus-visible:text-ink focus-visible:underline disabled:cursor-wait"
               disabled={busy}
               onClick={() => switchMode(creating ? "signIn" : "signUp")}
             >

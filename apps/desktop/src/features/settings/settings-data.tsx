@@ -1,8 +1,10 @@
-import { Check, Copy, Download, RotateCcw, Trash2, Upload } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Copy, Download, Lock, RotateCcw, Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type DataSummary } from "../../bindings.gen.js";
 import { SettingsGroup, SettingsRow } from "./settings-group.js";
+
+const HISTORY_SCALE_BYTES = 16 * 1024 * 1024;
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -14,10 +16,8 @@ export function DataPrivacy({ app }: { app: Workspace }) {
   const { t, state, busy } = app;
   const [summary, setSummary] = useState<DataSummary>();
   const [copiedPath, setCopiedPath] = useState(false);
-  const [copiedExport, setCopiedExport] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importText, setImportText] = useState("");
   const [importDone, setImportDone] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -32,11 +32,11 @@ export function DataPrivacy({ app }: { app: Workspace }) {
     };
   }, [state.revision]);
 
-  async function copyText(value: string, markCopied: (v: boolean) => void) {
+  async function copyPath(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      markCopied(true);
-      setTimeout(() => markCopied(false), 1500);
+      setCopiedPath(true);
+      setTimeout(() => setCopiedPath(false), 1500);
     } catch {
       /* Clipboard may be unavailable in restricted contexts. */
     }
@@ -53,9 +53,116 @@ export function DataPrivacy({ app }: { app: Workspace }) {
     URL.revokeObjectURL(url);
   }
 
+  async function handleFileImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const raw = await file.text();
+    if (!raw.trim()) return;
+    setImportDone(false);
+    const ok = await app.importSettings(raw);
+    if (ok) setImportDone(true);
+  }
+
+  const historyRatio = summary?.historyBytes
+    ? Math.min(100, Math.max(6, Math.round((summary.historyBytes / HISTORY_SCALE_BYTES) * 100)))
+    : 0;
+  const tasksRatio =
+    summary && summary.tasksTotal > 0
+      ? Math.round((summary.tasksCompleted / summary.tasksTotal) * 100)
+      : 0;
+
   return (
     <div className="settings-sections">
       <SettingsGroup title={t.storageSummary}>
+        {/* Visual segmented storage & task completion meter */}
+        <div className="settings-block">
+          <div className="storage-meter-grid">
+            <div className="meter-col">
+              <div className="meter-head">
+                <span>
+                  <i className="legend-dot history-dot" />
+                  {t.historyUsage}
+                </span>
+                {summary ? (
+                  <strong className="tabular">
+                    {state.history ? formatBytes(summary.historyBytes) : t.disabled}
+                  </strong>
+                ) : (
+                  <span className="skeleton" style={{ width: 52, height: 12 }} />
+                )}
+              </div>
+              <div className="meter-track" aria-hidden="true">
+                {state.history && historyRatio > 0 && (
+                  <div className="meter-fill history-fill" style={{ width: `${historyRatio}%` }} />
+                )}
+              </div>
+            </div>
+
+            <div className="meter-col">
+              <div className="meter-head">
+                <span>
+                  <i className="legend-dot tasks-dot" />
+                  {t.tasksUsage}
+                </span>
+                {summary ? (
+                  <strong className="tabular">
+                    {summary.tasksCompleted} / {summary.tasksTotal}
+                  </strong>
+                ) : (
+                  <span className="skeleton" style={{ width: 44, height: 12 }} />
+                )}
+              </div>
+              <div className="meter-track" aria-hidden="true">
+                {tasksRatio > 0 && (
+                  <div className="meter-fill tasks-fill" style={{ width: `${tasksRatio}%` }} />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <SettingsRow label={t.history}>
+          {state.history &&
+            state.account.status !== "offline" &&
+            (summary?.historyBytes ?? 0) > 0 && (
+              <button
+                type="button"
+                className="secondary danger-text"
+                disabled={busy}
+                onClick={() => void app.history(false)}
+              >
+                <Trash2 />
+                {t.clearHistory}
+              </button>
+            )}
+          <button
+            type="button"
+            className="toggle"
+            role="switch"
+            aria-label={t.history}
+            aria-checked={state.history}
+            disabled={busy || state.account.status === "offline"}
+            onClick={() => void app.history(!state.history)}
+          >
+            <span />
+          </button>
+        </SettingsRow>
+
+        {summary && summary.tasksCompleted > 0 && state.account.status !== "offline" && (
+          <SettingsRow label={t.tasksUsage}>
+            <button
+              type="button"
+              className="secondary danger-text"
+              disabled={busy}
+              onClick={() => void app.clearCompletedTasks()}
+            >
+              <Trash2 />
+              {t.clearCompletedTasks}
+            </button>
+          </SettingsRow>
+        )}
+
         <SettingsRow
           label={t.profileFolder}
           description={
@@ -70,54 +177,42 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             <button
               type="button"
               className="secondary"
-              onClick={() => void copyText(summary.profileDir, setCopiedPath)}
+              onClick={() => void copyPath(summary.profileDir)}
             >
               {copiedPath ? <Check /> : <Copy />}
               {copiedPath ? t.copied : t.copy}
             </button>
           )}
         </SettingsRow>
-
-        <SettingsRow label={t.historyUsage}>
-          {summary ? (
-            <span className="row-value tabular">
-              {summary.historyEnabled ? formatBytes(summary.historyBytes) : t.disabled}
-            </span>
-          ) : (
-            <span className="skeleton" style={{ width: 56, height: 13 }} />
-          )}
-        </SettingsRow>
-
-        <SettingsRow label={t.tasksUsage}>
-          {summary ? (
-            <span className="row-value tabular">
-              {summary.tasksCompleted} / {summary.tasksTotal}
-            </span>
-          ) : (
-            <span className="skeleton" style={{ width: 44, height: 13 }} />
-          )}
-        </SettingsRow>
-
-        <SettingsRow label={t.modelsUsage}>
-          {summary ? (
-            <span className="row-value tabular">{summary.providersCount}</span>
-          ) : (
-            <span className="skeleton" style={{ width: 28, height: 13 }} />
-          )}
-        </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title={t.sectionBackup}>
-        <SettingsRow label={t.exportSettings} description={t.exportHint}>
-          <button
-            type="button"
-            className="secondary"
-            disabled={!summary?.settingsExport}
-            onClick={() => void copyText(summary?.settingsExport ?? "", setCopiedExport)}
-          >
-            {copiedExport ? <Check /> : <Copy />}
-            {copiedExport ? t.copied : t.copy}
-          </button>
+        <SettingsRow
+          label={t.exportSettings}
+          description={
+            <span className="cap-row">
+              <span className="cap-pill">
+                <Check />
+                {t.scopePrefs}
+              </span>
+              <span className="cap-pill">
+                <Check />
+                {t.scopePrompts}
+              </span>
+              <span className="cap-pill">
+                <Lock />
+                {t.scopeNoSecrets}
+              </span>
+            </span>
+          }
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => void handleFileImport(e)}
+          />
           <button
             type="button"
             className="secondary"
@@ -131,48 +226,21 @@ export function DataPrivacy({ app }: { app: Workspace }) {
             type="button"
             className="secondary"
             disabled={busy}
-            onClick={() => {
-              setImportOpen(!importOpen);
-              setImportDone(false);
-            }}
+            onClick={() => fileInputRef.current?.click()}
           >
             <Upload />
             {t.importSettings}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => void app.resetSettings()}
+          >
+            <RotateCcw />
+            {t.resetSettings}
+          </button>
         </SettingsRow>
-
-        {importOpen && (
-          <div className="settings-block">
-            <textarea
-              rows={4}
-              value={importText}
-              placeholder={t.importPlaceholder}
-              spellCheck={false}
-              onChange={(e) => {
-                setImportText(e.target.value);
-                setImportDone(false);
-              }}
-            />
-            <div className="buttons">
-              <button
-                type="button"
-                className="primary"
-                disabled={busy || !importText.trim()}
-                onClick={() => {
-                  void app.importSettings(importText).then((ok) => {
-                    if (ok) {
-                      setImportDone(true);
-                      setImportOpen(false);
-                      setImportText("");
-                    }
-                  });
-                }}
-              >
-                {t.importApply}
-              </button>
-            </div>
-          </div>
-        )}
 
         {importDone && (
           <div className="settings-block">
@@ -184,45 +252,14 @@ export function DataPrivacy({ app }: { app: Workspace }) {
       </SettingsGroup>
 
       <SettingsGroup title={t.sectionSystem}>
-        <SettingsRow label={t.resetCleanup}>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => void app.resetSettings()}
-          >
-            <RotateCcw />
-            {t.resetSettings}
-          </button>
-          {state.history && state.account.status !== "offline" && (
-            <button
-              type="button"
-              className="secondary danger-text"
-              disabled={busy}
-              onClick={() => void app.history(false)}
-            >
-              <Trash2 />
-              {t.clearHistory}
-            </button>
-          )}
-          {summary && summary.tasksCompleted > 0 && state.account.status !== "offline" && (
-            <button
-              type="button"
-              className="secondary danger-text"
-              disabled={busy}
-              onClick={() => void app.clearCompletedTasks()}
-            >
-              <Trash2 />
-              {t.clearCompletedTasks}
-            </button>
-          )}
-        </SettingsRow>
-
         <SettingsRow
           label="Kipivo MyGo 0.2.0"
           description="Pi Agent Core · Node.js 24 · ripgrep · kipivo-core"
         >
-          <span className="row-value">
+          <span className="cap-pill tabular">
+            {t.modelsUsage} · {summary ? summary.providersCount : state.profiles.length}
+          </span>
+          <span className="cap-pill">
             {t.diff} · {state.diff ? t.enabled : t.disabled}
           </span>
         </SettingsRow>

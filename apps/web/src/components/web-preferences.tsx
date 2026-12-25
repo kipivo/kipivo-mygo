@@ -53,7 +53,7 @@ export function WebPreferences({ language, theme, disabled = false }: WebPrefere
               disabled={disabled}
               title={language.label}
               aria-label={language.label}
-              className={`grid size-8.5 cursor-pointer place-items-center rounded-full border transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`grid size-8.5 cursor-pointer place-items-center rounded-full border outline-none transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] focus-visible:border-ink/35 focus-visible:bg-surface focus-visible:text-ink disabled:cursor-not-allowed disabled:opacity-50 ${
                 open
                   ? "border-ink/25 bg-surface text-ink"
                   : "border-line bg-surface/80 text-secondary hover:border-ink/25 hover:bg-surface hover:text-ink"
@@ -87,7 +87,7 @@ export function WebPreferences({ language, theme, disabled = false }: WebPrefere
           <label
             key={value}
             title={theme[value]}
-            className="relative grid h-7 w-8 place-items-center rounded-full text-secondary transition-colors hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-picker has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-coarse:h-10 pointer-coarse:w-10"
+            className="relative grid h-7 w-8 place-items-center rounded-full text-secondary transition-colors hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-picker has-focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-border)] pointer-coarse:h-10 pointer-coarse:w-10"
           >
             <input
               className="absolute inset-0 size-full cursor-pointer opacity-0"

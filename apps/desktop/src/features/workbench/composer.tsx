@@ -1,21 +1,22 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import {
+  ArrowRight,
   ArrowUp,
-  FileDiff,
+  BookOpen,
   Box,
   Check,
   ChevronDown,
   CodeXml,
+  FileDiff,
   FolderOpen,
   Globe2,
   ListTree,
   LockKeyhole,
+  Plug,
   Plus,
-  BookOpen,
   ShieldCheck,
   Square,
   SquarePen,
-  Plug,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Workspace } from "../../app/controller.js";
@@ -107,6 +108,7 @@ function ModelPicker({ app }: { app: Workspace }) {
     </div>
   );
 }
+
 function Permissions({ app }: { app: Workspace }) {
   const { state: s, t } = app;
   if (app.isExternal)
@@ -142,7 +144,36 @@ function Permissions({ app }: { app: Workspace }) {
 }
 
 export function Ideas({ app }: { app: Workspace }) {
-  const { t } = app;
+  const { t, state: s, modelAvailable, busy } = app;
+  if (!s.project || !modelAvailable) {
+    return (
+      <div className="setup-steps">
+        <button
+          type="button"
+          className="setup-step"
+          data-done={!!s.project || undefined}
+          disabled={busy}
+          onClick={() => void app.choose()}
+        >
+          {s.project ? <Check /> : <FolderOpen />}
+          <span>{s.project || t.openProject}</span>
+        </button>
+        <span className="setup-arrow" aria-hidden="true">
+          <ArrowRight />
+        </span>
+        <button
+          type="button"
+          className="setup-step"
+          data-done={modelAvailable || undefined}
+          disabled={busy}
+          onClick={() => app.openPanel("models")}
+        >
+          {modelAvailable ? <Check /> : <Box />}
+          <span>{modelAvailable ? s.active.label : t.connect}</span>
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="ideas">
       {(
@@ -152,7 +183,7 @@ export function Ideas({ app }: { app: Workspace }) {
           [ListTree, t.plan, t.planText],
         ] as const
       ).map(([Icon, label, text]) => (
-        <button key={label} type="button" disabled={app.busy} onClick={() => app.compose(text)}>
+        <button key={label} type="button" disabled={busy} onClick={() => app.compose(text)}>
           <Icon />
           {label}
         </button>
@@ -188,6 +219,8 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
     if (!draft.trim() || busy || over) return;
     void app.send();
   }
+  const statusNotice = over ? t.limit : pending && stopping ? t.stopping : "";
+
   return (
     <div className="compose-area column">
       {app.patch && <div className="patch-status">{t.requestingEdit}</div>}
@@ -250,6 +283,11 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
             </button>
           )}
           <span className="space" />
+          {canSend && !pending && (
+            <kbd className="send-kbd" aria-hidden="true">
+              {modEnter ? "⌘↵" : "↵"}
+            </kbd>
+          )}
           {pending ? (
             <button
               type="button"
@@ -267,7 +305,7 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
               className="send"
               type="submit"
               data-test="send"
-              title={canSend ? t.send : help}
+              title={canSend ? `${t.send} (${modEnter ? "⌘↵" : "↵"})` : help}
               aria-label={t.send}
               disabled={busy || !draft.trim() || over}
             >
@@ -277,9 +315,11 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
         </div>
       </form>
       {empty && <Ideas app={app} />}
-      <div className={over ? "hint warning" : "hint"}>
-        {over ? t.limit : pending ? (stopping ? t.stopping : "") : help}
-      </div>
+      {statusNotice ? (
+        <div className={over ? "hint warning" : "hint"}>{statusNotice}</div>
+      ) : (
+        !empty && <div className="compose-spacer" />
+      )}
     </div>
   );
 }

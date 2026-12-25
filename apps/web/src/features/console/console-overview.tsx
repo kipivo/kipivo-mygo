@@ -43,6 +43,13 @@ export function ConsoleOverview({
 }: ConsoleOverviewProps) {
   const t = useTranslations("common");
   const desktopCount = sessions.filter((item) => isDesktopSession(item.userAgent)).length;
+  const browserCount = Math.max(0, sessions.length - desktopCount);
+
+  const checksDone =
+    (viewer.emailVerified ? 1 : 0) + (viewer.hasPassword ? 1 : 0) + (desktopCount > 0 ? 1 : 0);
+  const ringCircumference = 2 * Math.PI * 15;
+  const ringOffset = ringCircumference * (1 - checksDone / 3);
+  const desktopRatio = sessions.length > 0 ? Math.round((desktopCount / sessions.length) * 100) : 0;
 
   return (
     <>
@@ -65,7 +72,7 @@ export function ConsoleOverview({
             {!viewer.emailVerified && capabilities.email && (
               <button
                 type="button"
-                className="cursor-pointer text-xs font-medium text-ink underline underline-offset-4 disabled:opacity-50"
+                className="cursor-pointer text-xs font-medium text-ink underline underline-offset-4 outline-none disabled:opacity-50"
                 disabled={verifyPending}
                 onClick={() => void onResendVerification()}
               >
@@ -82,38 +89,139 @@ export function ConsoleOverview({
         </div>
       </div>
 
-      {/* Key metrics strip */}
-      <section className="web-card mt-6 grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-xs font-medium text-secondary">{t("console.metricDesktop")}</p>
-          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-            {sessionsLoading ? <Skeleton width={32} height={24} radius={6} /> : desktopCount}
+      {/* Visual readiness ring + device distribution bar */}
+      <section className="web-card mt-6 grid divide-y divide-line lg:grid-cols-[1.25fr_1fr] lg:divide-x lg:divide-y-0">
+        {/* Left: Security & Sync Readiness */}
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-3.5">
+            <div className="relative grid size-10 shrink-0 place-items-center">
+              <svg
+                width="40"
+                height="40"
+                viewBox="0 0 36 36"
+                className="-rotate-90"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  className="text-line"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className={checksDone === 3 ? "text-success" : "text-accent"}
+                />
+              </svg>
+              <span className="absolute font-mono text-[11px] font-semibold text-ink tabular-nums">
+                {checksDone}/3
+              </span>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold tracking-[-0.01em] text-ink">
+                {t("console.securityPanelTitle")}
+              </h2>
+              <p className="mt-0.5 text-xs text-secondary">
+                {t("console.securityScoreLabel", { done: checksDone, total: 3 })}
+              </p>
+            </div>
           </div>
-          <p className="mt-0.5 text-xs text-secondary">
-            {t("console.metricDesktopSub", { count: desktopCount })}
-          </p>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex h-7.5 items-center gap-1.5 rounded-full border border-line bg-canvas/70 pr-1 pl-2.5 text-xs">
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${viewer.hasPassword ? "bg-success" : "bg-warning"}`}
+              />
+              <span className="text-secondary">{t("console.securityPassword")}</span>
+              <button
+                type="button"
+                onClick={() => onOpenAccount("security")}
+                className="cursor-pointer rounded-full bg-surface px-2 py-0.5 font-medium text-ink outline-none transition-colors hover:bg-hover focus-visible:shadow-[inset_0_0_0_1px_var(--color-border)]"
+              >
+                {viewer.hasPassword ? t("console.actionChange") : t("console.actionSet")}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenAccount("preferences")}
+              className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas/70 px-2.5 text-xs font-medium text-secondary outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:border-ink/35"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${userPreferences?.updatedAt ? "bg-success" : "bg-secondary/50"}`}
+              />
+              <span>{t("console.securityPreferences")}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenAccount("linked")}
+              className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas/70 px-2.5 text-xs font-medium text-secondary outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:border-ink/35"
+            >
+              <span className="font-mono text-[11px] text-ink tabular-nums">{accountsCount}</span>
+              <span>{t("console.metricAuth")}</span>
+            </button>
+          </div>
         </div>
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-xs font-medium text-secondary">{t("console.metricSessions")}</p>
-          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-            {sessionsLoading ? <Skeleton width={32} height={24} radius={6} /> : sessions.length}
+
+        {/* Right: Segmented Session Distribution Bar */}
+        <div className="flex flex-col justify-center gap-2 px-5 py-4 sm:px-6">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-ink">{t("console.deviceDistributionLabel")}</span>
+            {sessionsLoading ? (
+              <Skeleton width={48} height={14} radius={4} />
+            ) : (
+              <div className="flex items-center gap-3 text-secondary tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+                  <span>
+                    {t("console.filterDesktop")} {desktopCount}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-ink/35" aria-hidden="true" />
+                  <span>
+                    {t("console.filterBrowsers")} {browserCount}
+                  </span>
+                </span>
+              </div>
+            )}
           </div>
-          <p className="mt-0.5 text-xs text-secondary">{t("console.metricSessionsSub")}</p>
-        </div>
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-xs font-medium text-secondary">{t("console.metricAuth")}</p>
-          <div className="mt-1 flex h-8 items-center font-mono text-2xl font-semibold tracking-tight text-ink tabular-nums">
-            {accountsCount}
+
+          <div
+            aria-hidden="true"
+            className="flex h-2 w-full overflow-hidden rounded-full bg-hover p-px"
+          >
+            {sessions.length > 0 && desktopCount > 0 && (
+              <div
+                style={{ width: `${Math.max(10, desktopRatio)}%` }}
+                className="h-full rounded-l-full bg-accent transition-[width] duration-300"
+              />
+            )}
+            {sessions.length > 0 && browserCount > 0 && (
+              <div
+                style={{ width: `${100 - (desktopCount > 0 ? Math.max(10, desktopRatio) : 0)}%` }}
+                className="h-full flex-1 rounded-r-full bg-ink/30 transition-[width] duration-300"
+              />
+            )}
           </div>
-          <p className="mt-0.5 text-xs text-secondary">
-            {viewer.hasPassword
-              ? t("console.metricAuthPasswordSet")
-              : t("console.metricAuthNoPassword")}
-          </p>
         </div>
       </section>
 
-      {/* Primary two-column workspace */}
+      {/* Primary two-column workspace (deduplicated right rail) */}
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <ConsoleSessionsPanel
           sessions={sessions}
@@ -123,83 +231,8 @@ export function ConsoleOverview({
           onSignedOut={onSignedOut}
         />
 
-        {/* Secondary rail */}
         <aside className="grid min-w-0 gap-6">
           <ConsoleDeviceCard />
-
-          {/* Account & security summary linking into AccountDialog */}
-          <section className="web-card p-5">
-            <h2 className="text-sm font-semibold tracking-[-0.015em] text-ink">
-              {t("console.securityPanelTitle")}
-            </h2>
-            <dl className="mt-3 divide-y divide-line text-sm">
-              <div className="flex items-center justify-between gap-3 py-3 first:pt-1">
-                <div className="min-w-0">
-                  <dt className="text-xs text-secondary">{t("console.securityProfile")}</dt>
-                  <dd className="mt-0.5 truncate font-medium text-ink">{viewer.name}</dd>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenAccount("profile")}
-                  className="btn-ghost-sm shrink-0 text-ink"
-                >
-                  {t("console.actionEdit")}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <dt className="text-xs text-secondary">{t("console.securityPreferences")}</dt>
-                  <dd className="mt-0.5 font-medium text-ink">
-                    {userPreferences?.updatedAt
-                      ? t("console.securityPreferencesSynced")
-                      : t("console.securityPreferencesDefault")}
-                  </dd>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenAccount("preferences")}
-                  className="btn-ghost-sm shrink-0 text-ink"
-                >
-                  {t("console.actionManage")}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <dt className="text-xs text-secondary">{t("console.securityPassword")}</dt>
-                  <dd className="mt-0.5 font-medium text-ink">
-                    {viewer.hasPassword
-                      ? t("console.securityPasswordSet")
-                      : t("console.securityPasswordUnset")}
-                  </dd>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenAccount("security")}
-                  className="btn-ghost-sm shrink-0 text-ink"
-                >
-                  {viewer.hasPassword ? t("console.actionChange") : t("console.actionSet")}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 py-3 last:pb-1">
-                <div className="min-w-0">
-                  <dt className="text-xs text-secondary">{t("console.securityLinked")}</dt>
-                  <dd className="mt-0.5 font-medium text-ink tabular-nums">
-                    {t("console.securityLinkedCount", { count: accountsCount })}
-                  </dd>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenAccount("linked")}
-                  className="btn-ghost-sm shrink-0 text-ink"
-                >
-                  {t("console.actionManage")}
-                </button>
-              </div>
-            </dl>
-          </section>
         </aside>
       </div>
     </>

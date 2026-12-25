@@ -1,9 +1,28 @@
-import { CirclePlus, Loader2, Trash2 } from "lucide-react";
+import { CirclePlus, Loader2, Lock, Star, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import type { Workspace } from "../../app/controller.js";
 import { Desktop, type Profile, type ProviderInput } from "../../bindings.gen.js";
 import { errorKey } from "../../i18n/index.js";
-import { SettingsGroup, SettingsRow } from "./settings-group.js";
+import { InfoTip, SettingsGroup, SettingsRow } from "./settings-group.js";
+
+const CONTEXT_PRESETS = [
+  { label: "32K", value: 32768 },
+  { label: "128K", value: 128000 },
+  { label: "200K", value: 200000 },
+  { label: "1M", value: 1000000 },
+] as const;
+
+function formatCompactTokens(tokens: number) {
+  if (tokens >= 1000000) return `${(tokens / 1000000).toFixed(tokens % 1000000 === 0 ? 0 : 1)}M`;
+  return `${Math.round(tokens / 1000)}K`;
+}
+
+function protocolTag(api?: string) {
+  if (api === "anthropic-messages") return "Anthropic";
+  if (api === "google-generative-ai") return "Gemini";
+  if (api === "openai-responses") return "Responses";
+  return "OpenAI";
+}
 
 function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const { t, busy, state } = app;
@@ -12,6 +31,11 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const [deleting, setDeleting] = useState(false);
   const [changedAddress, setChanged] = useState(false);
   const [selectedApi, setSelectedApi] = useState(profile?.api ?? "openai-completions");
+  const initialCtx = profile?.contextWindow ?? 128000;
+  const [contextWindow, setContextWindow] = useState(initialCtx);
+  const [customCtx, setCustomCtx] = useState(
+    !CONTEXT_PRESETS.some((item) => item.value === initialCtx),
+  );
   const [probing, setProbing] = useState(false);
   const [probeLatency, setProbeLatency] = useState<number>();
   const [probeError, setProbeError] = useState<string>();
@@ -33,7 +57,7 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
       model: field("model"),
       baseUrl: field("baseUrl"),
       apiKey: field("apiKey"),
-      contextWindow: Number(field("contextWindow")),
+      contextWindow: Number(field("contextWindow")) || contextWindow,
       api: field("api") || "openai-completions",
       reasoningEffort: field("reasoningEffort") || "off",
     };
@@ -103,10 +127,6 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   return (
     <form ref={formRef} autoComplete="off" onSubmit={submit}>
       <SettingsGroup title={profile ? t.editModel : t.addModel}>
-        <div className="settings-block">
-          <p>{t.providerHint}</p>
-        </div>
-
         <SettingsRow label={t.profileName} htmlFor={`${idPrefix}-name`}>
           <input
             id={`${idPrefix}-name`}
@@ -178,7 +198,19 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
           </select>
         </SettingsRow>
 
-        <SettingsRow label={t.apiKey} htmlFor={`${idPrefix}-key`} description={t.keyHint}>
+        <SettingsRow
+          label={
+            <span className="group-title-with-tip">
+              <span>{t.apiKey}</span>
+              <span className="cap-pill">
+                <Lock />
+                {t.localKeyBadge}
+              </span>
+              <InfoTip text={t.keyHint} />
+            </span>
+          }
+          htmlFor={`${idPrefix}-key`}
+        >
           <input
             id={`${idPrefix}-key`}
             name="apiKey"
@@ -189,17 +221,42 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
           />
         </SettingsRow>
 
-        <SettingsRow label={t.context} htmlFor={`${idPrefix}-ctx`}>
-          <input
-            id={`${idPrefix}-ctx`}
-            name="contextWindow"
-            type="number"
-            min={8192}
-            max={2000000}
-            step="1"
-            required
-            defaultValue={profile?.contextWindow ?? 128000}
-          />
+        <SettingsRow label={t.context}>
+          <div className="context-presets">
+            {CONTEXT_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                aria-pressed={!customCtx && contextWindow === preset.value}
+                onClick={() => {
+                  setCustomCtx(false);
+                  setContextWindow(preset.value);
+                }}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <button type="button" aria-pressed={customCtx} onClick={() => setCustomCtx(true)}>
+              {t.customContext}
+            </button>
+          </div>
+          {customCtx ? (
+            <input
+              id={`${idPrefix}-ctx`}
+              aria-label={t.context}
+              name="contextWindow"
+              type="number"
+              min={8192}
+              max={2000000}
+              step="1"
+              required
+              value={contextWindow}
+              onChange={(e) => setContextWindow(Number(e.target.value) || 8192)}
+              className="context-custom-input"
+            />
+          ) : (
+            <input type="hidden" name="contextWindow" value={contextWindow} />
+          )}
         </SettingsRow>
 
         <div className="settings-block">
@@ -246,30 +303,22 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
 }
 
 export function Models({ app }: { app: Workspace }) {
-  const { t, state, fail } = app;
+  const { t, state, busy, fail } = app;
   const [id, setId] = useState(state.profiles.find((p) => p.id === state.active.source)?.id ?? "");
   const profile = state.profiles.find((p) => p.id === id);
+
+  function toggleDefault(targetId: string) {
+    const nextDefault = state.settings.defaultSource === targetId ? "" : targetId;
+    void app.saveSettings({ ...state.settings, defaultSource: nextDefault });
+  }
+
   return (
     <div className="settings-sections">
       {state.profiles.length > 0 && (
-        <SettingsGroup title={t.savedModels}>
-          <div className="settings-block">
+        <SettingsGroup
+          title={t.savedModels}
+          action={
             <div className="profile-list">
-              <select
-                aria-label={t.editModel}
-                value={id}
-                onChange={(e) => {
-                  setId(e.target.value);
-                  fail(undefined);
-                }}
-              >
-                {state.profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.model}
-                  </option>
-                ))}
-                <option value="">{t.addModel}</option>
-              </select>
               <button
                 className="secondary"
                 type="button"
@@ -283,7 +332,50 @@ export function Models({ app }: { app: Workspace }) {
                 {t.addModel}
               </button>
             </div>
-          </div>
+          }
+        >
+          {state.profiles.map((p) => {
+            const isSelected = p.id === id;
+            const isActive = state.active.source === p.id;
+            const isDefault = state.settings.defaultSource === p.id;
+            return (
+              <div
+                key={p.id}
+                className="settings-row model-card-row"
+                data-selected={isSelected || undefined}
+              >
+                <button
+                  type="button"
+                  className="model-select-btn"
+                  onClick={() => {
+                    setId(p.id);
+                    fail(undefined);
+                  }}
+                >
+                  <span className="model-row-title">
+                    <strong>{p.name}</strong>
+                    <span className="cap-pill">{protocolTag(p.api)}</span>
+                    <span className="cap-pill tabular">{formatCompactTokens(p.contextWindow)}</span>
+                    {isActive && <span className="cap-pill active-pill">{t.active}</span>}
+                  </span>
+                  <small className="mono-value">{p.model}</small>
+                </button>
+                <div className="settings-row-control">
+                  <button
+                    type="button"
+                    className="icon star-btn"
+                    aria-label={t.setDefault}
+                    title={isDefault ? t.defaultBadge : t.setDefault}
+                    aria-pressed={isDefault}
+                    disabled={busy}
+                    onClick={() => toggleDefault(p.id)}
+                  >
+                    <Star />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </SettingsGroup>
       )}
       <ModelForm key={id} app={app} profile={profile} />

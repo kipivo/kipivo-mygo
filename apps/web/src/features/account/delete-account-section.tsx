@@ -72,7 +72,7 @@ export function DeleteAccountSection({
               setOpen(true);
               setError(null);
             }}
-            className="inline-flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-destructive/35 bg-surface px-3 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-8.5 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-destructive/35 bg-surface px-3 text-xs font-medium text-destructive outline-none transition-colors hover:bg-destructive/10 focus-visible:border-destructive/60 focus-visible:bg-destructive/10"
           >
             {t("account.deleteAction")}
           </button>

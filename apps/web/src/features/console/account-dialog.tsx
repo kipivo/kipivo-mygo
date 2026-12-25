@@ -22,9 +22,8 @@ import { PasswordSection } from "../account/password-section.js";
 import { PreferencesSection } from "../account/preferences-section.js";
 import { ProfileSection } from "../account/profile-section.js";
 import { formatSessionDate } from "../account/session-utils.js";
-import { SessionsSection } from "../account/sessions-section.js";
 
-export type AccountTab = "profile" | "preferences" | "security" | "linked" | "sessions";
+export type AccountTab = "profile" | "preferences" | "security" | "linked";
 
 interface AccountDialogProps {
   open: boolean;
@@ -34,7 +33,6 @@ interface AccountDialogProps {
   accounts: LinkedAccount[];
   sessions: ActiveSession[];
   sessionsLoading: boolean;
-  sessionsError: AccountError | null;
   userPreferences: UserPreferences | null;
   preferencesLoading: boolean;
   preferencesError: AccountError | null;
@@ -42,6 +40,7 @@ interface AccountDialogProps {
   verifySent: boolean;
   onOpenChange: (open: boolean) => void;
   onTabChange: (tab: AccountTab) => void;
+  onNavigateSessions: () => void;
   onRefreshViewer: () => Promise<void>;
   onRefreshAccounts: () => Promise<void>;
   onRefreshSessions: () => Promise<void>;
@@ -58,7 +57,6 @@ export function AccountDialog({
   accounts,
   sessions,
   sessionsLoading,
-  sessionsError,
   userPreferences,
   preferencesLoading,
   preferencesError,
@@ -66,6 +64,7 @@ export function AccountDialog({
   verifySent,
   onOpenChange,
   onTabChange,
+  onNavigateSessions,
   onRefreshViewer,
   onRefreshAccounts,
   onRefreshSessions,
@@ -145,9 +144,20 @@ export function AccountDialog({
     },
     {
       id: "security",
-      group: t("console.groupAccount"),
+      group: t("console.groupAccess"),
       label: t("console.tabSecurity"),
-      keywords: ["password", "delete", "security", "密码", "注销", "安全"],
+      keywords: [
+        "password",
+        "delete",
+        "security",
+        "device",
+        "session",
+        "密码",
+        "注销",
+        "安全",
+        "设备",
+        "会话",
+      ],
       icon: (
         <svg
           viewBox="0 0 24 24"
@@ -167,29 +177,10 @@ export function AccountDialog({
       group: t("console.groupAccess"),
       label: t("console.tabLinked"),
       keywords: ["oauth", "github", "google", "connected", "关联", "第三方"],
-      icon: (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.2" />
-          <path d="M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41" />
-        </svg>
-      ),
-    },
-    {
-      id: "sessions",
-      group: t("console.groupAccess"),
-      label: t("console.tabSessions"),
-      keywords: ["device", "desktop", "browser", "revoke", "session", "设备", "会话", "下线"],
       badge:
-        !sessionsLoading && sessions.length > 0 ? (
+        accounts.length > 0 ? (
           <span className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-secondary tabular-nums">
-            {sessions.length}
+            {accounts.length}
           </span>
         ) : undefined,
       icon: (
@@ -201,8 +192,8 @@ export function AccountDialog({
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <rect x="3" y="4" width="18" height="12" rx="2" />
-          <path d="M8 20h8M12 16v4" />
+          <path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.2" />
+          <path d="M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41" />
         </svg>
       ),
     },
@@ -237,13 +228,7 @@ export function AccountDialog({
 
           <SettingsItemRow
             label={t("email")}
-            description={
-              verifySent
-                ? t("auth.verificationSent")
-                : !viewer.emailVerified
-                  ? t("auth.emailUnverified")
-                  : undefined
-            }
+            description={verifySent ? t("auth.verificationSent") : undefined}
           >
             <span className="text-[13.5px] text-secondary wrap-anywhere">{viewer.email}</span>
             <Badge
@@ -259,7 +244,7 @@ export function AccountDialog({
                 type="button"
                 disabled={verifyPending}
                 onClick={() => void onResendVerification()}
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink outline-none transition-colors hover:bg-hover focus-visible:border-ink/35 focus-visible:bg-hover disabled:opacity-50"
               >
                 {t("auth.resendVerification")}
               </button>
@@ -298,6 +283,21 @@ export function AccountDialog({
                 onSessionsRevoked={onRefreshSessions}
               />
             </div>
+
+            <SettingsItemRow label={t("account.sessionsHeading")}>
+              {!sessionsLoading && (
+                <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-xs text-secondary tabular-nums">
+                  {sessions.length}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={onNavigateSessions}
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink outline-none transition-colors hover:bg-hover focus-visible:border-ink/35"
+              >
+                {t("console.manageSessionsInConsole")}
+              </button>
+            </SettingsItemRow>
           </SettingsGroup>
 
           <SettingsGroup title={t("console.sectionDanger")}>
@@ -326,17 +326,6 @@ export function AccountDialog({
         </SettingsGroup>
       )}
 
-      {tab === "sessions" && (
-        <SessionsSection
-          embedded
-          sessions={sessions}
-          loading={sessionsLoading}
-          loadError={sessionsError}
-          onRefresh={onRefreshSessions}
-          onSignedOut={onSignedOut}
-        />
-      )}
-
       <SettingsGroup title={t("console.sectionSystem")}>
         <SettingsItemRow
           label={t("console.signedInAs", { name: viewer.email })}
@@ -352,7 +341,7 @@ export function AccountDialog({
             disabled={signingOut}
             aria-busy={signingOut || undefined}
             onClick={() => void signOut()}
-            className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-50"
+            className="inline-flex h-8.5 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-[13px] font-medium text-ink outline-none transition-colors hover:border-destructive/40 hover:bg-destructive/8 hover:text-destructive focus-visible:border-ink/35 focus-visible:bg-hover disabled:cursor-wait disabled:opacity-50"
           >
             {signingOut && <Spinner size={13} />}
             <span>{t("signOut")}</span>

@@ -364,7 +364,8 @@ dialog.wide {
   min-height: 75px;
 }
 .task-form textarea:focus-visible {
-  outline: 1px solid var(--accent);
+  outline: none;
+  border-color: color-mix(in srgb, var(--ink) 38%, transparent);
 }
 @media (max-width: 850px) {
   header .usage,

@@ -40,6 +40,7 @@ export function SettingsModal<T extends string = string>({
 }: SettingsModalProps<T>) {
   const [query, setQuery] = useState("");
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const filteredItems = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -83,9 +84,10 @@ export function SettingsModal<T extends string = string>({
         onOpenChange(next);
       }}
       title={title}
+      initialFocus={panelRef}
       closeButton={false}
       width="min(55rem, calc(100vw - 1.5rem))"
-      className="max-h-[min(42rem,calc(100dvh-1.5rem))]! overflow-hidden rounded-2xl border border-line bg-surface p-0! text-ink shadow-[0_28px_84px_-22px_rgba(15,17,21,0.34)] sm:p-0! dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_32px_92px_-20px_rgba(0,0,0,0.88)] [&>div:first-child]:sr-only [&>div:nth-child(2)]:mt-0! [&>div:nth-child(2)]:h-full"
+      className="max-h-[min(42rem,calc(100dvh-1.5rem))]! overflow-hidden rounded-2xl border border-line bg-surface p-0! text-ink shadow-[0_28px_84px_-22px_rgba(15,17,21,0.34)] outline-none! sm:p-0! dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_32px_92px_-20px_rgba(0,0,0,0.88)] [&>div:first-child]:sr-only [&>div:nth-child(2)]:mt-0! [&>div:nth-child(2)]:h-full"
     >
       <div className="flex max-h-[min(42rem,calc(100dvh-1.5rem))] min-h-0 flex-col md:h-[min(40.5rem,calc(100dvh-2.5rem))] md:flex-row">
         {/* Left search + grouped navigation rail */}
@@ -197,7 +199,7 @@ export function SettingsModal<T extends string = string>({
                       onKeyDown={(event) => handleTabKeyDown(event, index)}
                       onClick={() => onSelect(item.id)}
                       className={cn(
-                        "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:w-full",
+                        "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] outline-none transition-colors focus-visible:bg-hover focus-visible:text-ink focus-visible:shadow-[inset_0_0_0_1px_var(--color-border)] md:w-full",
                         active
                           ? "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)]"
                           : "text-secondary hover:bg-hover/65 hover:text-ink",
@@ -237,7 +239,7 @@ export function SettingsModal<T extends string = string>({
               aria-label={closeLabel}
               title={closeLabel}
               onClick={() => onOpenChange(false)}
-              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-canvas/70 text-secondary transition-colors hover:border-ink/20 hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-canvas/70 text-secondary outline-none transition-colors hover:border-ink/20 hover:bg-hover hover:text-ink focus-visible:border-ink/35 focus-visible:bg-hover focus-visible:text-ink"
             >
               <svg
                 width="14"
@@ -255,10 +257,12 @@ export function SettingsModal<T extends string = string>({
           </div>
 
           <div
+            ref={panelRef}
             id={panelId}
             role="tabpanel"
+            tabIndex={-1}
             aria-label={typeof heading === "string" ? heading : title}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 sm:px-7 sm:pb-7"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 outline-none sm:px-7 sm:pb-7"
           >
             {children}
           </div>

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 export function Dialog({
   title,
@@ -23,9 +23,12 @@ export function Dialog({
   locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current!;
     node.showModal();
+    if (!node.querySelector("[autofocus]")) {
+      node.focus({ preventScroll: true });
+    }
     return () => node.close();
   }, []);
 
@@ -48,6 +51,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={sidebar ? "split-dialog" : compact ? "compact" : wide ? "wide" : ""}
       aria-label={title}
       onCancel={(e) => {

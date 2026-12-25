@@ -693,20 +693,20 @@ test("synced user preferences persist across reload and account deletion removes
   );
   await search.fill("");
   await dialog.getByRole("tab", { name: "Preferences" }).click();
-  await dialog.getByRole("combobox", { name: "Appearance" }).click();
-  await page.getByRole("option", { name: "Dark" }).click();
-  await dialog.getByRole("combobox", { name: "Send message shortcut" }).click();
-  await page.getByRole("option", { name: /Ctrl\+Enter to send/ }).click();
+  await dialog.getByRole("radio", { name: "Dark" }).click();
+  await dialog.getByRole("radio", { name: /Ctrl \+ Enter/ }).click();
   await dialog.getByRole("switch", { name: "Expand tool activity by default" }).click();
-  await dialog.locator("textarea[name=customInstructions]").fill("Prefer short diffs.");
-  await dialog.getByRole("button", { name: "Save preferences" }).click();
+  const instructions = dialog.locator("textarea[name=customInstructions]");
+  await instructions.fill("Prefer short diffs.");
+  await instructions.blur();
   await expect(dialog.getByRole("status")).toContainText("Preferences saved");
 
   await page.goto("/console?account=preferences");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("combobox", { name: "Appearance" })).toContainText("Dark");
-  await expect(dialog.getByRole("combobox", { name: "Send message shortcut" })).toContainText(
-    "Ctrl+Enter",
+  await expect(dialog.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+  await expect(dialog.getByRole("radio", { name: /Ctrl \+ Enter/ })).toHaveAttribute(
+    "aria-checked",
+    "true",
   );
   await expect(
     dialog.getByRole("switch", { name: "Expand tool activity by default" }),

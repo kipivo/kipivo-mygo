@@ -20,7 +20,7 @@ function LandingLayout() {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-5 py-3 sm:px-8 sm:py-3.5">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 rounded-full pr-1 text-[0.9375rem] font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex items-center gap-2.5 rounded-lg px-1.5 py-0.5 text-[0.9375rem] font-semibold tracking-[-0.02em] outline-none focus-visible:bg-hover"
           >
             <KipivoIcon size={26} />
             <span>Kipivo</span>
@@ -29,19 +29,19 @@ function LandingLayout() {
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             <a
               href="#workflows"
-              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary outline-none transition-colors hover:text-ink focus-visible:bg-hover focus-visible:text-ink"
             >
               {t("landing.navWorkflow")}
             </a>
             <a
               href="#architecture"
-              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary outline-none transition-colors hover:text-ink focus-visible:bg-hover focus-visible:text-ink"
             >
               {t("landing.navArchitecture")}
             </a>
             <Link
               to="/device"
-              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary outline-none transition-colors hover:text-ink focus-visible:bg-hover focus-visible:text-ink"
             >
               {t("landing.navDevice")}
             </Link>
@@ -49,7 +49,7 @@ function LandingLayout() {
               href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-secondary outline-none transition-colors hover:text-ink focus-visible:bg-hover focus-visible:text-ink"
             >
               {t("landing.navGithub")}
             </a>

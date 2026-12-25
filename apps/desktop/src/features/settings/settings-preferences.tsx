@@ -1,31 +1,36 @@
-import { Monitor, Moon, RefreshCw, Sun } from "lucide-react";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { Cloud, HardDrive, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Workspace } from "../../app/controller.js";
 import type { LocalePreference } from "../../app/use-preferences.js";
 import type { UserSettings } from "../../bindings.gen.js";
-import { SettingsGroup, SettingsRow } from "./settings-group.js";
+import { InfoTip, SettingsGroup, SettingsRow, ThemeThumb } from "./settings-group.js";
 
 export function Appearance({ app }: { app: Workspace }) {
   const { t, state, busy } = app;
   const s = state.settings;
   const idPrefix = useId();
-  const [defaultSource, setDefaultSource] = useState(s.defaultSource);
   const [sendKey, setSendKey] = useState(s.sendKey);
   const [expandTools, setExpandTools] = useState(s.expandTools);
   const [terminalShell, setTerminalShell] = useState(s.terminalShell);
   const [terminalFontSize, setTerminalFontSize] = useState(s.terminalFontSize);
   const [customInstructions, setCustomInstructions] = useState(s.customInstructions);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const latestRef = useRef<UserSettings>(s);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirtyInstructionsRef = useRef(false);
 
   useEffect(() => {
-    setDefaultSource(s.defaultSource);
+    latestRef.current = s;
     setSendKey(s.sendKey);
     setExpandTools(s.expandTools);
     setTerminalShell(s.terminalShell);
     setTerminalFontSize(s.terminalFontSize);
-    setCustomInstructions(s.customInstructions);
+    if (!dirtyInstructionsRef.current) {
+      setCustomInstructions(s.customInstructions);
+    }
   }, [
-    s.defaultSource,
+    s,
     s.sendKey,
     s.expandTools,
     s.terminalShell,
@@ -34,30 +39,45 @@ export function Appearance({ app }: { app: Workspace }) {
     s.updatedAt,
   ]);
 
-  const sourceOptions = state.profiles.map((p) => ({
-    id: p.id,
-    label: `${p.name} · ${p.model}`,
-  }));
-  if (state.codex) sourceOptions.push({ id: "codex", label: `Codex CLI · ${state.codex}` });
-  if (state.pi) sourceOptions.push({ id: "pi", label: `Pi CLI · ${state.pi}` });
-  if (state.external) sourceOptions.push({ id: "acp", label: `${state.external} · ACP` });
+  useEffect(
+    () => () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    },
+    [],
+  );
 
-  async function saveAll(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSavedNotice(false);
-    const next: UserSettings = {
-      ...state.settings,
+  const persist = useCallback(
+    async (patch: Partial<UserSettings>) => {
+      const next: UserSettings = {
+        ...latestRef.current,
+        ...patch,
+        locale: app.localePref,
+        theme: app.theme,
+      };
+      latestRef.current = next;
+      setSaving(true);
+      try {
+        await app.saveSettings(next);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [app],
+  );
+
+  function schedulePersist(patch: Partial<UserSettings>, delayMs: number) {
+    latestRef.current = {
+      ...latestRef.current,
+      ...patch,
       locale: app.localePref,
       theme: app.theme,
-      defaultSource,
-      sendKey,
-      expandTools,
-      terminalShell,
-      terminalFontSize,
-      customInstructions,
     };
-    const ok = await app.saveSettings(next);
-    if (ok) setSavedNotice(true);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
+      dirtyInstructionsRef.current = false;
+      void persist({});
+    }, delayMs);
   }
 
   const syncKey = (
@@ -66,8 +86,42 @@ export function Appearance({ app }: { app: Workspace }) {
   const charCount = Array.from(customInstructions).length;
 
   return (
-    <form className="settings-sections" onSubmit={(e) => void saveAll(e)}>
-      <SettingsGroup title={t.sectionAppearance}>
+    <div className="settings-sections">
+      <SettingsGroup
+        title={t.sectionAppearance}
+        action={
+          <span className="sync-pill" role="status">
+            {saving ? (
+              <>
+                <RefreshCw className="spin" />
+                <span>{t.savingPreferences}</span>
+              </>
+            ) : syncKey === "synced" ? (
+              <>
+                <Cloud />
+                <span>{t.syncStatus.synced}</span>
+              </>
+            ) : (
+              <>
+                <HardDrive />
+                <span>{t.syncStatus[syncKey]}</span>
+              </>
+            )}
+            {state.account.status === "signedIn" && !saving && (
+              <button
+                type="button"
+                className="icon small"
+                aria-label={t.syncNow}
+                title={t.syncNow}
+                disabled={busy}
+                onClick={() => void app.syncSettings()}
+              >
+                <RefreshCw />
+              </button>
+            )}
+          </span>
+        }
+      >
         <SettingsRow label={t.language} htmlFor={`${idPrefix}-lang`} className="line">
           <select
             id={`${idPrefix}-lang`}
@@ -78,7 +132,6 @@ export function Appearance({ app }: { app: Workspace }) {
               const val = e.target.value;
               const next: LocalePreference = val === "en" || val === "zh-CN" ? val : "system";
               app.setLanguage(next);
-              setSavedNotice(false);
             }}
           >
             <option value="system">{t.followSystem}</option>
@@ -88,26 +141,17 @@ export function Appearance({ app }: { app: Workspace }) {
         </SettingsRow>
 
         <SettingsRow label={t.theme} className="line">
-          <div className="segmented">
-            {(
-              [
-                ["system", Monitor],
-                ["light", Sun],
-                ["dark", Moon],
-              ] as const
-            ).map(([key, Icon]) => (
+          <div className="segmented theme-cards">
+            {(["system", "light", "dark"] as const).map((key) => (
               <button
                 type="button"
                 key={key}
                 disabled={busy}
                 aria-pressed={app.theme === key}
-                onClick={() => {
-                  app.setAppearance(key);
-                  setSavedNotice(false);
-                }}
+                onClick={() => app.setAppearance(key)}
               >
-                <Icon />
-                {t[key]}
+                <ThemeThumb kind={key} />
+                <span>{t[key]}</span>
               </button>
             ))}
           </div>
@@ -115,43 +159,33 @@ export function Appearance({ app }: { app: Workspace }) {
       </SettingsGroup>
 
       <SettingsGroup title={t.sectionWorkspace}>
-        <SettingsRow label={t.defaultModel} htmlFor={`${idPrefix}-source`}>
-          <select
-            id={`${idPrefix}-source`}
-            name="defaultSource"
-            value={defaultSource}
-            disabled={busy}
-            onChange={(e) => {
-              setDefaultSource(e.target.value);
-              setSavedNotice(false);
-            }}
-          >
-            <option value="">{t.autoModel}</option>
-            {sourceOptions.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
+        <SettingsRow label={t.sendShortcut}>
+          <div className="keycap-picker" role="group" aria-label={t.sendShortcut}>
+            {(
+              [
+                ["enter", false],
+                ["modEnter", true],
+              ] as const
+            ).map(([key, withMod]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={sendKey === key}
+                disabled={busy}
+                onClick={() => {
+                  setSendKey(key);
+                  void persist({ sendKey: key });
+                }}
+              >
+                {withMod && <kbd>⌘</kbd>}
+                <kbd>↵</kbd>
+                <span>{t.send}</span>
+              </button>
             ))}
-          </select>
+          </div>
         </SettingsRow>
 
-        <SettingsRow label={t.sendShortcut} htmlFor={`${idPrefix}-sendkey`}>
-          <select
-            id={`${idPrefix}-sendkey`}
-            name="sendKey"
-            value={sendKey}
-            disabled={busy}
-            onChange={(e) => {
-              setSendKey(e.target.value === "modEnter" ? "modEnter" : "enter");
-              setSavedNotice(false);
-            }}
-          >
-            <option value="enter">{t.sendEnter}</option>
-            <option value="modEnter">{t.sendModEnter}</option>
-          </select>
-        </SettingsRow>
-
-        <SettingsRow label={t.expandTools} description={t.expandToolsHint}>
+        <SettingsRow label={t.expandTools}>
           <button
             type="button"
             className="toggle"
@@ -160,8 +194,9 @@ export function Appearance({ app }: { app: Workspace }) {
             aria-checked={expandTools}
             disabled={busy}
             onClick={() => {
-              setExpandTools(!expandTools);
-              setSavedNotice(false);
+              const next = !expandTools;
+              setExpandTools(next);
+              void persist({ expandTools: next });
             }}
           >
             <span />
@@ -175,8 +210,9 @@ export function Appearance({ app }: { app: Workspace }) {
             value={terminalShell}
             disabled={busy}
             onChange={(e) => {
-              setTerminalShell(e.target.value);
-              setSavedNotice(false);
+              const next = e.target.value;
+              setTerminalShell(next);
+              void persist({ terminalShell: next });
             }}
           >
             {state.shells.map((opt) => (
@@ -187,10 +223,10 @@ export function Appearance({ app }: { app: Workspace }) {
           </select>
         </SettingsRow>
 
-        <SettingsRow
-          label={`${t.terminalFontSize} · ${terminalFontSize}px`}
-          htmlFor={`${idPrefix}-fontsize`}
-        >
+        <SettingsRow label={t.terminalFontSize} htmlFor={`${idPrefix}-fontsize`}>
+          <code className="term-sample" style={{ fontSize: `${terminalFontSize}px` }}>
+            $ kipivo · {terminalFontSize}px
+          </code>
           <input
             id={`${idPrefix}-fontsize`}
             type="range"
@@ -201,23 +237,27 @@ export function Appearance({ app }: { app: Workspace }) {
             value={terminalFontSize}
             disabled={busy}
             onChange={(e) => {
-              setTerminalFontSize(Number(e.target.value));
-              setSavedNotice(false);
+              const next = Number(e.target.value);
+              setTerminalFontSize(next);
+              schedulePersist({ terminalFontSize: next }, 280);
             }}
           />
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup title={t.sectionPersonalization}>
+      <SettingsGroup
+        title={
+          <span className="group-title-with-tip">
+            <span>{t.sectionPersonalization}</span>
+            <InfoTip text={t.customInstructionsHint} />
+          </span>
+        }
+        action={<small className="char-counter">{charCount} / 4000</small>}
+      >
         <div className="settings-block">
-          <div className="label-row">
-            <label htmlFor={`${idPrefix}-instructions`} className="settings-row-label">
-              {t.customInstructions}
-            </label>
-            <small>{charCount} / 4000</small>
-          </div>
           <textarea
             id={`${idPrefix}-instructions`}
+            aria-label={t.customInstructions}
             name="customInstructions"
             rows={3}
             maxLength={4000}
@@ -225,38 +265,23 @@ export function Appearance({ app }: { app: Workspace }) {
             disabled={busy}
             placeholder={t.customInstructionsPlaceholder}
             onChange={(e) => {
-              setCustomInstructions(e.target.value);
-              setSavedNotice(false);
+              const next = e.target.value;
+              dirtyInstructionsRef.current = true;
+              setCustomInstructions(next);
+              schedulePersist({ customInstructions: next }, 650);
+            }}
+            onBlur={() => {
+              if (!dirtyInstructionsRef.current) return;
+              if (debounceRef.current) {
+                clearTimeout(debounceRef.current);
+                debounceRef.current = null;
+              }
+              dirtyInstructionsRef.current = false;
+              void persist({ customInstructions });
             }}
           />
-          <p className="footnote">{t.customInstructionsHint}</p>
         </div>
-
-        <SettingsRow
-          label={t.syncStatus[syncKey]}
-          description={savedNotice ? t.preferencesSaved : undefined}
-        >
-          {savedNotice && (
-            <span role="status" className="sr-only">
-              {t.preferencesSaved}
-            </span>
-          )}
-          {state.account.status === "signedIn" && (
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => void app.syncSettings()}
-            >
-              <RefreshCw />
-              {t.syncNow}
-            </button>
-          )}
-          <button type="submit" className="primary" disabled={busy}>
-            {t.savePreferences}
-          </button>
-        </SettingsRow>
       </SettingsGroup>
-    </form>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
-import { ArrowUpRight, CircleUserRound, LogOut, RefreshCw } from "lucide-react";
+import { ArrowUpRight, CircleUserRound, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import type { Workspace } from "../../app/controller.js";
-import { SettingsGroup, SettingsRow } from "./settings-group.js";
+import { InfoTip, SettingsGroup, SettingsRow } from "./settings-group.js";
 
 export function Account({ app }: { app: Workspace }) {
   const {
@@ -13,9 +13,15 @@ export function Account({ app }: { app: Workspace }) {
   return (
     <div className="settings-sections account-section">
       {a.code ? (
-        <SettingsGroup title={t.waitingLogin}>
+        <SettingsGroup
+          title={
+            <span className="group-title-with-tip">
+              <span>{t.waitingLogin}</span>
+              <InfoTip text={t.deviceHint} />
+            </span>
+          }
+        >
           <div className="settings-block">
-            <p>{t.deviceHint}</p>
             <div className="device-code">
               <strong data-test="user-code">{a.code}</strong>
               <p>
@@ -45,15 +51,32 @@ export function Account({ app }: { app: Workspace }) {
         </SettingsGroup>
       ) : (
         <>
-          <SettingsGroup title={t.sectionDetails}>
+          <SettingsGroup
+            title={
+              <span className="group-title-with-tip">
+                <span>{t.sectionDetails}</span>
+                <InfoTip
+                  text={
+                    !a.origin
+                      ? t.accountOff
+                      : a.status === "offline"
+                        ? t.offlineAccount
+                        : t.accountDetails
+                  }
+                />
+              </span>
+            }
+            action={
+              <span className="cap-pill">
+                <ShieldCheck />
+                {t.isolatedBadge}
+              </span>
+            }
+          >
             <SettingsRow
               label={t.account}
               description={
-                !a.origin
-                  ? t.accountOff
-                  : a.status === "offline"
-                    ? t.offlineAccount
-                    : t.accountDetails
+                !a.origin ? t.accountOff : a.status === "offline" ? t.offlineAccount : undefined
               }
             >
               <span className="viewer-chip">
@@ -94,8 +117,15 @@ export function Account({ app }: { app: Workspace }) {
           </SettingsGroup>
 
           {!!a.origin && a.status === "signedIn" && (
-            <SettingsGroup title={t.sectionSecurity}>
-              <SettingsRow label={t.manageWebAccount} description={t.webSecurityHint}>
+            <SettingsGroup
+              title={
+                <span className="group-title-with-tip">
+                  <span>{t.sectionSecurity}</span>
+                  <InfoTip text={t.webSecurityHint} />
+                </span>
+              }
+            >
+              <SettingsRow label={t.manageWebAccount}>
                 <button
                   type="button"
                   className="secondary"

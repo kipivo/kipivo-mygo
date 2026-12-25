@@ -137,7 +137,7 @@ function Picker({ label, value, options, onChange, disabled }: PickerProps) {
           title={option.label}
           lang={option.lang}
           className={cn(
-            "relative grid h-7 place-items-center rounded-full text-secondary hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-picker has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent pointer-coarse:h-10",
+            "relative grid h-7 place-items-center rounded-full text-secondary hover:text-ink has-checked:bg-surface has-checked:text-ink has-checked:shadow-picker has-focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-border)] pointer-coarse:h-10",
             option.iconPath
               ? "w-8 pointer-coarse:w-10"
               : "px-2.5 text-[13px] font-medium whitespace-nowrap max-[360px]:px-1.5",

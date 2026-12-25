@@ -92,7 +92,7 @@ export function ProfileSection({
               setNameError(undefined);
               setSaved(false);
             }}
-            className="h-8.5 w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-[13.5px] text-ink transition-colors focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring disabled:opacity-50 sm:w-48"
+            className="h-8.5 w-full min-w-0 rounded-lg border border-input bg-surface px-3 text-[13.5px] text-ink outline-none transition-colors focus-visible:border-ink/45 disabled:opacity-50 sm:w-48"
           />
           <Button
             type="submit"
