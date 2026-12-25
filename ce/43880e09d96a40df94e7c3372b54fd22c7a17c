@@ -1,0 +1,68 @@
+apps/relay/src/server.ts
+  s_4d5092d357e491::t_b03a083f5a150f 110-113
+apps/relay/scripts/test-server.mjs
+  s_4d5092d357e491::t_6b79e476ccea54 1-8
+apps/web/package.json
+  s_4d5092d357e491::t_74c9afcc274a65 6-9
+packages/i18n/package.json
+  s_4d5092d357e491::t_74c9afcc274a65 12-13,15
+scripts/database/compose.mjs
+  s_4d5092d357e491::t_74c9afcc274a65 137-140
+docker/Dockerfile.api
+  s_4d5092d357e491::t_74c9afcc274a65 1,21,24,34
+docker/Dockerfile.relay
+  s_4d5092d357e491::t_74c9afcc274a65 1,16,25
+apps/relay/src/server.test.ts
+  s_4d5092d357e491::t_6b79e476ccea54 2,4,7,14,16,20-32,35-44,101,121,138,261,337-347
+  s_4d5092d357e491::t_5afa8b4c363fe0 33-34,348
+apps/api/vite.config.ts
+  s_4d5092d357e491::t_74c9afcc274a65 19
+docker/Dockerfile.web
+  s_4d5092d357e491::t_74c9afcc274a65 1,24,33
+apps/relay/package.json
+  s_4d5092d357e491::t_74c9afcc274a65 6-8
+  s_4d5092d357e491::t_179c89e061c7a6 9
+scripts/cli.mjs
+  s_4d5092d357e491::t_74c9afcc274a65 134-138,140
+  s_4d5092d357e491::t_bd45849190ced5 139
+apps/web/vite.config.ts
+  s_4d5092d357e491::t_74c9afcc274a65 31
+apps/relay/tsconfig.json
+  s_4d5092d357e491::t_74c9afcc274a65 3
+packages/db/package.json
+  s_4d5092d357e491::t_74c9afcc274a65 14
+  s_4d5092d357e491::t_4f8262c4092cb3 12-13
+apps/api/package.json
+  s_4d5092d357e491::t_74c9afcc274a65 6-8
+  s_4d5092d357e491::t_4146b2e0a9bcfb 9
+ARCHITECTURE.md
+  s_4d5092d357e491::t_ffb749f3d59bd2 5-10
+README.md
+  s_4d5092d357e491::t_d6580a8318decd 16,84-85
+docs/services/database-and-api.md
+  s_4d5092d357e491::t_60cf37bddb4be6 48,50
+packages/auth/src/proxy.ts
+  s_4d5092d357e491::t_6aeb0275000785 56
+scripts/workspace/start.mjs
+  s_4d5092d357e491::t_08bd1fd1769bee 2,7
+scripts/workspace/turbo.mjs
+  s_4d5092d357e491::t_254d86970c6c06 1,19-20
+skills/kipivo-workspace/SKILL.md
+  s_4d5092d357e491::t_3d43aeebc04601 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ce43880e09d96a40df94e7c3372b54fd22c7a17c",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
