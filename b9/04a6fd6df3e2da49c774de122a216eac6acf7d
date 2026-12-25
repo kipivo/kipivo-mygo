@@ -1,0 +1,77 @@
+ARCHITECTURE.md
+  s_851c71ccfc00e0::t_d157a382916930 3,14,36,53,103
+apps/desktop/package.json
+  s_0ff1841af4e6cc::t_130cb660be2d69 10,12-13
+apps/desktop/resources/BUN-LICENSE.txt
+  s_0ff1841af4e6cc::t_c9c2032c71ddfc 1-37
+apps/desktop/scripts/agent.mjs
+  s_0ff1841af4e6cc::t_a49cb5b65ba076 1-3,5-87
+apps/desktop/scripts/lib/artifacts.mjs
+  s_851c71ccfc00e0::t_4d01cdb2181629 20
+apps/desktop/scripts/lib/artifacts.test.mjs
+  s_851c71ccfc00e0::t_e1158bdcb1251e 6,9,13
+apps/desktop/scripts/lib/bump-helper.test.mjs
+  s_851c71ccfc00e0::t_170176bf1b7a0c 4,6,12,16-17,20-24,28,31-32,37-38,45,47-48,51-55
+apps/desktop/scripts/lib/bundle-verify.test.mjs
+  s_851c71ccfc00e0::t_8bdc42065a0bde 78,86,103
+apps/desktop/scripts/lib/downloads.mjs
+  s_851c71ccfc00e0::t_937be27977aa77 43,46-49
+apps/desktop/scripts/lib/downloads.test.mjs
+  s_851c71ccfc00e0::t_4cc449fb9f1458 10,13-14,16-17,21,24,26-30,32-38,40-42,58,86-87
+apps/desktop/scripts/lib/preflight.test.mjs
+  s_851c71ccfc00e0::t_854717a734ee98 27,30,33
+apps/desktop/scripts/lib/release-manifest.test.mjs
+  s_851c71ccfc00e0::t_1349bb5ac0ca4f 27,44,46,51-57
+apps/desktop/scripts/lib/release.mjs
+  s_851c71ccfc00e0::t_1974b4e99c0dfa 4,16,19-20,23,33-36,54,56-58,62,68,85,87,91-92,94-100
+apps/desktop/scripts/lib/windows.test.mjs
+  s_851c71ccfc00e0::t_fc9fb08a23452e 38,41,56
+apps/desktop/scripts/release.json
+  s_851c71ccfc00e0::t_bbb98ed1bc4213 3,7-8,12-13,17-18,22-23
+apps/desktop/scripts/runtime.mjs
+  s_0ff1841af4e6cc::t_d5e4998bd5689d 3,14,20-28,30
+internal/host/packaged_test.go
+  s_0ff1841af4e6cc::t_312d72c14de163 110
+internal/host/source_cli.go
+  s_851c71ccfc00e0::t_bf80c2b70ab9b3 48-53,59-66
+mise.toml
+  s_851c71ccfc00e0::t_28139fc87667ee 3
+packages/agent/package.json
+  s_851c71ccfc00e0::t_9dc69a15d7c50a 3
+packages/agent/src/runner.test.ts
+  s_851c71ccfc00e0::t_5888c50e64ed77 2,13-21
+packages/agent/src/runner.ts
+  s_851c71ccfc00e0::t_83dcb90f5cfad7 11-14,164-167
+scripts/workspace/clean.mjs
+  s_851c71ccfc00e0::t_27f83e4cbac9ca 14
+scripts/workspace/clean.test.mjs
+  s_851c71ccfc00e0::t_5f16ede0ddc44a 13,15,20,27
+scripts/workspace/doctor.mjs
+  s_851c71ccfc00e0::t_e9f54777cce042 34,44,105-123,170
+scripts/workspace/doctor.test.mjs
+  s_851c71ccfc00e0::t_5fc4f55202dac0 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "b904a6fd6df3e2da49c774de122a216eac6acf7d",
+  "prompts": {},
+  "sessions": {
+    "s_0ff1841af4e6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac51-1ec8-7593-b95a-ceaae3acae3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    },
+    "s_851c71ccfc00e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2ac8e-3069-7fe3-bea6-67e36bf3680c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
