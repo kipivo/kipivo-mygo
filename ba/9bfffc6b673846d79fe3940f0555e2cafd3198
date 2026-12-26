@@ -1,0 +1,21 @@
+scripts/workspace/isolated-auth.test.mjs
+  s_4d5092d357e491::t_3f630ddcf9677e 11,22-29
+playwright.config.ts
+  s_4d5092d357e491::t_3c17eae0137767 18,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.24",
+  "base_commit_sha": "ba9bfffc6b673846d79fe3940f0555e2cafd3198",
+  "prompts": {},
+  "sessions": {
+    "s_4d5092d357e491": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a871-602d-7d72-8c20-31576434fba7",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Zack <heyloyep@gmail.com>"
+    }
+  }
+}
