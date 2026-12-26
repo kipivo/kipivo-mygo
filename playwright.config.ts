@@ -15,6 +15,7 @@ const env = {
   API_UPSTREAM_URL: api,
   BETTER_AUTH_URL: web,
   BETTER_AUTH_SECRET: "",
+  KIPIVO_CREDENTIALS_KEY: "",
 };
 
 export default defineConfig({
@@ -32,6 +33,7 @@ export default defineConfig({
         NITRO_PORT: env.API_PORT,
         DATABASE_URL: database ?? "",
         BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
+        KIPIVO_CREDENTIALS_KEY: randomBytes(32).toString("base64url"),
       },
       command: database ? "bun run start:api" : "bun run dev:api",
       url: api + "/api/health",
