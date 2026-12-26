@@ -16,6 +16,7 @@ import (
 
 var (
 	errAccount     = errors.New("ACCOUNT_UNAVAILABLE")
+	errCredential  = errors.New("CREDENTIALS_UNAVAILABLE")
 	errRevoked     = errors.New("ACCOUNT_REVOKED")
 	tokenFormat    = regexp.MustCompile(`^[A-Za-z0-9._~+/=-]+$`)
 	userCodeFormat = regexp.MustCompile(`^[A-HJ-NP-Z2-9]{8}$`)

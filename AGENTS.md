@@ -3,7 +3,7 @@
 ## Branch and scope
 
 - Develop on `canary`. Until the project merges into `main`, treat it as pre-release. You can change internal APIs and unreleased data structures directly. Add compatibility layers for older installations only when a migration requires them.
-- Read [ARCHITECTURE.md](./ARCHITECTURE.md) before adding an app, package, or Rust crate. Create only the packages the current feature needs. Extract a shared package when it has two real consumers or isolates a dependency.
+- Read [ARCHITECTURE.md](./ARCHITECTURE.md) and [docs/adr/](./docs/adr/README.md) before adding an app, package, or Rust crate. Create only the packages the current feature needs. Extract a shared package when it has two real consumers or isolates a dependency.
 - When a contract changes across packages or languages, update its callers, tests, and architecture documentation together. Keep secrets, tokens, full prompts, and user source files out of logs, snapshots, and build artifacts.
 
 ## Development conventions
@@ -43,7 +43,7 @@ Split parallel feature work along runtime and package boundaries so contributors
 
 - **Contracts first**: Land shared schemas and IPC surfaces before parallel implementation—`packages/db` + `packages/contract` + `packages/protocol` for cloud/web features, `apps/desktop/main.go` + `bun run cli desktop generate` for desktop IPC, and `tests/fixtures/*.json` for cross-language rules.
 - **Single-writer hotspots**: Avoid concurrent edits by multiple agents to `packages/db/drizzle/` (generate migrations sequentially), `packages/contract/src/api.ts`, `apps/desktop/main.go` + `bindings.gen.ts`, translation catalogs (`packages/i18n/src/messages/*/common.json`, `apps/desktop/src/i18n/{en,zh-CN}.ts`), and lockfiles (`bun.lock`, `go.sum`, `Cargo.lock`).
-- **Parity requirements**: Update `en` and `zh-CN` translations together in the same change. Update Go, Rust, and TypeScript together when touching sensitive-path rules, and update `ARCHITECTURE.md` / `docs/desktop/architecture.md` when contracts or boundaries change.
+- **Parity requirements**: Update `en` and `zh-CN` translations together in the same change. Update Go, Rust, and TypeScript together when touching sensitive-path rules, and update `ARCHITECTURE.md` / `docs/desktop/architecture.md` / `docs/adr/` when contracts or boundaries change.
 - **Layered verification**: Each workstream runs its own fast checks during development (`bun run test --project <pkg>`, `CGO_ENABLED=0 go test -race`, `bun run cli check rust test`, `bun run --filter api test`). The integrator runs `bun run check:all` plus the applicable checks in the verification matrix before handoff or merge.
 
 ## Verification

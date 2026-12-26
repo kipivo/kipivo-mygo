@@ -41,8 +41,12 @@ export async function verifiedArchive(release, directory, temp) {
 export async function extractTool(release, directory, temp) {
   const file = await verifiedArchive(release, directory, temp);
   const files = release.license ? [release.binary, release.license] : [release.binary];
-  // Both desktop platforms ship libarchive's tar, including ZIP support.
-  execFileSync("tar", ["-xf", file, "-C", temp, ...files]);
+  // Linux usually ships GNU tar, which cannot extract the pinned Bun ZIP.
+  if (process.platform === "linux" && file.endsWith(".zip")) {
+    execFileSync("unzip", ["-q", file, ...files, "-d", temp]);
+  } else {
+    execFileSync("tar", ["-xf", file, "-C", temp, ...files]);
+  }
   return {
     binary: join(temp, release.binary),
     license: release.license ? join(temp, release.license) : undefined,

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./credentials": "./src/credentials.ts",
     "./preferences": "./src/preferences.ts",
     "./schema": "./src/schema.ts",
     "./testing": "./src/testing.ts"

@@ -8,6 +8,7 @@ export const RecoveryKind = {
   Compact: "compact",
   StripThinking: "strip_thinking",
   RetryTransient: "retry_transient",
+  SwitchFallback: "switch_fallback",
 } as const;
 export type RecoveryKind = (typeof RecoveryKind)[keyof typeof RecoveryKind];
 
@@ -15,15 +16,22 @@ export interface RecoveryAttempted {
   compact: boolean;
   stripThinking: boolean;
   transientRetries: number;
+  fallbackIndex: number;
 }
 
 export type RecoveryAction =
   | { kind: typeof RecoveryKind.Compact }
   | { kind: typeof RecoveryKind.StripThinking }
-  | { kind: typeof RecoveryKind.RetryTransient; delayMs: number };
+  | { kind: typeof RecoveryKind.RetryTransient; delayMs: number }
+  | { kind: typeof RecoveryKind.SwitchFallback; nextIndex: number };
 
-export function createRecoveryAttempted(): RecoveryAttempted {
-  return { compact: false, stripThinking: false, transientRetries: 0 };
+export function createRecoveryAttempted(fallbackIndex = 0): RecoveryAttempted {
+  return {
+    compact: false,
+    stripThinking: false,
+    transientRetries: 0,
+    fallbackIndex,
+  };
 }
 
 const thinkingRejectionFragments = [
@@ -82,8 +90,9 @@ export function classifyRecovery(input: {
   message: AssistantMessage;
   contextWindow?: number;
   hasStreamedOutput: boolean;
+  fallbackCount?: number;
 }): RecoveryAction | undefined {
-  const { attempted, message, contextWindow, hasStreamedOutput } = input;
+  const { attempted, message, contextWindow, hasStreamedOutput, fallbackCount = 0 } = input;
   if (hasStreamedOutput || message.stopReason !== "error") return undefined;
   const errorMessage = message.errorMessage ?? "";
   if (!attempted.stripThinking && isThinkingRejectionError(errorMessage)) {
@@ -103,6 +112,16 @@ export function classifyRecovery(input: {
       transientBackoffMs[transientBackoffMs.length - 1]!;
     attempted.transientRetries++;
     return { kind: RecoveryKind.RetryTransient, delayMs };
+  }
+  if (
+    fallbackCount > 0 &&
+    attempted.fallbackIndex < fallbackCount &&
+    isTransientProviderError(errorMessage)
+  ) {
+    const nextIndex = ++attempted.fallbackIndex;
+    // Allow one transient retry on the fallback endpoint without doubling full backoff chains.
+    attempted.transientRetries = MAX_TRANSIENT_RETRIES - 1;
+    return { kind: RecoveryKind.SwitchFallback, nextIndex };
   }
   return undefined;
 }

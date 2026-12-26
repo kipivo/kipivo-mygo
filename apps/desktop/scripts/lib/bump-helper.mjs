@@ -37,7 +37,8 @@ function applyHelperHashes(next, { label, versionKey, targetKey, version, hashes
   next[versionKey] = version;
   for (const [triple, hash] of Object.entries(hashes ?? {})) {
     if (!sha256Pattern.test(hash)) throw new Error(`Invalid ${label} SHA-256 for ${triple}`);
-    next.targets[triple][targetKey] = hash;
+    const targets = Object.hasOwn(next.targets, triple) ? next.targets : next.terminalTargets;
+    targets[triple][targetKey] = hash;
   }
 }
 
@@ -91,19 +92,20 @@ export async function runBumpHelper({
   const releasePath = path.join(root, "apps/desktop/scripts/release.json");
   const misePath = path.join(root, "mise.toml");
   const catalog = JSON.parse(await readFile(releasePath, "utf8"));
+  const targets = { ...catalog.targets, ...catalog.terminalTargets };
 
   let bunHashes;
   if (bunVersion) {
     const shasums = await fetcher(
       `https://github.com/oven-sh/bun/releases/download/bun-v${bunVersion}/SHASUMS256.txt`,
     );
-    bunHashes = parseBunShasums(shasums, bunVersion, catalog.targets);
+    bunHashes = parseBunShasums(shasums, bunVersion, targets);
   }
 
   let rgHashes;
   if (ripgrepVersion) {
     rgHashes = {};
-    for (const [triple, entry] of Object.entries(catalog.targets)) {
+    for (const [triple, entry] of Object.entries(targets)) {
       const { archive, url } = helperDownloadInfo("rg", ripgrepVersion, triple, entry.bunPlatform);
       rgHashes[triple] = parseRipgrepSha256(await fetcher(`${url}.sha256`), archive);
     }

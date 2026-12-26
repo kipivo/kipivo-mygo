@@ -1,5 +1,6 @@
 import {
   boolean,
+  bytea,
   index,
   integer,
   pgTable,
@@ -114,3 +115,25 @@ export const userPreferences = pgTable("user_preferences", {
   customInstructions: text("custom_instructions").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const providerCredential = pgTable(
+  "provider_credentials",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    purpose: text("purpose").notNull(),
+    ciphertext: bytea("ciphertext").notNull(),
+    keyVersion: integer("key_version").notNull().default(1),
+    keyHint: text("key_hint").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("idx_provider_credentials_owner").on(table.userId, table.provider, table.purpose),
+    index("idx_provider_credentials_user").on(table.userId),
+  ],
+);

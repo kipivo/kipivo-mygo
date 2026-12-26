@@ -1,6 +1,8 @@
 import { useAppHotkeys, useFormatForDisplay } from "@tanstack/react-hotkeys";
 import {
   EyeOff,
+  Bot,
+  CodeXml,
   FolderClock,
   History,
   MessageSquare,
@@ -12,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { assistantCopyKeys, assistantIds } from "../../app/assistant-presets.js";
 import type { Workspace } from "../../app/controller.js";
 import { Dialog } from "../../components/dialog.js";
 import mark from "../../kipivo.svg";
@@ -86,6 +89,27 @@ export function Sidebar({ app }: { app: Workspace }) {
           )}
         </label>
       </nav>
+      <div className="assistant-nav" aria-label={t.assistants}>
+        <div className="section-heading">{t.assistants}</div>
+        {assistantIds.map((id) => {
+          const Icon = id === "project" ? Bot : id === "code" ? CodeXml : FolderClock;
+          const copy = assistantCopyKeys[id];
+          return (
+            <button
+              key={id}
+              type="button"
+              className="assistant-nav-btn"
+              data-active={app.assistantId === id}
+              aria-pressed={app.assistantId === id}
+              disabled={busy}
+              onClick={() => app.selectAssistant(id)}
+            >
+              <Icon />
+              <span>{t[copy.label]}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className="section-heading">{s.history ? t.currentChats : t.recent}</div>
       <div className="chats">
         {chats.map((chat) => (

@@ -114,6 +114,9 @@ func TestInspectChanges(t *testing.T) {
 	if err != nil || len(list.Files) != 3 {
 		t.Fatalf("changes count %d, %v", len(list.Files), err)
 	}
+	if list.Summary == nil || list.Summary.Branch == "" || len(list.Summary.Head) != 12 || list.Summary.Detached || list.Summary.Unborn || list.Summary.Worktree {
+		t.Fatalf("unexpected Git summary: %+v", list.Summary)
+	}
 	for _, c := range list.Files {
 		d, err := h.Inspect(t.Context(), h.space.version, c.Path)
 		if err != nil || d.Diff == "" {
@@ -269,6 +272,131 @@ func TestParseChanges(t *testing.T) {
 	} {
 		if got, err := parseChanges([]byte(data)); err != errGit || len(got.Files) != 0 {
 			t.Fatal("invalid or partial change list accepted")
+		}
+	}
+}
+
+func TestParseAndReadGitSummary(t *testing.T) {
+	for _, bad := range []string{
+		"",
+		"branch\x000\x00main\x00",
+		"unknown\x000\x00main\x000123456789ab\x000\x000\x00",
+		"branch\x002\x00main\x000123456789ab\x000\x000\x00",
+		"branch\x000\x00main\x00short\x000\x000\x00",
+		"branch\x000\x00main\nnext\x000123456789ab\x000\x000\x00",
+		"detached\x000\x00main\x000123456789ab\x000\x000\x00",
+		"unborn\x000\x00main\x000123456789ab\x000\x000\x00",
+		"branch\x000\x00main\x000123456789ab\x00-1\x000\x00",
+	} {
+		if _, err := parseGitSummary([]byte(bad)); err != errGit {
+			t.Fatalf("accepted invalid Git summary %q", bad)
+		}
+	}
+
+	h := reviewHost(t)
+	h.runtime.Core = testCore(t)
+	emptyRepository(t, h.space.folder.path)
+	unborn, err := h.GitSummary(t.Context(), h.space.version)
+	if err != nil || !unborn.Unborn || unborn.Branch != "main" || unborn.Head != "" || unborn.Worktree {
+		t.Fatalf("unexpected unborn summary: %+v, err=%v", unborn, err)
+	}
+
+	gitBin, err := exec.LookPath("git")
+	if err != nil {
+		return
+	}
+	git := func(dir string, args ...string) {
+		c := exec.Command(gitBin, args...)
+		c.Env = []string{"HOME=" + t.TempDir(), "GIT_CONFIG_NOSYSTEM=1", "PATH=" + filepath.Dir(gitBin)}
+		c.Dir = dir
+		if out, err := c.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v (%s)", args, err, out)
+		}
+	}
+	repoDir := filepath.Join(t.TempDir(), "primary")
+	if err := os.MkdirAll(repoDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	git(repoDir, "init", "-q", "-b", "canary")
+	if err := os.WriteFile(filepath.Join(repoDir, "a.txt"), []byte("1\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	git(repoDir, "add", "a.txt")
+	git(repoDir, "-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "c1")
+	git(repoDir, "update-ref", "refs/remotes/origin/canary", "HEAD")
+	git(repoDir, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*")
+	git(repoDir, "config", "branch.canary.remote", "origin")
+	git(repoDir, "config", "branch.canary.merge", "refs/heads/canary")
+	if err := os.WriteFile(filepath.Join(repoDir, "a.txt"), []byte("2\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	git(repoDir, "add", "a.txt")
+	git(repoDir, "-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "c2")
+
+	wtDir := filepath.Join(t.TempDir(), "linked-wt")
+	git(repoDir, "worktree", "add", "-q", "--detach", wtDir, "HEAD")
+
+	h.space.folder, err = project(repoDir, h.runtime.Profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	primarySummary, err := h.GitSummary(t.Context(), h.space.version)
+	if err != nil || primarySummary.Branch != "canary" || primarySummary.Ahead != 1 || primarySummary.Behind != 0 || primarySummary.Worktree {
+		t.Fatalf("unexpected primary summary: %+v, err=%v", primarySummary, err)
+	}
+	commits, err := h.GitLog(t.Context(), h.space.version)
+	if err != nil || len(commits) != 2 || commits[0].Subject != "c2" || commits[1].Subject != "c1" {
+		t.Fatalf("unexpected Git log: %+v, err=%v", commits, err)
+	}
+
+	h.space.folder, err = project(wtDir, h.runtime.Profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wtSummary, err := h.GitSummary(t.Context(), h.space.version)
+	if err != nil || !wtSummary.Worktree || !wtSummary.Detached || len(wtSummary.Head) != 12 {
+		t.Fatalf("unexpected linked worktree summary: %+v, err=%v", wtSummary, err)
+	}
+}
+
+func TestParseGitLog(t *testing.T) {
+	data := []byte("0123456789ab\t1700000000\tExample\tAdd a feature\nabcdefabcdef\t1700000001\tReviewer\tFix a bug\n")
+	commits, err := parseGitLog(data)
+	if err != nil || len(commits) != 2 || commits[0].Subject != "Add a feature" || commits[1].Author != "Reviewer" {
+		t.Fatalf("unexpected Git log: %+v, err=%v", commits, err)
+	}
+	for _, bad := range [][]byte{
+		{},
+		[]byte("0123456789ab\t1700000000\tExample\tmissing newline"),
+		[]byte("0123456789zz\t1700000000\tExample\tbad oid\n"),
+		[]byte("0123456789ab\t1700000000\tExample\tbad\tfield\n"),
+		[]byte("0123456789ab\tnow\tExample\tbad time\n"),
+		[]byte("0123456789ab\t1700000000\tExample\tbad\n\n"),
+	} {
+		if len(bad) == 0 {
+			continue
+		}
+		if _, err := parseGitLog(bad); err != errGit {
+			t.Fatalf("accepted invalid Git log %q", bad)
+		}
+	}
+}
+
+func TestParseGitCommit(t *testing.T) {
+	data := []byte("C\t0123456789ab\t1700000000\tExample\tAdd a feature\t0\nF\tM\tmain.go\nF\tA\tdocs/readme.md\n")
+	detail, err := parseGitCommit(data)
+	if err != nil || detail.Commit.Subject != "Add a feature" || len(detail.Files) != 2 || detail.Files[1].Status != "A" {
+		t.Fatalf("unexpected Git commit detail: %+v, err=%v", detail, err)
+	}
+	for _, bad := range [][]byte{
+		[]byte("C\t0123456789ab\t1700000000\tExample\tmissing flag\n"),
+		[]byte("C\t0123456789zz\t1700000000\tExample\tbad\t0\n"),
+		[]byte("C\t0123456789ab\tnow\tExample\tbad\t0\n"),
+		[]byte("C\t0123456789ab\t1700000000\tExample\tbad\t0\nF\tX\tmain.go\n"),
+		[]byte("C\t0123456789ab\t1700000000\tExample\tbad\t0\nF\tM\t.env\n"),
+	} {
+		if _, err := parseGitCommit(bad); err != errGit {
+			t.Fatalf("accepted invalid Git commit detail %q", bad)
 		}
 	}
 }

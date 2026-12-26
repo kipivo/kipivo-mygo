@@ -61,6 +61,7 @@ type State struct {
 	Active       Chat            `json:"active"`
 	Messages     []Exchange      `json:"messages"`
 	Usage        Event           `json:"usage"`
+	LastWrite    *WriteBatch     `json:"lastWrite,omitempty"`
 }
 
 func (w *workspace) snapshot(account AccountInfo) State {

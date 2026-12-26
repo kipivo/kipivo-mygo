@@ -31,7 +31,11 @@ export function useDesktopSession(locale: Locale, panel: boolean) {
     void load();
   }, [load]);
   const action = useCallback(
-    async (operation: (s: State) => Promise<State>, change?: (s: State) => void) => {
+    async (
+      operation: (s: State) => Promise<State>,
+      change?: (s: State) => void,
+      onFailure?: (key: ReturnType<typeof errorKey>) => void,
+    ) => {
       if (!state || lock.current) return false;
       fail(undefined);
       lock.current = true;
@@ -51,10 +55,37 @@ export function useDesktopSession(locale: Locale, panel: boolean) {
           }
         }
         fail(key);
+        onFailure?.(key);
         return false;
       } finally {
         lock.current = false;
         setBusy(false);
+      }
+    },
+    [state, reopen],
+  );
+  const request = useCallback(
+    async <T>(operation: (s: State) => Promise<T>, showBusy = true): Promise<T | false> => {
+      if (!state || lock.current) return false;
+      fail(undefined);
+      lock.current = true;
+      if (showBusy) setBusy(true);
+      try {
+        return await operation(state);
+      } catch (e) {
+        const key = errorKey(e);
+        if (key === "PROJECT_UNAVAILABLE" || key === "SESSION_CHANGED") {
+          try {
+            await reopen();
+          } catch {
+            setState(undefined);
+          }
+        }
+        fail(key);
+        return false;
+      } finally {
+        lock.current = false;
+        if (showBusy) setBusy(false);
       }
     },
     [state, reopen],
@@ -102,6 +133,7 @@ export function useDesktopSession(locale: Locale, panel: boolean) {
     busy,
     load,
     action,
+    request,
     account,
     cancelLogin,
     locked: () => lock.current,

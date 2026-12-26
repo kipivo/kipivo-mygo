@@ -1,14 +1,26 @@
 import { useCallback, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Desktop, type ProviderInput, type State, type UserSettings } from "../bindings.gen.js";
 import type { Theme } from "../i18n/index.js";
+import { preferred, savePreference } from "../i18n/index.js";
+import { isAssistantId, type AssistantId } from "./assistant-presets.js";
 import { useWorkspaceHotkeys } from "./hotkeys.js";
+import { proposedTask, taskFromText, type TaskSeed } from "./task-draft.js";
 import { useDesktopSession } from "./use-desktop-session.js";
 import { usePreferences, type LocalePreference } from "./use-preferences.js";
 import { useTurn } from "./use-turn.js";
 
 export type Panel = "account" | "models" | "agent" | "appearance" | "data" | "access";
+export type WorkMode = "ask" | "review" | "auto";
+export type Overlay = "changes" | "tasks" | "notifications";
 export function useWorkspace() {
   const [panel, setPanel] = useState<Panel>();
+  const [overlay, setOverlay] = useState<Overlay>();
+  const [taskDraft, setTaskDraft] = useState<TaskSeed>();
+  const [showInspector, setShowInspector] = useState(() => preferred("inspector") !== "hidden");
+  const [assistantId, setAssistantId] = useState<AssistantId>(() => {
+    const saved = preferred("assistant");
+    return isAssistantId(saved) ? saved : "project";
+  });
   const [hostSettings, setHostSettings] = useState<UserSettings>();
   const { locale, localePref, theme, setLanguage, setAppearance, t } = usePreferences(hostSettings);
   const session = useDesktopSession(locale, !!panel);
@@ -21,13 +33,17 @@ export function useWorkspace() {
     busy,
     load,
     action,
+    request,
     account,
     cancelLogin,
   } = session;
   useEffect(() => {
     if (state?.settings) setHostSettings(state.settings);
   }, [state?.settings]);
-  const { pending, stopping, submit, stop } = useTurn(session, locale);
+  const { pending, stopping, submit, stop, suggestion, dismissSuggestion } = useTurn(
+    session,
+    locale,
+  );
   const [patch, setPatch] = useState(false);
   useEffect(() => setPatch(false), [state?.active.id, state?.allowWrite]);
   const [draft, setDraft] = useState("");
@@ -63,6 +79,8 @@ export function useWorkspace() {
       setPatch(false);
       resetShells((epoch) => epoch + 1);
       setPanel((current) => (current === "account" ? current : undefined));
+      setOverlay(undefined);
+      setTaskDraft(undefined);
     }
     owner.current = state.account.epoch;
   }, [state]);
@@ -102,12 +120,44 @@ export function useWorkspace() {
     action((s) => Desktop.configureACP(s.revision, locale, remove));
   const grant = (kind: string, enabled: boolean, domain = "") =>
     action((s) => Desktop.setAccess(s.revision, { locale, kind, enabled, domain }));
-  async function send(value = draft) {
+  const setWorkMode = (mode: WorkMode) => {
+    if (!state) return Promise.resolve(false);
+    const needsWrite = mode === "auto";
+    if (state.allowWrite === needsWrite) {
+      setPatch(mode === "review");
+      return Promise.resolve(true);
+    }
+    return action(
+      (s) =>
+        Desktop.setAccess(s.revision, { locale, kind: "write", enabled: needsWrite, domain: "" }),
+      () => setPatch(mode === "review"),
+    );
+  };
+  function openDraft(seed: TaskSeed) {
+    setTaskDraft(seed);
+    setOverlay("tasks");
+  }
+  function parseTask(text: string) {
+    return taskFromText(text, (value) => request(() => Desktop.parseTaskText(value), false));
+  }
+  async function send(value = draft, regularChat = false) {
     const text = value.trim();
     if (!state || session.locked() || !text) return;
     if (!state.project) {
       await choose();
       return;
+    }
+    if (!regularChat && state.account.status !== "offline") {
+      const plan = await parseTask(text);
+      if (plan === false) return;
+      if (plan) {
+        if (!state.profiles.length) openPanel("models");
+        else {
+          dismissSuggestion();
+          openDraft(plan);
+        }
+        return;
+      }
     }
     if (!modelAvailable) {
       openPanel("models");
@@ -143,6 +193,25 @@ export function useWorkspace() {
   const resetSettings = () => action((s) => Desktop.resetSettings(s.revision, locale));
   const importSettings = (raw: string) => action((s) => Desktop.importSettings(s.revision, raw));
   const clearCompletedTasks = () => action((s) => Desktop.clearCompletedTasks(s.revision, locale));
+  const webSearchCredential = () => request((s) => Desktop.webSearchCredential(s.revision), false);
+  const saveWebSearchCredential = (key: string) =>
+    request((s) => Desktop.saveWebSearchCredential(s.revision, key));
+  const removeWebSearchCredential = () =>
+    request(async (s) => {
+      await Desktop.removeWebSearchCredential(s.revision);
+      return true;
+    });
+  const selectAssistant = (next: AssistantId) => {
+    setAssistantId(next);
+    savePreference("assistant", next);
+  };
+  const toggleInspector = () => {
+    setShowInspector((open) => {
+      const next = !open;
+      savePreference("inspector", next ? "shown" : "hidden");
+      return next;
+    });
+  };
   const openAccountPortal = (tab = "profile") => {
     if (!state) return;
     void Desktop.openAccountPortal(state.revision, tab).catch(() => undefined);
@@ -170,6 +239,41 @@ export function useWorkspace() {
     resetSettings,
     importSettings,
     clearCompletedTasks,
+    webSearchCredential,
+    saveWebSearchCredential,
+    removeWebSearchCredential,
+    assistantId,
+    selectAssistant,
+    showInspector,
+    toggleInspector,
+    overlay,
+    taskDraft,
+    parseTask,
+    suggestion,
+    dismissSuggestion,
+    inspectSuggestion: () => {
+      if (suggestion) openDraft(proposedTask(suggestion));
+    },
+    taskSaved: () => {
+      if (taskDraft) {
+        if (suggestion) dismissSuggestion();
+        else setDraft("");
+      }
+      setTaskDraft(undefined);
+    },
+    sendNormally: () => {
+      setOverlay(undefined);
+      setTaskDraft(undefined);
+      void send(draft, true);
+    },
+    openOverlay: (next: Overlay) => {
+      setTaskDraft(undefined);
+      setOverlay(next);
+    },
+    closeOverlay: () => {
+      setOverlay(undefined);
+      setTaskDraft(undefined);
+    },
     openAccountPortal,
     state,
     busy,
@@ -209,6 +313,7 @@ export function useWorkspace() {
       ),
     provider,
     grant,
+    setWorkMode,
     tools: (kind: string) => action((s) => Desktop.configureTools(s.revision, kind, locale)),
     external,
     compose,

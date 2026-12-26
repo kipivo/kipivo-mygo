@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { trustedProxyIps } from "@kipivo/auth/proxy";
 import type { SocialProvidersConfig } from "@kipivo/auth/server";
 import { databaseEnv } from "@kipivo/db";
+import { decodeCredentialEncryptionKey } from "@kipivo/db/credentials";
 import type { RelayConfig } from "@kipivo/rpc/server";
 import { defineEnv, definePreset, z } from "@voidmix/env";
 import type { MailerConfig } from "./mailer.js";
@@ -105,11 +106,25 @@ const authEnv = definePreset({
   },
 });
 
+const credentialsEnv = definePreset({
+  server: {
+    KIPIVO_CREDENTIALS_KEY: z.string().refine((value) => {
+      try {
+        decodeCredentialEncryptionKey(value);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  },
+});
+
 // Vite must read exactly the server settings that the runtime validates.
 export const apiEnvKeys = [
   "API_PORT",
   ...Object.keys(databaseEnv.server),
   ...Object.keys(authEnv.server),
+  ...Object.keys(credentialsEnv.server),
 ];
 
 type OptionalAuthVars = {
@@ -187,17 +202,19 @@ function parseOptionalAuth(env: OptionalAuthVars): {
 }
 
 export function loadApiEnv(runtimeEnv: NodeJS.ProcessEnv) {
-  const env = defineEnv({ extends: [databaseEnv, authEnv], runtimeEnv });
+  const env = defineEnv({ extends: [databaseEnv, authEnv, credentialsEnv], runtimeEnv });
   return { ...env, ...parseOptionalAuth(env) };
 }
 
 export function loadDevAuth(runtimeEnv: NodeJS.ProcessEnv) {
   const env = defineEnv({
-    ...authEnv,
+    extends: [authEnv, credentialsEnv],
     runtimeEnv: {
       ...runtimeEnv,
       BETTER_AUTH_URL: runtimeEnv.BETTER_AUTH_URL ?? "http://127.0.0.1:3100",
       BETTER_AUTH_SECRET: runtimeEnv.BETTER_AUTH_SECRET ?? randomBytes(32).toString("base64url"),
+      KIPIVO_CREDENTIALS_KEY:
+        runtimeEnv.KIPIVO_CREDENTIALS_KEY ?? randomBytes(32).toString("base64url"),
     },
   });
   return { ...env, ...parseOptionalAuth(env) };

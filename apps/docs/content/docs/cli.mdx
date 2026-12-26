@@ -1,0 +1,61 @@
+---
+title: Use Kipivo in a terminal
+description: Start a read-only chat, review a file edit and preview a recurring task on Linux, macOS or Windows.
+---
+
+Open a terminal in the folder you want to work on and run `kipivo`. Type `/` to see the available commands. Use the arrow keys to choose one and Tab to complete it.
+
+## Install on Linux
+
+Run `getconf GNU_LIBC_VERSION` to check that your system uses glibc 2.34 or later. Choose `linux-x64` for x86-64 or `linux-arm64` for AArch64. Download the archive and its matching `.sha256` file into an empty folder, then run these commands.
+
+```sh
+sha256sum -c kipivo-*.tar.gz.sha256
+tar -xzf kipivo-*.tar.gz
+cd kipivo-*-linux-*/
+export PATH="$PWD:$PATH"
+kipivo --version
+```
+
+Keep the `Helpers` folder alongside the executable. Add the extracted directory to your shell's `PATH` to keep using Kipivo after you close the terminal.
+
+## Install on macOS or Windows
+
+Download the terminal archive for your platform along with its checksum. Keep the whole extracted directory together, including `Helpers`.
+
+- **macOS** uses `darwin-arm64` on Apple silicon and `darwin-x64` on Intel. Run `shasum -a 256 -c kipivo-*-darwin-*.tar.gz.sha256`, extract the archive and run `./kipivo --version` from the extracted folder.
+- **Windows x64** uses the `windows-x64.zip` archive. Compare `Get-FileHash -Algorithm SHA256 .\kipivo-*-windows-x64.zip` with the supplied checksum. Extract the ZIP, open PowerShell in the extracted folder and run `.\kipivo.exe --version`.
+
+Add the extracted directory to your `PATH` to run `kipivo` inside any project. The desktop and terminal share local model connections and the guest task queue on these platforms. Chat history stays separate.
+
+To try a development build from a [source checkout](/docs/getting-started), run `bun run dev:cli` from the repository root.
+
+## Ask about a folder
+
+Run `kipivo` in your project. Type `/connect` and enter a connection name, model ID, OpenAI-compatible base URL and API key. The key is masked during entry and saved in the private local profile.
+
+Use `/model` to choose a saved connection. If another client changes or removes that connection, choose a model again before continuing.
+
+Ask “Which files should I read first?” and press Enter. The assistant can read project files in the default mode. Press Ctrl+C to stop a reply or type `/exit` to leave.
+
+For a single answer, run `kipivo -p "Which files should I read first?"`. Add `--json` for use in a script. Check any text you pipe into `kipivo chat` before sending it to the model.
+
+## Review a file edit
+
+Type `/mode review` and ask for a change to an existing text file. Use `/review` to see the proposed diff. Scroll with Page Up and Page Down.
+
+Press `y` to apply the displayed edit or Enter to decline. If the file changed during review, request a fresh proposal.
+
+Use `/review` again to find earlier replies that still have pending changes. In `/mode auto`, use `/undo` to restore the files as they were before the latest automatic edit batch. Kipivo stops if it detects a conflicting edit.
+
+## Preview a scheduled task
+
+```sh
+kipivo schedule --dry-run --zone Asia/Shanghai "Every weekday at 9 am prepare a daily report"
+```
+
+Check the next three dates and times. This preview works offline. To enable the plan, run the same command in an interactive terminal without `--dry-run` and approve the prompt.
+
+For a one-time task, use `kipivo tasks add --at` with a timestamp such as `2027-01-02T17:00:00-08:00`. The offset determines which day replaces `{{date}}` in a template. Add `--dry-run` to check the result while the background worker stays stopped.
+
+Recurring tasks run read-only. Use `kipivo routines` to see the plans and `kipivo notifications` to find completed runs. See the [terminal guide](https://github.com/kipivo/kipivo-mygo/blob/canary/docs/cli.md) for worktrees, templates and background service options.

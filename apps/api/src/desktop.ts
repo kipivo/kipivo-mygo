@@ -6,6 +6,8 @@ const routes = new Map<string, { methods: readonly string[]; bearer: boolean }>(
   ["/api/auth/get-session", { methods: ["GET"], bearer: true }],
   ["/api/auth/sign-out", { methods: ["POST"], bearer: true }],
   ["/api/desktop/preferences", { methods: ["GET", "POST"], bearer: true }],
+  ["/api/desktop/web-search", { methods: ["POST"], bearer: true }],
+  ["/api/desktop/web-search/credential", { methods: ["GET", "POST", "DELETE"], bearer: true }],
 ]);
 
 export function checkOrigin(baseURL: string): MiddlewareHandler {

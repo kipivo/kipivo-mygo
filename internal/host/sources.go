@@ -37,6 +37,9 @@ type agentSources struct {
 }
 
 func newAgentSources(r Runtime) agentSources {
+	if r.terminalProfile != "" {
+		return agentSources{}
+	}
 	agent := external(r.External)
 	// An explicit launch override is never persisted.
 	if agent.path == "" {
@@ -97,9 +100,16 @@ func (s agentSources) publish(state *State) {
 	}
 }
 
+// A session can serve multiple prompts. Pass the current grants, credentials
+// and undo batch with each call, independent of the subprocess lifetime.
+type sessionPrompt struct {
+	text string
+	job  job
+}
+
 type session interface {
 	alive() bool
-	ask(context.Context, string, func(Event) error) error
+	ask(context.Context, sessionPrompt, func(Event) error) error
 	close()
 }
 
@@ -115,8 +125,13 @@ type job struct {
 	runtime         Runtime
 	folder, program identity
 	source          string
+	accountSite     issuer
+	accountToken    string
+	background      bool
+	task            *savedTask
 	rights          access
 	diff            diff.Counter
+	writeBatch      *WriteBatch
 	instructions    string
 	// An external agent asks the user through the same native prompts the host
 	// uses for its own actions.

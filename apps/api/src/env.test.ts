@@ -11,6 +11,7 @@ const required = {
   DATABASE_URL: "postgresql://localhost/kipivo",
   BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
   BETTER_AUTH_URL: "https://app.example.com",
+  KIPIVO_CREDENTIALS_KEY: randomBytes(32).toString("base64url"),
 };
 
 test("production settings require an explicit origin, secret and PostgreSQL database", () => {

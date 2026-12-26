@@ -118,7 +118,7 @@
       "tabDaemon": "后台巡检",
       "tabDaemonDesc": "提交只读后台任务，关闭终端后仍可继续执行。",
       "tabConfig": "模型配置",
-      "tabConfigDesc": "为内置 Node.js 运行时接入任意 OpenAI 兼容接口。",
+      "tabConfigDesc": "用 /connect 添加模型，密钥不会进入命令行历史。",
       "run": "运行",
       "running": "流式输出中",
       "done": "已验证",

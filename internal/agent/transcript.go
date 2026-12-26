@@ -24,6 +24,11 @@ func (t *Transcript) Add(e Event) error {
 		return ErrLimit
 	}
 	switch e.Type {
+	case "task-draft":
+		if e.Draft == nil || t.emit == nil {
+			return ErrWorker
+		}
+		return t.emit(Event{Type: "task-draft", Draft: e.Draft})
 	case "message", "delta":
 		t.partial.WriteString(e.Text)
 		e.Type = "delta"
@@ -40,7 +45,16 @@ func (t *Transcript) Add(e Event) error {
 	case "change":
 		t.steps = append(t.steps, e)
 	case "usage":
-		e = Event{Type: "usage", Used: e.Used, Window: e.Window, Estimated: e.Estimated}
+		e = Event{
+			Type:        "usage",
+			Used:        max(0, e.Used),
+			Window:      max(0, e.Window),
+			Estimated:   e.Estimated,
+			Compactions: max(0, e.Compactions),
+			CacheRead:   max(0, e.CacheRead),
+			CacheWrite:  max(0, e.CacheWrite),
+			Masked:      max(0, e.Masked),
+		}
 		t.usage = e
 	case "working", "compacting":
 		e = Event{Type: e.Type}

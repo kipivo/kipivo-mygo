@@ -66,6 +66,7 @@ export function localDatabase(file, env) {
       `DATABASE_URL=${url}`,
       `BETTER_AUTH_URL=http://127.0.0.1:${webPort}`,
       `BETTER_AUTH_SECRET=${secret()}`,
+      `KIPIVO_CREDENTIALS_KEY=${secret()}`,
       `WEB_PORT=${webPort}`,
       `API_PORT=${apiPort}`,
       `API_UPSTREAM_URL=http://127.0.0.1:${apiPort}`,

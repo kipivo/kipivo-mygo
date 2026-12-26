@@ -21,10 +21,10 @@ func startCodex(j job) (session, error) {
 func (c *codexSession) close()      { c.thread = "" }
 func (c *codexSession) alive() bool { return c.thread != "" && c.job.program.trusted() }
 
-func (c *codexSession) ask(ctx context.Context, prompt string, emit func(Event) error) error {
+func (c *codexSession) ask(ctx context.Context, prompt sessionPrompt, emit func(Event) error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd, out, err := c.launch(ctx, prompt)
+	cmd, out, err := c.launch(ctx, prompt.text)
 	if err != nil {
 		return err
 	}

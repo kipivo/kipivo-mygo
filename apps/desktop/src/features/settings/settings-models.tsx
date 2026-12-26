@@ -37,6 +37,57 @@ const MODEL_PROTOCOLS = {
 
 type ProtocolId = keyof typeof MODEL_PROTOCOLS;
 
+const MODEL_PRESETS = [
+  {
+    id: "openai",
+    labelKey: "presetOpenAI",
+    api: "openai-responses" as ProtocolId,
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4.1",
+    contextWindow: 128000,
+  },
+  {
+    id: "anthropic",
+    labelKey: "presetAnthropic",
+    api: "anthropic-messages" as ProtocolId,
+    baseUrl: "https://api.anthropic.com",
+    model: "claude-sonnet-4-20250514",
+    contextWindow: 200000,
+  },
+  {
+    id: "gemini",
+    labelKey: "presetGemini",
+    api: "google-generative-ai" as ProtocolId,
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    model: "gemini-2.5-flash",
+    contextWindow: 1000000,
+  },
+  {
+    id: "deepseek",
+    labelKey: "presetDeepSeek",
+    api: "openai-completions" as ProtocolId,
+    baseUrl: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+    contextWindow: 128000,
+  },
+  {
+    id: "openrouter",
+    labelKey: "presetOpenRouter",
+    api: "openai-completions" as ProtocolId,
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "openai/gpt-4.1-mini",
+    contextWindow: 128000,
+  },
+  {
+    id: "ollama",
+    labelKey: "presetOllama",
+    api: "openai-completions" as ProtocolId,
+    baseUrl: "http://127.0.0.1:11434/v1",
+    model: "llama3.2",
+    contextWindow: 128000,
+  },
+] as const;
+
 function resolveProtocol(api?: string) {
   if (api && Object.hasOwn(MODEL_PROTOCOLS, api)) {
     return MODEL_PROTOCOLS[api as ProtocolId];
@@ -64,8 +115,31 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   const [probing, setProbing] = useState(false);
   const [probeLatency, setProbeLatency] = useState<number>();
   const [probeError, setProbeError] = useState<string>();
+  const [advancedOpen, setAdvancedOpen] = useState(!!profile);
+  const [selectedPreset, setSelectedPreset] = useState("");
+  const [manualDetailsReady, setManualDetailsReady] = useState(!!profile);
 
   const endpointPlaceholder = resolveProtocol(selectedApi).placeholder;
+
+  function applyPreset(preset: (typeof MODEL_PRESETS)[number]) {
+    const form = formRef.current;
+    if (!form) return;
+    const setField = (name: string, value: string) => {
+      const field = form.elements.namedItem(name);
+      if (field instanceof HTMLInputElement) field.value = value;
+    };
+    setField("name", t[preset.labelKey]);
+    setField("model", preset.model);
+    setField("baseUrl", preset.baseUrl);
+    setField("contextWindow", String(preset.contextWindow));
+    setSelectedApi(preset.api);
+    setContextWindow(preset.contextWindow);
+    setCustomCtx(false);
+    setSelectedPreset(preset.id);
+    setManualDetailsReady(true);
+    setProbeLatency(undefined);
+    setProbeError(undefined);
+  }
 
   function collect(form: HTMLFormElement, type: "save" | "test"): ProviderInput {
     const data = new FormData(form);
@@ -147,77 +221,45 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
   return (
     <form ref={formRef} autoComplete="off" onSubmit={submit}>
       <SettingsGroup title={profile ? t.editModel : t.addModel}>
-        <SettingsRow label={t.profileName} htmlFor={`${idPrefix}-name`}>
-          <input
-            id={`${idPrefix}-name`}
-            name="name"
-            defaultValue={profile?.name}
-            maxLength={64}
-            placeholder={t.profilePlaceholder}
-          />
-        </SettingsRow>
-
-        <SettingsRow label={t.modelId} htmlFor={`${idPrefix}-model`}>
-          <input
-            id={`${idPrefix}-model`}
-            name="model"
-            defaultValue={profile?.model}
-            maxLength={188}
-            required
-            spellCheck={false}
-            placeholder="model-id"
-          />
-        </SettingsRow>
-
-        <SettingsRow label={t.endpoint} htmlFor={`${idPrefix}-url`}>
-          <input
-            id={`${idPrefix}-url`}
-            name="baseUrl"
-            defaultValue={profile?.baseUrl}
-            type="url"
-            spellCheck={false}
-            required
-            placeholder={endpointPlaceholder}
-            maxLength={512}
-            onChange={(e) => {
-              setChanged(e.target.value.trim().replace(/\/+$/, "") !== profile?.baseUrl);
-              setProbeLatency(undefined);
-              setProbeError(undefined);
-            }}
-          />
-        </SettingsRow>
-
-        <SettingsRow label={t.apiProtocol} htmlFor={`${idPrefix}-api`}>
-          <select
-            id={`${idPrefix}-api`}
-            name="api"
-            value={selectedApi}
-            onChange={(event) => {
-              setSelectedApi(event.target.value);
-              setProbeLatency(undefined);
-              setProbeError(undefined);
-            }}
-          >
-            {(Object.keys(MODEL_PROTOCOLS) as ProtocolId[]).map((protocolId) => (
-              <option key={protocolId} value={protocolId}>
-                {t[MODEL_PROTOCOLS[protocolId].labelKey]}
-              </option>
-            ))}
-          </select>
-        </SettingsRow>
-
-        <SettingsRow label={t.reasoningEffort} htmlFor={`${idPrefix}-effort`}>
-          <select
-            id={`${idPrefix}-effort`}
-            name="reasoningEffort"
-            defaultValue={profile?.reasoningEffort ?? "off"}
-          >
-            <option value="off">{t.reasoningOff}</option>
-            <option value="low">{t.reasoningLow}</option>
-            <option value="medium">{t.reasoningMedium}</option>
-            <option value="high">{t.reasoningHigh}</option>
-          </select>
-        </SettingsRow>
+        {!profile && (
+          <div className="quick-connect">
+            <div className="quick-connect-head">
+              <div>
+                <strong>{t.quickConnect}</strong>
+                <p>{t.quickConnectHint}</p>
+              </div>
+            </div>
+            <div className="model-presets" role="list" aria-label={t.quickConnect}>
+              {MODEL_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="model-preset"
+                  data-preset={preset.id}
+                  aria-pressed={selectedPreset === preset.id}
+                  onClick={() => applyPreset(preset)}
+                >
+                  <strong>{t[preset.labelKey]}</strong>
+                  <small>{preset.model}</small>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="model-preset custom"
+                data-preset="custom"
+                aria-pressed={!selectedPreset}
+                onClick={() => {
+                  setSelectedPreset("");
+                  setAdvancedOpen(true);
+                  setManualDetailsReady(false);
+                }}
+              >
+                <strong>{t.customProvider}</strong>
+                <small>{t.customProviderHint}</small>
+              </button>
+            </div>
+          </div>
+        )}
 
         <SettingsRow
           label={
@@ -242,43 +284,139 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
           />
         </SettingsRow>
 
-        <SettingsRow label={t.context}>
-          <div className="context-presets">
-            {CONTEXT_PRESETS.map((preset) => (
-              <button
-                key={preset.value}
-                type="button"
-                aria-pressed={!customCtx && contextWindow === preset.value}
-                onClick={() => {
-                  setCustomCtx(false);
-                  setContextWindow(preset.value);
+        <details
+          className="advanced-model-options"
+          open={advancedOpen}
+          onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+        >
+          <summary>{t.advancedOptions}</summary>
+          <div className="advanced-model-fields">
+            <SettingsRow label={t.profileName} htmlFor={`${idPrefix}-name`}>
+              <input
+                id={`${idPrefix}-name`}
+                name="name"
+                defaultValue={profile?.name}
+                maxLength={64}
+                placeholder={t.profilePlaceholder}
+              />
+            </SettingsRow>
+
+            <SettingsRow label={t.modelId} htmlFor={`${idPrefix}-model`}>
+              <input
+                id={`${idPrefix}-model`}
+                name="model"
+                defaultValue={profile?.model}
+                maxLength={188}
+                required
+                spellCheck={false}
+                placeholder="model-id"
+                onChange={(event) => {
+                  const form = event.currentTarget.form;
+                  const baseUrl = form?.elements.namedItem("baseUrl");
+                  setManualDetailsReady(
+                    event.currentTarget.value.trim().length > 0 &&
+                      baseUrl instanceof HTMLInputElement &&
+                      baseUrl.value.trim().length > 0,
+                  );
+                }}
+              />
+            </SettingsRow>
+
+            <SettingsRow label={t.endpoint} htmlFor={`${idPrefix}-url`}>
+              <input
+                id={`${idPrefix}-url`}
+                name="baseUrl"
+                defaultValue={profile?.baseUrl}
+                type="url"
+                spellCheck={false}
+                required
+                placeholder={endpointPlaceholder}
+                maxLength={512}
+                onChange={(e) => {
+                  setChanged(e.target.value.trim().replace(/\/+$/, "") !== profile?.baseUrl);
+                  const model = e.currentTarget.form?.elements.namedItem("model");
+                  setManualDetailsReady(
+                    e.currentTarget.value.trim().length > 0 &&
+                      model instanceof HTMLInputElement &&
+                      model.value.trim().length > 0,
+                  );
+                  setProbeLatency(undefined);
+                  setProbeError(undefined);
+                }}
+              />
+            </SettingsRow>
+
+            <SettingsRow label={t.apiProtocol} htmlFor={`${idPrefix}-api`}>
+              <select
+                id={`${idPrefix}-api`}
+                name="api"
+                value={selectedApi}
+                onChange={(event) => {
+                  setSelectedApi(event.target.value);
+                  setProbeLatency(undefined);
+                  setProbeError(undefined);
                 }}
               >
-                {preset.label}
-              </button>
-            ))}
-            <button type="button" aria-pressed={customCtx} onClick={() => setCustomCtx(true)}>
-              {t.customContext}
-            </button>
+                {(Object.keys(MODEL_PROTOCOLS) as ProtocolId[]).map((protocolId) => (
+                  <option key={protocolId} value={protocolId}>
+                    {t[MODEL_PROTOCOLS[protocolId].labelKey]}
+                  </option>
+                ))}
+              </select>
+            </SettingsRow>
+
+            <SettingsRow label={t.reasoningEffort} htmlFor={`${idPrefix}-effort`}>
+              <select
+                id={`${idPrefix}-effort`}
+                name="reasoningEffort"
+                defaultValue={profile?.reasoningEffort ?? "off"}
+              >
+                <option value="off">{t.reasoningOff}</option>
+                <option value="low">{t.reasoningLow}</option>
+                <option value="medium">{t.reasoningMedium}</option>
+                <option value="high">{t.reasoningHigh}</option>
+              </select>
+            </SettingsRow>
           </div>
-          {customCtx ? (
-            <input
-              id={`${idPrefix}-ctx`}
-              aria-label={t.context}
-              name="contextWindow"
-              type="number"
-              min={8192}
-              max={2000000}
-              step="1"
-              required
-              value={contextWindow}
-              onChange={(e) => setContextWindow(Number(e.target.value) || 8192)}
-              className="context-custom-input"
-            />
-          ) : (
-            <input type="hidden" name="contextWindow" value={contextWindow} />
-          )}
-        </SettingsRow>
+
+          <SettingsRow label={t.context}>
+            <div className="context-presets">
+              {CONTEXT_PRESETS.map((preset) => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  aria-pressed={!customCtx && contextWindow === preset.value}
+                  onClick={() => {
+                    setCustomCtx(false);
+                    setContextWindow(preset.value);
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button type="button" aria-pressed={customCtx} onClick={() => setCustomCtx(true)}>
+                {t.customContext}
+              </button>
+            </div>
+            {customCtx ? (
+              <input
+                id={`${idPrefix}-ctx`}
+                aria-label={t.context}
+                name="contextWindow"
+                type="number"
+                min={8192}
+                max={2000000}
+                step="1"
+                required
+                value={contextWindow}
+                onChange={(e) => setContextWindow(Number(e.target.value) || 8192)}
+                className="context-custom-input"
+              />
+            ) : (
+              <input type="hidden" name="contextWindow" value={contextWindow} />
+            )}
+          </SettingsRow>
+        </details>
 
         <div className="settings-block">
           {probeLatency !== undefined && (
@@ -306,14 +444,26 @@ function ModelForm({ app, profile }: { app: Workspace; profile?: Profile }) {
             <button
               className="secondary"
               type="button"
-              disabled={busy || probing}
+              disabled={
+                busy ||
+                probing ||
+                (!profile && !selectedPreset && !advancedOpen && !manualDetailsReady)
+              }
               aria-busy={probing || undefined}
               onClick={() => void testConnection()}
             >
               {probing && <Loader2 className="spin" />}
               {probing ? t.testingConnection : t.testConnection}
             </button>
-            <button className="primary" disabled={busy || probing} type="submit">
+            <button
+              className="primary"
+              disabled={
+                busy ||
+                probing ||
+                (!profile && !selectedPreset && !advancedOpen && !manualDetailsReady)
+              }
+              type="submit"
+            >
               {t.save}
             </button>
           </div>

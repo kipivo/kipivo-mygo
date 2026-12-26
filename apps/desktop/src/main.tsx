@@ -1,18 +1,23 @@
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { CircleAlert, Loader2, X } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useWorkspace, type Workspace } from "./app/controller.js";
 import { desktopHotkeys } from "./app/hotkeys.js";
+import { FirstRunOnboarding } from "./features/onboarding/onboarding.js";
+import { ProjectChanges } from "./features/workbench/changes.js";
 import { Composer } from "./features/workbench/composer.js";
 import { Header } from "./features/workbench/header.js";
+import { Inspector } from "./features/workbench/inspector.js";
 import { Sidebar } from "./features/workbench/sidebar.js";
+import { Tasks } from "./features/workbench/tasks.js";
 import { useShells } from "./features/workbench/terminal.js";
 import { Transcript } from "./features/workbench/transcript.js";
-import mark from "./kipivo.svg";
+import { preferred, savePreference } from "./i18n/index.js";
 import "./styles/style.css";
 import "./styles/surfaces.css";
 import "./styles/workbench.css";
+import mark from "./kipivo.svg";
 
 const Settings = lazy(async () => ({
   default: (await import("./features/settings/settings.js")).Settings,
@@ -20,6 +25,7 @@ const Settings = lazy(async () => ({
 
 function Application() {
   const control = useWorkspace();
+  const [onboardingDone, setOnboardingDone] = useState(() => preferred("onboarding-v1") === "done");
   const shells = useShells(control);
   const { state, t, failure, pending } = control;
   if (!state)
@@ -42,8 +48,16 @@ function Application() {
     );
   const app: Workspace = { ...control, state };
   const empty = !state.messages.length && !pending;
+  const showOnboarding = !onboardingDone && empty;
+  const completeOnboarding = () => {
+    savePreference("onboarding-v1", "done");
+    setOnboardingDone(true);
+  };
   return (
-    <div key={state.account.epoch} className={app.showSide ? "layout" : "layout collapsed"}>
+    <div
+      key={state.account.epoch}
+      className={`${app.showSide ? "layout" : "layout collapsed"}${app.showInspector ? " inspector-open" : ""}`}
+    >
       {app.showSide && <Sidebar app={app} />}
       <main>
         <Header app={app} terminal={shells.button} />
@@ -54,7 +68,8 @@ function Application() {
                 <img src={mark} alt="Kipivo" />
                 <h1>{t.greeting}</h1>
               </div>
-              <Composer app={app} empty />
+              {showOnboarding && <FirstRunOnboarding app={app} complete={completeOnboarding} />}
+              <Composer app={app} empty showIdeas={!showOnboarding} />
             </div>
           </div>
         ) : (
@@ -74,6 +89,11 @@ function Application() {
           </div>
         )}
       </main>
+      {app.showInspector && <Inspector app={app} />}
+      {app.overlay === "changes" && <ProjectChanges app={app} close={app.closeOverlay} />}
+      {(app.overlay === "tasks" || app.overlay === "notifications") && (
+        <Tasks app={app} close={app.closeOverlay} />
+      )}
       {app.panel && (
         <Suspense fallback={null}>
           <Settings app={app} />

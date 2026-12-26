@@ -63,7 +63,7 @@ func (h *Host) ownerTaskCounts() (total, completed int) {
 			continue
 		}
 		total++
-		if !item.pending() {
+		if item.deletable() {
 			completed++
 		}
 	}

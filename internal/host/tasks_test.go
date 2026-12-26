@@ -3,7 +3,7 @@ package host
 import (
 	"context"
 	"encoding/json"
-	"slices"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -59,6 +59,59 @@ func TestTaskOwnershipAndRecovery(t *testing.T) {
 	if view.Selected != older || view.Goal != "selected" || view.Answer != "answer" {
 		t.Fatal("selected task details missing")
 	}
+	q, err := d.snapshot()
+	if err != nil || q.Items[2].Status != "interrupted" {
+		t.Fatal("paused recovery did not persist for retry")
+	}
+}
+
+func TestTaskViewsLeaveDormantWorkerStopped(t *testing.T) {
+	h := reviewHost(t)
+	s, err := h.taskService(h.space.version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.store.edit(func(q *queue) (bool, error) {
+		q.Items = []savedTask{{Task: Task{ID: randomID(), Status: "queued"}, Owner: s.owner}}
+		return true, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(req TaskRequest, want bool) TaskList {
+		t.Helper()
+		view, wake, err := s.update(req, savedTask{})
+		if err != nil || wake != want {
+			t.Fatalf("%s wake=%t err=%v", req.Action, wake, err)
+		}
+		return view
+	}
+	check(TaskRequest{Action: "list"}, false)
+	check(TaskRequest{Action: "read-all"}, false)
+	view := check(TaskRequest{Action: "template-save", Goal: "Read notes", Title: "Notes"}, false)
+	template := view.Templates[0]
+	check(TaskRequest{Action: "template-open", ID: template.ID, Version: template.Version}, false)
+	check(TaskRequest{Action: "start"}, true)
+}
+
+func TestOneTimeGoalAndCatchUpDates(t *testing.T) {
+	zone, err := TaskLocation("-08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 1, 2, 17, 0, 0, 0, zone)
+	for _, tc := range []struct{ routine, want string }{
+		{"", "Report for sample on 2026-01-02"},
+		{"daily", "Report for sample on 2026-01-03"},
+	} {
+		item := savedTask{
+			Task: Task{Title: "Report", Project: "sample", Start: start.UnixMilli(),
+				Created: start.Add(12 * time.Hour).UnixMilli(), RoutineID: tc.routine},
+			Goal: "Report for {{project}} on {{date}}",
+		}
+		if err := item.expandGoal(zone); err != nil || item.Goal != tc.want {
+			t.Errorf("routine=%q goal=%q err=%v", tc.routine, item.Goal, err)
+		}
+	}
 }
 
 func TestTaskLimitsAndRetry(t *testing.T) {
@@ -66,7 +119,7 @@ func TestTaskLimitsAndRetry(t *testing.T) {
 	next := savedTask{Task: Task{ID: randomID(), Status: "queued"}, Owner: "guest"}
 	q := queue{Items: []savedTask{original}}
 	retry := TaskRequest{Action: "retry", ID: original.ID}
-	if i, err := q.apply("guest", retry, next); err != nil || i != 1 || !slices.Equal(q.Items, []savedTask{original, next}) {
+	if i, err := q.apply("guest", retry, next); err != nil || i != 1 || !reflect.DeepEqual(q.Items, []savedTask{original, next}) {
 		t.Fatal("retry must append a distinct task without replacing its source")
 	}
 	for _, action := range []string{"retry", "delete"} {
@@ -113,7 +166,10 @@ func TestTaskApprovalUsesStoredRetryAndNewSchedule(t *testing.T) {
 	asked := 0
 	h.dialogs.Confirm = func(_ context.Context, kind, _, path, detail string) bool {
 		asked++
-		return kind == "task" && path == original.Root && detail == "Local · http://localhost"
+		return kind == "task" && path == original.Root &&
+			strings.HasPrefix(detail, "Local · http://localhost\nRetry task · "+original.ID+"\n") &&
+			strings.HasSuffix(detail, "\n"+original.Title+"\n"+original.Goal) &&
+			!strings.Contains(detail, "other")
 	}
 	send := func(req TaskRequest) (TaskList, error) {
 		return h.Tasks(t.Context(), h.space.version, req)
@@ -136,5 +192,22 @@ func TestTaskApprovalUsesStoredRetryAndNewSchedule(t *testing.T) {
 	retry := view.Items[0]
 	if retry.Title != original.Title || retry.Start != start || retry.Error != "" || retry.Status != "queued" || retry.Model != "Local" {
 		t.Fatal("retry retained the old outcome or accepted a changed request")
+	}
+	h.space.sources.profiles = []Profile{{ID: "new", Name: "Changed", BaseURL: "http://127.0.0.1:4312"}}
+	if _, err := send(TaskRequest{Action: "retry", ID: original.ID}); err != errConfig || asked != 1 {
+		t.Fatal("a retired profile must require an explicit replacement")
+	}
+	h.dialogs.Confirm = func(_ context.Context, kind, _, path, detail string) bool {
+		asked++
+		if kind != "task" || path != original.Root || detail != "Changed · http://127.0.0.1:4312\nRetry task · "+original.ID+"\n"+original.Title+"\n"+original.Goal {
+			t.Fatal("replacement destination missing from native consent")
+		}
+		return false
+	}
+	if _, err := send(TaskRequest{Action: "retry", ID: original.ID, Provider: "new"}); err != errAccess || asked != 2 {
+		t.Fatal("replacement bypassed native approval")
+	}
+	if q, err := store.snapshot(); err != nil || len(q.Items) != 2 || q.Items[0].Provider != original.Provider {
+		t.Fatal("a denied retry changed the saved task")
 	}
 }

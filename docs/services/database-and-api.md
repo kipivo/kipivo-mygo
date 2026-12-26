@@ -39,9 +39,10 @@ Use [the environment template](../../.env.example) for a separately managed data
 - Set `DATABASE_URL` to a PostgreSQL connection string for the API and the migration job.
 - Set `BETTER_AUTH_URL` to the public web origin. Use HTTPS outside local development. Include the port when relevant and omit paths, query strings and fragments.
 - Give the API a persistent `BETTER_AUTH_SECRET` generated from at least 32 random bytes. Store it in a secret manager. Changing it invalidates existing signed cookies.
+- Give the API a persistent `KIPIVO_CREDENTIALS_KEY` generated from exactly 32 random bytes and encoded as base64url. Store it in the same secret manager. It encrypts provider keys before they enter PostgreSQL, and changing it without a rotation plan makes existing credential ciphertext unreadable.
 - Set `API_UPSTREAM_URL` on the web server to the internal API origin. The web application forwards same-origin authentication and RPC requests. The browser never needs database credentials or the Better Auth secret.
 
-Review the migration SQL and confirm the database target before running `bun run db:migrate`. Production startup requires all three API settings and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
+Review the migration SQL and confirm the database target before running `bun run db:migrate`. Production startup requires the database URL, authentication secret, credential encryption key and a reachable database. It leaves schema changes to the explicit migration step. The production build has no in-memory database fallback.
 
 ### Railway deployments
 
@@ -55,7 +56,7 @@ Bun runs the bundled migration entry point and reads the Drizzle migrations unde
 
 The desktop sign-in migrations add the `device_code` table and index its `user_id` foreign key for cascading deletes. The API removes expired requests when issuing a new code. Approved codes can be redeemed once for an independent session. Treat device codes, session tokens, cookies and authorization headers as secrets. Keep request bodies and credentials out of proxy logs. Set the [desktop sign-in origin `APP_URL`](../../README.md#accounts-and-storage) to match `BETTER_AUTH_URL`.
 
-Portable user settings live in the `user_preferences` table (`user_id` primary key referencing `user.id` with cascading deletes). It stores only the six non-sensitive portable preferences (`locale`, `theme`, `send_key`, `expand_tools`, `terminal_font_size`, `custom_instructions`) synced across the web console (`/api/rpc/*`, `/api/v1/preferences`) and desktop bearer routes (`/api/desktop/preferences`). Machine-specific desktop settings, model API keys and chat history remain local-only.
+Portable user settings live in the `user_preferences` table (`user_id` primary key referencing `user.id` with cascading deletes). It stores only the six non-sensitive portable preferences (`locale`, `theme`, `send_key`, `expand_tools`, `terminal_font_size`, `custom_instructions`) synced across the web console (`/api/rpc/*`, `/api/v1/preferences`) and desktop bearer routes (`/api/desktop/preferences`). Account-level provider credentials live in `provider_credentials` as application-encrypted ciphertext. Machine-specific desktop settings, local model profiles and chat history remain local-only.
 
 The API exposes the oRPC v2 contract over both browser RPC (`/api/rpc/*`) and OpenAPI 3.1 REST endpoints (`/api/v1/*`, schema at `/api/openapi.json`). The web app also serves `/llms.txt` and `/llms-full.txt` (with `/llm.txt` redirecting to `/llms.txt`) for machine-readable product and API discovery.
 

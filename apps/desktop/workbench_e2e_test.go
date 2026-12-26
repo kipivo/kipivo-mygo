@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -47,14 +48,52 @@ func (v view) workbench() {
 			return
 		}
 		last := string(body.Messages[len(body.Messages)-1].Content)
-		if len(body.Tools) != 6 {
-			t.Error("unexpected tool grant")
-		}
+		expected := []string{"batch_read", "batch_search", "list", "outline", "read", "read_output", "repo_map", "search"}
 		answer := "Background result"
 		if strings.Contains(last, "Propose edits only") {
+			expected = append(expected, "web_search", "propose_task")
 			answer = "```diff\n--- a/review.txt\n+++ b/review.txt\n@@ -1 +1 @@\n-before\n+approved\n```"
 		}
+		isolated := strings.Contains(last, "Edit in a separate copy")
+		draft := strings.Contains(last, "Draft my reading reminder")
+		proposed := strings.Contains(last, "Draft prepared, not scheduled")
+		if draft || proposed {
+			expected = append(expected, "web_search", "propose_task")
+			answer = "Please review the draft"
+		} else if isolated || body.Messages[len(body.Messages)-1].Role == "tool" {
+			expected = append(expected, "edit", "write")
+		}
+		var names []string
+		for _, tool := range body.Tools {
+			names = append(names, tool.Function.Name)
+		}
+		slices.Sort(names)
+		slices.Sort(expected)
+		if !slices.Equal(names, expected) {
+			t.Error("unexpected tool grant")
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
+		if isolated || draft {
+			calls := []any{
+				map[string]any{"index": 0, "id": "call_edit", "type": "function", "function": map[string]string{
+					"name": "edit", "arguments": `{"path":"review.txt","before":"before","after":"isolated"}`,
+				}},
+				map[string]any{"index": 1, "id": "call_note", "type": "function", "function": map[string]string{
+					"name": "write", "arguments": `{"path":"report.txt","content":"task note"}`,
+				}},
+			}
+			if draft {
+				calls = []any{map[string]any{"index": 0, "id": "call_draft", "type": "function", "function": map[string]string{
+					"name": "propose_task", "arguments": `{"title":"Reading digest","goal":"Summarize recent notes","kind":"weekly","at":"10:30","weekdays":[1,5]}`,
+				}}}
+			}
+			io.WriteString(w, "data: ")
+			_ = json.NewEncoder(w).Encode(map[string]any{"model": "sample", "object": "chat.completion.chunk", "id": "f", "created": 1, "choices": []any{map[string]any{
+				"index": 0, "delta": map[string]any{"role": "assistant", "tool_calls": calls}, "finish_reason": "tool_calls",
+			}}})
+			io.WriteString(w, "\ndata: [DONE]\n\n")
+			return
+		}
 		io.WriteString(w, "data: ")
 		_ = json.NewEncoder(w).Encode(map[string]any{"model": "sample", "object": "chat.completion.chunk", "id": "f", "created": 1, "choices": []any{map[string]any{"index": 0, "delta": map[string]any{"role": "assistant", "content": answer}, "finish_reason": "stop"}}})
 		io.WriteString(w, "\ndata: [DONE]\n\n")
@@ -70,7 +109,9 @@ func (v view) workbench() {
 	v.fill("input[name=baseUrl]", server.URL+"/v1")
 	v.click("dialog button[type=submit]")
 	v.wait("read only model", `!document.querySelector("dialog")&&document.querySelector(".model").textContent.includes("Read-only fixture")`)
-	v.click("[data-test=request-patch]")
+	v.click("[data-test=permissions]")
+	v.wait("work modes", `document.querySelectorAll("[role=menuitemradio]").length===3`)
+	v.click(".work-mode-menu button[role=menuitemradio]:nth-child(2)")
 	v.fill(".composer textarea", "Propose a patch")
 	v.click("[data-test=send]")
 	v.click("[data-test=proposal]")
@@ -100,6 +141,8 @@ func (v view) workbench() {
 	v.click("[data-test=delete-task]")
 	v.click("[data-test=confirm-task]")
 	v.wait("task removed", `document.querySelector(".task-empty")`)
+	v.planner()
+	v.worktreeTask()
 	v.click("dialog .modal-head button")
 	v.focus()
 	v.click("[data-test=terminal]")
@@ -121,6 +164,69 @@ func (v view) workbench() {
 	v.wait("only second shell", `document.querySelectorAll(".term-tab").length===1`)
 	v.click("[data-test=terminal]")
 }
+
+func (v view) worktreeTask() {
+	v.t.Helper()
+	check(v.t, os.WriteFile(filepath.Join(fixtureFolder, ".git", "info", "exclude"), []byte("report.txt\n"), 0600))
+	v.w.SetSize(660, 530)
+	v.click("[data-test=new-task]")
+	v.wait("isolated task form", `innerWidth<=680 && document.querySelector("[data-test=task-worktree]")?.checked===false`)
+	v.fill("input[name=title]", "Edit a separate copy")
+	v.fill("textarea[name=goal]", "Edit in a separate copy")
+	v.click("[data-test=task-worktree]")
+	v.wait("isolated task option", `document.querySelector("[data-test=task-worktree]").checked && document.querySelector(".task-form").scrollWidth<=document.querySelector(".task-form").clientWidth+1`)
+	v.click("[data-test=run-task]")
+	v.wait("isolated task result", `document.querySelector("[data-test=task-status]")?.dataset.state==="review" && document.querySelector(".task-detail .markdown")?.textContent.includes("Background result") && !document.querySelector("[data-test=delete-task]")`)
+	v.wait("isolated task fits", `[...document.querySelectorAll("dialog,.task-view,.task-detail,.task-copy-actions")].every(n=>n.scrollWidth<=n.clientWidth+1)`)
+	v.click("[data-test=review-task]")
+	v.wait("ignored task output", `document.querySelector(".diff-content")?.textContent.includes("+task note") && document.querySelector(".file-list button[aria-pressed=true] .change-label")?.textContent.includes("Git")`)
+	v.click(".file-list button[title^='review.txt']")
+	v.wait("isolated preview", `document.querySelector(".diff-content")?.textContent.includes("+isolated") && !document.querySelector("[data-test=undo-writes], [data-test=git-history]")`)
+	v.click("[data-test=back-to-task]")
+	v.click("[data-test=remove-worktree]")
+	v.wait("dirty copy retained", `document.querySelector(".task-error") && document.querySelector("[data-test=review-task]")`)
+	v.click("[data-test=reveal-task]")
+	select {
+	case dir := <-revealedCopy:
+		// Restore only this fixture file, as a user would after saving their work.
+		check(v.t, os.WriteFile(filepath.Join(dir, "review.txt"), []byte("before\n"), 0600))
+		check(v.t, os.Remove(filepath.Join(dir, "report.txt")))
+		check(v.t, os.Remove(filepath.Join(testProfile(filepath.Dir(fixtureFolder)), "tasks", filepath.Base(dir)+".txt")))
+	case <-time.After(5 * time.Second):
+		v.t.Fatal("copy not revealed")
+	}
+	v.click("[data-test=task-item]")
+	v.wait("missing answer with working copy", `document.querySelector("[data-test=task-answer-unavailable]") && document.querySelector("[data-test=review-task]") && !document.querySelector(".task-detail .markdown")`)
+	v.click("[data-test=remove-worktree]")
+	v.wait("clean copy removed", `document.querySelector("[data-test=task-status]")?.dataset.state==="done" && !document.querySelector("[data-test=review-task]")`)
+	// Editing a saved model retires its old ID. Reopening a task must never
+	// automatically select a replacement, even for the same endpoint.
+	v.click("dialog .modal-head button")
+	v.click("[data-test=settings]")
+	v.wait("previous connection", `document.querySelector("input[name=name]")?.value==="Read-only fixture"`)
+	v.fill("input[name=name]", "Replacement fixture")
+	v.click("dialog button[type=submit]")
+	v.wait("updated connection", `!document.querySelector("dialog")&&document.querySelector(".model").textContent.includes("Replacement fixture")`)
+	v.click("[data-test=tasks]")
+	v.click("[data-test=task-item]")
+	v.wait("explicit retry required", `document.querySelector("[data-test=retry-provider]")?.value===""&&document.querySelector("[data-test=retry-task]")?.disabled`)
+	provider, ok := v.eval(`[...document.querySelector("[data-test=retry-provider]").options].find(o=>o.text.includes("Replacement fixture"))?.value`).(string)
+	if !ok || provider == "" {
+		v.t.Fatal("replacement missing from retry choices")
+	}
+	v.fill("[data-test=retry-provider]", provider)
+	v.wait("retry enabled", `!document.querySelector("[data-test=retry-task]").disabled && document.querySelector(".task-detail").scrollWidth<=document.querySelector(".task-detail").clientWidth+1`)
+	v.click("[data-test=delete-task]")
+	v.click("[data-test=confirm-task]")
+	v.wait("isolated task removed", `document.querySelector(".task-empty")`)
+	src, err := os.ReadFile(filepath.Join(fixtureFolder, "review.txt"))
+	check(v.t, err)
+	if string(src) != "approved once\n" {
+		v.t.Fatal("background edit reached the original project")
+	}
+	v.w.SetSize(1136, 764)
+}
+
 func (v view) installedTools() {
 	data, err := os.ReadFile("tests/local-cli.mjs")
 	check(v.t, err)

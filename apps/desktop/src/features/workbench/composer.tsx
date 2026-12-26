@@ -3,11 +3,11 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  CalendarClock,
   Box,
   Check,
   ChevronDown,
   CodeXml,
-  FileDiff,
   FolderOpen,
   Globe2,
   ListTree,
@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Square,
   SquarePen,
+  X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Workspace } from "../../app/controller.js";
@@ -123,23 +124,99 @@ function Permissions({ app }: { app: Workspace }) {
         {t.externalGrant}
       </button>
     );
+  const [show, setShow] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!show) return;
+    function away(e: PointerEvent) {
+      if (!root.current?.contains(e.target as Node)) setShow(false);
+    }
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [show]);
+  useHotkey(
+    "Escape",
+    () => {
+      setShow(false);
+      toggle.current?.focus();
+    },
+    { enabled: show, conflictBehavior: "allow", preventDefault: true, stopPropagation: true },
+  );
   const blocked = app.busy || !app.modelAvailable || !s.project;
-  const title = blocked ? t.protected : t.rights;
+  const title = blocked ? t.protected : t.workMode;
+  const mode = s.allowWrite ? "auto" : app.patch ? "review" : "ask";
+  const current =
+    mode === "auto"
+      ? { icon: <ShieldCheck />, label: t.workModeAuto }
+      : mode === "review"
+        ? { icon: <SquarePen />, label: t.workModeReview }
+        : { icon: <LockKeyhole />, label: t.workModeAsk };
+  const options = [
+    { id: "ask" as const, icon: <LockKeyhole />, label: t.workModeAsk, hint: t.workModeAskHint },
+    {
+      id: "review" as const,
+      icon: <SquarePen />,
+      label: t.workModeReview,
+      hint: t.workModeReviewHint,
+    },
+    { id: "auto" as const, icon: <ShieldCheck />, label: t.workModeAuto, hint: t.workModeAutoHint },
+  ];
   return (
-    <button
-      type="button"
-      className={s.allowWrite || s.browserHost ? "control access-on" : "control"}
-      data-test="permissions"
-      disabled={blocked}
-      title={title}
-      aria-label={t.rights}
-      onClick={() => app.openPanel("access")}
-    >
-      {s.allowWrite ? <SquarePen /> : <LockKeyhole />}
-      {s.allowWrite ? t.write : t.only}
-      {s.browserHost && <Globe2 aria-label={s.browserHost} />}
-      <ChevronDown size={13} />
-    </button>
+    <div className="picker work-mode-picker" ref={root}>
+      <button
+        type="button"
+        className={s.allowWrite || s.browserHost ? "control access-on" : "control"}
+        data-test="permissions"
+        disabled={blocked}
+        title={title}
+        aria-label={t.workMode}
+        aria-expanded={show}
+        ref={toggle}
+        onClick={() => setShow(!show)}
+      >
+        {current.icon}
+        {current.label}
+        {s.browserHost && <Globe2 aria-label={s.browserHost} />}
+        <ChevronDown size={13} />
+      </button>
+      {show && (
+        <div className="menu work-mode-menu" role="menu" aria-label={t.workMode}>
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={mode === option.id}
+              onClick={() => {
+                setShow(false);
+                void app.setWorkMode(option.id);
+              }}
+            >
+              {option.icon}
+              <span>
+                <strong>{option.label}</strong>
+                <small>{option.hint}</small>
+              </span>
+              {mode === option.id && <Check />}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setShow(false);
+              app.openPanel("access");
+            }}
+          >
+            <Globe2 />
+            <span>
+              <strong>{t.rights}</strong>
+              <small>{t.browser}</small>
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -147,52 +224,94 @@ export function Ideas({ app }: { app: Workspace }) {
   const { t, state: s, modelAvailable, busy } = app;
   if (!s.project || !modelAvailable) {
     return (
-      <div className="setup-steps">
-        <button
-          type="button"
-          className="setup-step"
-          data-done={!!s.project || undefined}
-          disabled={busy}
-          onClick={() => void app.choose()}
-        >
-          {s.project ? <Check /> : <FolderOpen />}
-          <span>{s.project || t.openProject}</span>
-        </button>
-        <span className="setup-arrow" aria-hidden="true">
-          <ArrowRight />
-        </span>
-        <button
-          type="button"
-          className="setup-step"
-          data-done={modelAvailable || undefined}
-          disabled={busy}
-          onClick={() => app.openPanel("models")}
-        >
-          {modelAvailable ? <Check /> : <Box />}
-          <span>{modelAvailable ? s.active.label : t.connect}</span>
-        </button>
+      <div className="setup-guide">
+        <div className="setup-heading">
+          <strong>{t.setupTitle}</strong>
+          <span>{t.setupHint}</span>
+        </div>
+        <div className="setup-steps">
+          <button
+            type="button"
+            className="setup-step"
+            data-done={!!s.project || undefined}
+            disabled={busy}
+            onClick={() => void app.choose()}
+          >
+            {s.project ? <Check /> : <FolderOpen />}
+            <span>
+              <strong>{s.project || t.openProject}</strong>
+              <small>{s.project ? t.setupProjectDone : t.setupProjectHint}</small>
+            </span>
+          </button>
+          <span className="setup-arrow" aria-hidden="true">
+            <ArrowRight />
+          </span>
+          <button
+            type="button"
+            className="setup-step"
+            data-done={modelAvailable || undefined}
+            disabled={busy}
+            onClick={() => app.openPanel("models")}
+          >
+            {modelAvailable ? <Check /> : <Box />}
+            <span>
+              <strong>{modelAvailable ? s.active.label : t.connect}</strong>
+              <small>{modelAvailable ? t.setupModelDone : t.setupModelHint}</small>
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
+  type Idea = [typeof BookOpen, string, string];
+  const primaryIdea: Idea =
+    app.assistantId === "code"
+      ? [CodeXml, t.explore, t.exploreText]
+      : app.assistantId === "docs"
+        ? [BookOpen, t.explain, t.explainText]
+        : [ListTree, t.plan, t.planText];
+  const allIdeas: Idea[] = [
+    [BookOpen, t.explain, t.explainText],
+    [CodeXml, t.explore, t.exploreText],
+    [ListTree, t.plan, t.planText],
+  ];
+  const fallbackIdeas = allIdeas.filter((idea) => idea[1] !== primaryIdea[1]);
   return (
     <div className="ideas">
-      {(
-        [
-          [BookOpen, t.explain, t.explainText],
-          [CodeXml, t.explore, t.exploreText],
-          [ListTree, t.plan, t.planText],
-        ] as const
-      ).map(([Icon, label, text]) => (
-        <button key={label} type="button" disabled={busy} onClick={() => app.compose(text)}>
-          <Icon />
-          {label}
-        </button>
-      ))}
+      <div className="ideas-heading">
+        <strong>{t.ideasTitle}</strong>
+        <span>{t.ideasHint}</span>
+      </div>
+      <div className="ideas-grid">
+        {[primaryIdea, ...fallbackIdeas].map(([Icon, label, text]) => (
+          <button
+            key={label}
+            type="button"
+            className="idea-card"
+            disabled={busy}
+            onClick={() => app.compose(text)}
+          >
+            <Icon />
+            <span>
+              <strong>{label}</strong>
+              <small>{text.split("\n", 1)[0]}</small>
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
+export function Composer({
+  app,
+  empty,
+  showIdeas = true,
+}: {
+  app: Workspace;
+  empty: boolean;
+  showIdeas?: boolean;
+}) {
   const { input, draft, canSend, modelAvailable, t, busy, pending, stopping, state: s } = app;
   useLayoutEffect(() => {
     const el = input.current;
@@ -223,7 +342,30 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
 
   return (
     <div className="compose-area column">
-      {app.patch && <div className="patch-status">{t.requestingEdit}</div>}
+      {app.suggestion && (
+        <div className="task-suggestion" role="status">
+          <CalendarClock />
+          <span>
+            {t.planner.suggestion} · {app.suggestion.title}
+          </span>
+          <button
+            className="secondary"
+            data-test="review-draft"
+            disabled={busy || s.account.status === "offline"}
+            onClick={app.inspectSuggestion}
+          >
+            {t.planner.reviewDraft}
+          </button>
+          <button className="icon small" aria-label={t.close} onClick={app.dismissSuggestion}>
+            <X />
+          </button>
+        </div>
+      )}
+      {app.patch && (
+        <div className="patch-status">
+          {t.workMode}: {t.workModeReview}
+        </div>
+      )}
       <form
         className="composer"
         onSubmit={(e) => {
@@ -257,20 +399,6 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
         <div className="compose-tools">
           <ModelPicker app={app} />
           <Permissions app={app} />
-          {canSend && !app.isExternal && !s.allowWrite && (
-            <button
-              type="button"
-              className="icon patch-request"
-              data-test="request-patch"
-              aria-pressed={app.patch}
-              disabled={busy}
-              onClick={() => app.setPatch(!app.patch)}
-              title={t.requestEdit}
-              aria-label={t.requestEdit}
-            >
-              <FileDiff />
-            </button>
-          )}
           {!s.project && (
             <button
               type="button"
@@ -314,7 +442,7 @@ export function Composer({ app, empty }: { app: Workspace; empty: boolean }) {
           )}
         </div>
       </form>
-      {empty && <Ideas app={app} />}
+      {empty && showIdeas && <Ideas app={app} />}
       {statusNotice ? (
         <div className={over ? "hint warning" : "hint"}>{statusNotice}</div>
       ) : (

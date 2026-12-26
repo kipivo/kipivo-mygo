@@ -180,7 +180,7 @@ func fileLock(path string, wait bool) (func(), error) {
 	return func() { _ = f.Close() }, nil
 }
 
-func (i identity) key() string {
+func (i identity) keyFor(path string) string {
 	if i.info == nil {
 		return ""
 	}
@@ -193,6 +193,6 @@ func (i identity) key() string {
 	if info, err := f.Stat(); err != nil || !os.SameFile(info, i.info) || windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &st) != nil {
 		return ""
 	}
-	b, _ := json.Marshal([]any{i.path, st.VolumeSerialNumber, st.FileIndexHigh, st.FileIndexLow, st.CreationTime})
+	b, _ := json.Marshal([]any{path, st.VolumeSerialNumber, st.FileIndexHigh, st.FileIndexLow, st.CreationTime})
 	return fingerprint(b)
 }

@@ -25,7 +25,7 @@ func TestCodexRequiresCleanExitBeforeResume(t *testing.T) {
 	}
 	c := codexSession{job: job{folder: root, program: external(bin)}}
 	seen := false
-	err = c.ask(t.Context(), "fixture", func(Event) error { seen = true; return nil })
+	err = c.ask(t.Context(), sessionPrompt{text: "fixture"}, func(Event) error { seen = true; return nil })
 	if !seen || err != errCLI || c.alive() {
 		t.Fatal("a complete reply followed by a failed exit must not yield a reusable session")
 	}

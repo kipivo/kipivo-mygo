@@ -23,6 +23,7 @@ import (
 var testWindow window.Window
 var fixtureFolder string
 var pauseACPApproval = make(chan chan struct{}, 1)
+var revealedCopy = make(chan string, 1)
 
 func TestMain(m *testing.M) {
 	r, err := testRuntime()
@@ -48,7 +49,21 @@ func TestMain(m *testing.M) {
 	_ = os.Setenv("SHELL", "/bin/sh")
 	_ = os.Setenv("HOME", root)
 	_ = os.Setenv("CFFIXED_USER_HOME", root)
+	copies := filepath.Join(root, ".kipivo-mygo-worktrees", filepath.Base(fixtureFolder))
 	dialogs := host.Dialogs{
+		Trash: func(path string) error {
+			if filepath.Dir(path) != copies || !strings.HasPrefix(filepath.Base(path), "Kipivo-") {
+				return os.ErrInvalid
+			}
+			return os.Rename(path, filepath.Join(root, filepath.Base(path)))
+		},
+		Reveal: func(path string) error {
+			if filepath.Dir(path) != copies {
+				return os.ErrInvalid
+			}
+			revealedCopy <- path
+			return nil
+		},
 		Browse: func(url string) error {
 			if url != login.URL+"/device?user_code=ABCDEFG2" {
 				return os.ErrInvalid
@@ -69,6 +84,12 @@ func TestMain(m *testing.M) {
 				return path == login.URL
 			case "apply":
 				return path == filepath.Join(fixtureFolder, "review.txt")
+			case "task-worktree":
+				return path == fixtureFolder && strings.Contains(extra, "kipivo/task/") && strings.Contains(extra, copies)
+			case "routine":
+				return path == fixtureFolder && strings.Contains(extra, "Read-only fixture") && strings.Contains(extra, "整理昨天") && !strings.Contains(extra, "Decline plan")
+			case "task-remove":
+				return filepath.Dir(path) == copies && strings.HasPrefix(extra, "kipivo/task/")
 			}
 			if path != fixtureFolder {
 				return false
@@ -224,11 +245,10 @@ func TestDesktopWorkflow(t *testing.T) {
 	v.click("dialog button[type=submit]")
 	v.wait("provider saved", `!document.querySelector("dialog")&&document.querySelector(".model").textContent.includes("Local fixture")`)
 	v.click("[data-test=permissions]")
-	v.wait("permissions", `document.querySelector(".toggle")`)
-	v.click("button.toggle")
-	v.wait("write granted", `document.querySelector(".toggle").ariaChecked==="true"`)
+	v.wait("work modes", `document.querySelectorAll("[role=menuitemradio]").length===3`)
+	v.click(".work-mode-menu button[role=menuitemradio]:nth-child(3)")
+	v.wait("write granted", `document.querySelector(".access-on")`)
 	v.capture("access")
-	v.click("dialog .modal-head button")
 	v.capture("ready")
 	send := func() {
 		v.fill("textarea", "Synthetic test")
@@ -244,7 +264,7 @@ func TestDesktopWorkflow(t *testing.T) {
 	}
 	v.capture("reply")
 	v.click("[data-test=changes]")
-	v.wait("Git changes", `document.querySelectorAll(".file-list button").length>=2`)
+	v.wait("Git changes", `document.querySelectorAll(".file-list button").length>=2 && document.querySelector("[data-test=git-summary]")`)
 	v.click(".file-list button[title^='sample.txt']")
 	v.wait("Git preview", `document.querySelector(".diff-content")?.textContent.includes("edited fixture")`)
 	v.capture("changes")
@@ -281,6 +301,8 @@ func TestDesktopWorkflow(t *testing.T) {
 	v.click("dialog button[type=submit]")
 	v.wait("browser model", `!document.querySelector("dialog")&&document.querySelector(".model").textContent.includes("Browser fixture")`)
 	v.click("[data-test=permissions]")
+	v.wait("permissions", `document.querySelector(".work-mode-menu")`)
+	v.click(".work-mode-menu > button:last-child")
 	v.wait("read only", `document.querySelector(".toggle")?.ariaChecked==="false"`)
 	v.fill("form.domain input", "127.0.0.1")
 	v.click("form.domain button")
@@ -289,6 +311,7 @@ func TestDesktopWorkflow(t *testing.T) {
 	send()
 	v.wait("browser response", `document.querySelector(".markdown")?.textContent.includes("sample complete") && document.querySelector(".step .succeeded")`)
 	v.click("[data-test=permissions]")
+	v.click(".work-mode-menu > button:last-child")
 	v.click(".access-row .secondary")
 	v.wait("browser revoked", `document.querySelector(".domain")&&!document.querySelector(".host")`)
 	v.click("dialog .modal-head button")

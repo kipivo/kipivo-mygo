@@ -163,17 +163,25 @@ export function formatToolOutput(input: {
 
 export function formatReadOutput(
   text: string,
-  options: { startLine?: number; limit?: number } = {},
+  options: { startLine?: number; maxLines?: number; limit?: number } = {},
 ): string {
-  const { startLine = 1, limit = defaultOutputLimit } = options;
+  const { startLine = 1, maxLines, limit = defaultOutputLimit } = options;
   const lines = splitLines(text);
   const total = lines.length;
   if (total === 0 || startLine > total) return "(empty)";
+  const lineCap =
+    maxLines !== undefined
+      ? Math.min(Math.max(1, maxLines), maxReadLines)
+      : Number.POSITIVE_INFINITY;
   const selected: string[] = [];
   let chars = 0;
   let endLine = startLine - 1;
   let truncated = false;
   for (let index = startLine - 1; index < total; index++) {
+    if (selected.length >= lineCap) {
+      truncated = true;
+      break;
+    }
     const line = lines[index]!;
     const addition = (selected.length ? 1 : 0) + line.length;
     if (selected.length > 0 && chars + addition > limit) {

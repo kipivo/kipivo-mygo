@@ -56,7 +56,15 @@ func (d taskStore) edit(f func(*queue) (bool, error)) error {
 	if err != nil || len(data) > maxQueueBytes {
 		return errLimit
 	}
-	return atomicFile(d.path("queue.json"), data)
+	if err := atomicFile(d.path("queue.json"), data); err != nil {
+		return err
+	}
+	for _, id := range q.retired {
+		if err := d.deleteAnswer(id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (d taskStore) loadQueue() (queue, error) {
@@ -66,9 +74,13 @@ func (d taskStore) loadQueue() (queue, error) {
 		return queue{}, errStore
 	}
 	for _, item := range q.Items {
-		if !taskID.MatchString(item.ID) {
+		if !taskID.MatchString(item.ID) || !item.validWorktree() ||
+			(item.RoutineID != "" && (!taskID.MatchString(item.RoutineID) || item.Worktree != nil)) {
 			return queue{}, errStore
 		}
+	}
+	if !q.validLibrary() {
+		return queue{}, errStore
 	}
 	return q, nil
 }
@@ -103,9 +115,10 @@ func (d taskStore) finish(t savedTask, result taskResult) error {
 		}
 		saved := &q.Items[i]
 		saved.finish(q.Paused, result)
-		if saved.Status == taskDone && d.saveAnswer(t.ID, result.answer) != nil {
+		if saved.hasAnswer() && d.saveAnswer(t.ID, result.answer) != nil {
 			saved.fail(errStore.Error())
 		}
+		q.completeRun(*saved, saved.Updated)
 		return true, nil
 	})
 }

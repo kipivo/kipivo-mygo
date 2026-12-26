@@ -70,7 +70,7 @@ func TestEventLimitAndPrivacy(t *testing.T) {
 	if err := tr.Add(Event{Type: "step", Kind: "private-name", Text: "private-title", Sequence: 1, Status: "running"}); err != nil || sent.Text != "" || sent.Kind != "tool" {
 		t.Fatal("unexpected public step")
 	}
-	if err := tr.Add(Event{Type: "usage", Text: "private-detail", Used: 20, Window: 200}); err != nil || sent.Text != "" || sent.Used != 20 {
+	if err := tr.Add(Event{Type: "usage", Text: "private-detail", Used: 20, Window: 200, CacheRead: 8, Compactions: 1, Masked: 2}); err != nil || sent.Text != "" || sent.Used != 20 || sent.CacheRead != 8 || sent.Compactions != 1 || sent.Masked != 2 {
 		t.Fatal("unexpected public usage")
 	}
 	if tr.Add(Event{Type: "delta", Text: strings.Repeat("x", 2<<20+1)}) != ErrLimit || tr.Reply().Answer != "" {

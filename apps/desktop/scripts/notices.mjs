@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runCargo } from "../../../scripts/workspace/rust.mjs";
 import { GoPurpose, planGo, readGoRoot, runGo } from "./lib/go.mjs";
 import { helperNotices } from "./lib/release.mjs";
@@ -14,10 +15,13 @@ async function notices(dir) {
   return (await Promise.all(files.map((f) => readFile(join(dir, f), "utf8")))).join("\n").trim();
 }
 
-async function jsNotices() {
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const react = join(root, "packages/ui/node_modules/react");
+
+async function jsNotices(filter) {
   // Include the worker's production dependencies through the workspace link.
   const list = JSON.parse(
-    execFileSync("bun", ["pm", "licenses", "--prod", "--json", "--long", "--filter", "desktop"], {
+    execFileSync("bun", ["pm", "licenses", "--prod", "--json", "--long", "--filter", filter], {
       encoding: "utf8",
       maxBuffer: 8 << 20,
     }),
@@ -26,7 +30,7 @@ async function jsNotices() {
   const sections = [];
   // Some npm tarballs declare a license in package.json without including a file.
   const standard = {
-    MIT: (await notices("node_modules/react")).split("Permission is hereby granted")[1],
+    MIT: (await notices(react)).split("Permission is hereby granted")[1],
     "Apache-2.0": await notices(entries.find((e) => e.name === "@aws-sdk/core").paths[0]),
   };
   for (const { name, versions, paths, license, author } of entries) {
@@ -46,7 +50,7 @@ async function jsNotices() {
   return sections.sort();
 }
 
-async function goNotices(cwd) {
+function desktopModules(cwd) {
   const target = resolveDesktopTarget();
   const format =
     "{{if and .Module (not .Module.Main)}}{{.Module.Path}} {{.Module.Version}}|{{.Module.Dir}}{{end}}";
@@ -54,7 +58,10 @@ async function goNotices(cwd) {
     planGo({ target, purpose: GoPurpose.CHECK, args: ["list", "-deps", "-f", format, "."] }),
     { capture: true, cwd },
   ).trim();
-  const root = readGoRoot({ target });
+  return { modules, root: readGoRoot({ target }) };
+}
+
+async function goNotices({ modules, root }) {
   // Homebrew installs LICENSE one level above its libexec GOROOT.
   const terms = await readFile(join(root, "LICENSE"), "utf8").catch((error) => {
     if (error.code !== "ENOENT" || !root.endsWith("/libexec")) throw error;
@@ -73,11 +80,18 @@ async function goNotices(cwd) {
 async function rustNotices() {
   const meta = JSON.parse(
     runCargo(
-      ["metadata", "--manifest-path", "../../Cargo.toml", "--locked", "--format-version", "1"],
+      [
+        "metadata",
+        "--manifest-path",
+        join(root, "Cargo.toml"),
+        "--locked",
+        "--format-version",
+        "1",
+      ],
       { capture: true },
     ),
   );
-  const mitTerms = (await notices("node_modules/react")).split("Permission is hereby granted")[1];
+  const mitTerms = (await notices(react)).split("Permission is hereby granted")[1];
   const sections = [];
   for (const pkg of meta.packages) {
     if (!pkg.source) continue;
@@ -105,12 +119,16 @@ async function rustNotices() {
   return sections.sort();
 }
 
-export async function writeNotices(dir, { runtime, host }) {
+export async function writeNotices(dir, { runtime, host, terminal }) {
   await mkdir(dir, { recursive: true });
   for (const name of Object.values(helperNotices)) {
     await copyFile(join(runtime, name), join(dir, name + ".txt"));
   }
-  const entries = [...(await goNotices(host)), ...(await rustNotices()), ...(await jsNotices())];
+  const entries = [
+    ...(await goNotices(terminal ?? desktopModules(host))),
+    ...(await rustNotices()),
+    ...(await jsNotices(terminal ? "@kipivo/agent" : "desktop")),
+  ];
   await writeFile(
     join(dir, "THIRD-PARTY.txt"),
     entries.join("\n\n" + "=".repeat(72) + "\n\n") + "\n",

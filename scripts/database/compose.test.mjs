@@ -23,6 +23,7 @@ test("local setup creates private settings once and reuses them", (t) => {
   assert.equal(saved.BETTER_AUTH_URL, "http://127.0.0.1:3100");
   assert.equal(saved.API_UPSTREAM_URL, "http://127.0.0.1:3101");
   assert.ok(saved.BETTER_AUTH_SECRET.length >= 32);
+  assert.ok(saved.KIPIVO_CREDENTIALS_KEY.length >= 32);
   assert.ok(first.password.length >= 32 && first.password !== saved.BETTER_AUTH_SECRET);
   if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
 

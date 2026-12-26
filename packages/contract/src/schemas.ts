@@ -4,6 +4,8 @@ export const socialProvider = z.enum(["github", "google"]);
 export const localePreference = z.enum(["system", "en", "zh-CN"]);
 export const themePreference = z.enum(["system", "light", "dark"]);
 export const sendKeyPreference = z.enum(["enter", "modEnter"]);
+export const providerCredentialProvider = z.enum(["deepseek"]);
+export const providerCredentialPurpose = z.enum(["web-search"]);
 
 function hasControlChars(value: string) {
   for (let i = 0; i < value.length; i++) {
@@ -11,6 +13,14 @@ function hasControlChars(value: string) {
     if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0x7f) {
       return true;
     }
+  }
+  return false;
+}
+
+function hasCredentialControlChars(value: string) {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
   }
   return false;
 }
@@ -67,6 +77,65 @@ export const relayTicket = z.object({
   expiresAt: z.string(),
 });
 
+export const providerCredential = z.object({
+  id: z.string().uuid(),
+  provider: providerCredentialProvider,
+  purpose: providerCredentialPurpose,
+  hasKey: z.literal(true),
+  keyHint: z.string().length(4),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  lastUsedAt: z.string().nullable(),
+});
+
+export const providerCredentialSet = z.object({
+  provider: providerCredentialProvider,
+  purpose: providerCredentialPurpose,
+  key: z
+    .string()
+    .trim()
+    .min(8)
+    .max(4096)
+    .refine((value) => !hasCredentialControlChars(value)),
+});
+
+export const providerCredentialRemove = z.object({
+  provider: providerCredentialProvider,
+  purpose: providerCredentialPurpose,
+});
+
+export const webSearchInput = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((value) => !hasCredentialControlChars(value)),
+  count: z.number().int().min(1).max(8).default(5),
+  originalQuestion: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((value) => !hasCredentialControlChars(value))
+    .optional(),
+});
+
+export const webSearchResult = z.object({
+  title: z.string().max(512),
+  url: z.string().url().max(2048),
+  snippet: z.string().max(1200),
+  summary: z.string().max(4000),
+  siteName: z.string().max(256).nullable(),
+  date: z.string().max(64).nullable(),
+  authority: z.number().int().min(-1).max(4),
+});
+
+export const webSearchResponse = z.object({
+  type: z.literal("text"),
+  results: webSearchResult.array().max(8),
+});
+
 export type SocialProvider = z.infer<typeof socialProvider>;
 export type LocalePreference = z.infer<typeof localePreference>;
 export type ThemePreference = z.infer<typeof themePreference>;
@@ -77,3 +146,9 @@ export type AuthCapabilities = z.infer<typeof authCapabilities>;
 export type Viewer = z.infer<typeof viewer>;
 export type ActiveSession = z.infer<typeof activeSession>;
 export type RelayTicket = z.infer<typeof relayTicket>;
+export type ProviderCredential = z.infer<typeof providerCredential>;
+export type ProviderCredentialSet = z.infer<typeof providerCredentialSet>;
+export type ProviderCredentialRemove = z.infer<typeof providerCredentialRemove>;
+export type WebSearchInput = z.infer<typeof webSearchInput>;
+export type WebSearchResult = z.infer<typeof webSearchResult>;
+export type WebSearchResponse = z.infer<typeof webSearchResponse>;

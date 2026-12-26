@@ -46,16 +46,22 @@ Pi sends the bounded symbol list back to the model. The public step contains a n
 
 ## Where tools run
 
-| Built-in tool         | Execution path                                                                                                       | Access                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `list`, `read`        | [Node project tools](../../packages/agent/src/tools.ts) with line-aware truncation hints and JIT `AGENTS.md` check   | Selected project with path and file checks                           |
-| `read_output`         | [Session output store](../../packages/agent/src/spill.ts) paginates oversized tool outputs by opaque id (`out-N`)    | Read-only (in-memory bounded buffer; no host paths exposed)          |
-| `search`              | [Node search](../../packages/agent/src/search.ts) asks Go to run ripgrep and rechecks matches against readable files | Read-only                                                            |
-| `outline`, `repo_map` | Go starts `kipivo-core outline` or `kipivo-core map`                                                                 | Read-only                                                            |
-| `write`, `edit`       | Node checks and replaces the file, then reports a change to Go                                                       | Requires a workspace write grant                                     |
-| `browser`             | [Go browser session](../../internal/browser/) with a temporary Chrome profile                                        | Requires a separate hostname grant and closes at the end of the turn |
+| Built-in tool         | Execution path                                                                                                                                 | Access                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `list`, `read`        | [Node project tools](../../packages/agent/src/tools.ts) with line-aware truncation hints and JIT `AGENTS.md` check                             | Selected project with path and file checks                           |
+| `read_output`         | [Session output store](../../packages/agent/src/spill.ts) paginates oversized tool outputs by opaque id (`out-N`)                              | Read-only (in-memory bounded buffer; no host paths exposed)          |
+| `search`              | [Node search](../../packages/agent/src/search.ts) asks Go to run ripgrep and rechecks matches against readable files                           | Read-only                                                            |
+| `outline`, `repo_map` | Go starts `kipivo-core outline` or `kipivo-core map`                                                                                           | Read-only                                                            |
+| `write`, `edit`       | Node computes the requested text and sends its expected old-content hash to the Go Host; Go rechecks, atomically replaces and records the file | Requires a workspace write grant; conflicts are rejected             |
+| `browser`             | [Go browser session](../../internal/browser/) with a temporary Chrome profile                                                                  | Requires a separate hostname grant and closes at the end of the turn |
 
 The [one-time patch flow](./architecture.md#git-and-one-time-changes) lets the user approve a specific edit after a read-only reply. It leaves the session's write grant unchanged.
+
+Automatic writes are grouped by foreground turn. The Host keeps a bounded in-memory snapshot of the latest completed batch, exposes its file summary in `State.lastWrite`, and allows one guarded undo. Undo compares each current file with the batch's post-write hash and refuses to overwrite a later local edit. The snapshots are cleared when the project or desktop session is reset, so undo is intentionally unavailable after a restart.
+
+Every Pi turn supplies a fresh tool context, including after an undo. A second write to the same path within that turn must match both the current file and the last successful write. Re-reading a local edit cannot absorb it into the old undo snapshot.
+
+The worker checks its saved connection before a request, a retry, a fallback, a summary or a tool call. A removed or changed connection stops the turn with `KIPIVO_CONFIG`. The client then asks for an explicit model selection. A background task checks only its approved connection.
 
 ## Keep identifiers separate
 
@@ -90,7 +96,13 @@ A live worker retains its own context. A fresh worker cannot reconstruct hidden 
 
 ### Background tasks
 
-A [detached service](../../internal/host/task_service.go) starts a fresh read-only Pi worker per task with no foreground conversation or grants. The [task worker](../../internal/host/task_worker.go) records a claim under the queue lock, releases it during inference and watches for cancellation. Recovery marks interrupted work without resubmitting a potentially billed request. An explicit retry needs new consent.
+A [detached service](../../internal/host/task_service.go) starts a fresh Pi worker per task. The worker receives no foreground conversation, account token, browser or shell. The host sets `KIPIVO_BACKGROUND=1` so the worker omits the browser, account web search and task proposal tools and uses only the approved provider, without fallback connections. Ordinary tasks remain read-only even when the foreground chat has write access.
+
+The foreground [Pi tool](../../packages/agent/src/task-draft.ts) may send one `propose_task` request per turn. The [host](../../internal/host/task_draft.go) validates a closed set of date, schedule and instruction fields. The `task-draft` event is live only. A stopped or failed turn discards the suggestion. The [local parser](../../apps/desktop/src/app/task-draft.ts) can also construct a draft without a model request. Both paths lead to the same editable form and native confirmation.
+
+A [recurring run](../../internal/host/routine_queue.go) starts with a fresh read-only worker and a checked model ID. Go passes the approved time zone, local run time and original due time for relative dates. The service advances the deadline in the claim transaction before contacting a model. Resuming an individual plan computes a new future deadline. A profile-wide stop preserves its existing deadlines and missed-run rules.
+
+[Worktree tasks](../../internal/host/worktree.go) pin the approved commit and use a new local branch. The [worker](../../internal/host/task_worker.go) claims the task before provisioning. It reserves the folder and stores its identity before running Git. After verification it starts Pi with text writes confined to that checkout. The worker requests a host check of the branch and approved commit through the private `check_checkout` frame before tools and model requests. Go independently checks the checkout and expected file hash before publishing a write. The host saves a private path and digest for up to 128 newly created files per task so review can include ignored outputs without exposing unrelated ignored files. No grant is added to a chat. Completion moves the task to review. Canceled or failed tasks keep partial changes. Recovery never resubmits a potentially billed request. Retrying requires fresh consent and a new checkout.
 
 ## Verify the boundaries
 

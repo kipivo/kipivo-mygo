@@ -58,9 +58,9 @@ func (p *piCLI) close() {
 	}
 }
 
-func (p *piCLI) ask(ctx context.Context, prompt string, emit func(Event) error) error {
+func (p *piCLI) ask(ctx context.Context, prompt sessionPrompt, emit func(Event) error) error {
 	id := randomID()
-	raw, _ := json.Marshal(map[string]string{"id": id, "type": "prompt", "message": prompt})
+	raw, _ := json.Marshal(map[string]string{"id": id, "type": "prompt", "message": prompt.text})
 	abort := []byte(`{"id":"abort","type":"abort"}`)
 	return p.request(ctx, raw, abort, func() error {
 		return agent.ReadPiCLI(ctx, p.lines, id, emit)

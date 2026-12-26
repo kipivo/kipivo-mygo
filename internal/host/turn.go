@@ -66,13 +66,18 @@ func (h *Host) captureTurn(input TurnRequest, cancel context.CancelFunc) (*turn,
 		return nil, err
 	}
 	source := w.current.Source
+	var writeBatch *WriteBatch
+	if w.permissions.write {
+		writeBatch = newWriteBatch(w.folder)
+	}
 	return &turn{
 		revision: input.Revision, cancel: cancel, done: make(chan struct{}),
 		text: text, prompt: prompt, history: w.current.messages, approved: w.externalApproved,
 		job: job{
 			runtime: h.runtime, dialogs: h.dialogs,
 			program: w.sources.programs[source], folder: w.folder,
-			source: source, rights: w.permissions, diff: w.diff,
+			source: source, accountSite: h.auth.site, accountToken: h.auth.token,
+			rights: w.permissions, diff: w.diff, writeBatch: writeBatch,
 			instructions: w.settings.CustomInstructions, locale: input.Locale,
 		},
 	}, nil
@@ -113,7 +118,7 @@ func (h *Host) Send(ctx context.Context, input TurnRequest, emit func(TurnEvent)
 		}
 		return State{}, err
 	}
-	return h.commitTurn(t, result)
+	return h.commitTurn(ctx, t, result)
 }
 
 func (t *turn) publisher(emit func(TurnEvent) error) func(Event) error {
@@ -144,7 +149,7 @@ type turnResult struct {
 
 func (m *turnManager) execute(ctx context.Context, t *turn, emit func(Event) error) *turnResult {
 	stream := agent.NewTranscript(emit)
-	err := m.worker.ask(ctx, t.prompt, stream.Add)
+	err := m.worker.ask(ctx, sessionPrompt{text: t.prompt, job: t.job}, stream.Add)
 	m.seal(t)
 	ctxErr := ctx.Err()
 	reply, err := stream.Finish(err)
@@ -178,13 +183,33 @@ func (tr *turnResult) complete(j job, ctxErr, err error) {
 	}
 }
 
-func (h *Host) commitTurn(t *turn, tr *turnResult) (State, error) {
+func (h *Host) commitTurn(ctx context.Context, t *turn, tr *turnResult) (State, error) {
+	// A second client may have removed or rotated a connection. Fetch the
+	// latest picker entries outside the lock, then publish them with the turn.
+	invalidated := tr.exchange.Error == errConfig.Error() && !externalSource(t.job.source)
+	var profiles []Profile
+	if invalidated {
+		profiles, _ = t.job.runtime.config(ctx, ProviderInput{Type: "list"})
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.space.current == nil || h.space.version != t.revision {
 		return State{}, errGone
 	}
-	h.space.externalApproved = t.approved
+	if batch := t.job.writeBatch; batch != nil && len(batch.items) != 0 {
+		h.lastWrite = batch
+	}
+	if invalidated {
+		h.space.sources.profiles = profiles
+		for _, chat := range h.space.chats {
+			if chat.Source == t.job.source {
+				chat.Source = sourceDetached
+			}
+		}
+		h.space.revoke()
+	} else {
+		h.space.externalApproved = t.approved
+	}
 	h.space.current.record(tr)
 	h.space.noteTurn()
 	h.remember()

@@ -120,7 +120,7 @@ func (a *externalAgent) newSession(ctx context.Context) error {
 	return nil
 }
 
-func (a *externalAgent) ask(ctx context.Context, text string, emit func(Event) error) error {
+func (a *externalAgent) ask(ctx context.Context, input sessionPrompt, emit func(Event) error) error {
 	if err := a.ensureSession(ctx); err != nil {
 		return err
 	}
@@ -133,7 +133,7 @@ func (a *externalAgent) ask(ctx context.Context, text string, emit func(Event) e
 	finish := a.interrupt(ctx, func() { a.cancelPrompt(id) })
 	defer finish()
 	answer, err := a.rpc.Prompt(context.Background(), acp.PromptRequest{
-		SessionId: id, Prompt: []acp.ContentBlock{acp.TextBlock(text)},
+		SessionId: id, Prompt: []acp.ContentBlock{acp.TextBlock(input.text)},
 	})
 	end()
 	a.setPrompt(nil)

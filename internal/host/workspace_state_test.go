@@ -169,7 +169,7 @@ type waitingSession struct {
 
 func (*waitingSession) alive() bool { return true }
 func (s *waitingSession) close()    { s.closed = true }
-func (s *waitingSession) ask(ctx context.Context, _ string, emit func(Event) error) error {
+func (s *waitingSession) ask(ctx context.Context, _ sessionPrompt, emit func(Event) error) error {
 	close(s.started)
 	<-ctx.Done()
 	return errStopped

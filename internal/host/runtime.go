@@ -39,6 +39,40 @@ var packagedSite string
 type Runtime struct {
 	Site                                           string
 	Worker, RG, Core, Profile, External, Codex, Pi string
+	terminalProfile                                string
+}
+
+// TerminalRuntime only trusts helpers installed beside this executable.
+// Never resolve the agent from a project directory or the user's PATH.
+func TerminalRuntime(profile string) (Runtime, error) {
+	exe, err := os.Executable()
+	if err != nil || !filepath.IsAbs(exe) {
+		return Runtime{}, errRuntime
+	}
+	exe, err = filepath.EvalSymlinks(exe)
+	if err != nil {
+		return Runtime{}, errRuntime
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || !filepath.IsAbs(home) {
+		return Runtime{}, errConfig
+	}
+	var name string
+	switch profile {
+	case "dev":
+		name = "development"
+	case "prod":
+		name = "desktop"
+		if runtime.GOOS == "linux" {
+			name = "cli"
+		}
+	default:
+		return Runtime{}, errInvalid
+	}
+	r := runtimeTools(filepath.Join(filepath.Dir(exe), "Helpers"))
+	r.terminalProfile = profile
+	r.Profile = filepath.Join(home, ".kipivo-mygo", name)
+	return r, nil
 }
 
 func Discover() (Runtime, error) {
@@ -191,25 +225,27 @@ func output(cmd *exec.Cmd, input []byte, limit int) ([]byte, bool, error) {
 }
 
 type Profile struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Model           string `json:"model"`
-	BaseURL         string `json:"baseUrl"`
-	ContextWindow   int    `json:"contextWindow"`
-	HasKey          bool   `json:"hasKey"`
-	API             string `json:"api,omitempty"`
-	ReasoningEffort string `json:"reasoningEffort,omitempty"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Model           string   `json:"model"`
+	BaseURL         string   `json:"baseUrl"`
+	ContextWindow   int      `json:"contextWindow"`
+	HasKey          bool     `json:"hasKey"`
+	API             string   `json:"api,omitempty"`
+	ReasoningEffort string   `json:"reasoningEffort,omitempty"`
+	FallbackIDs     []string `json:"fallbackIds,omitempty"`
 }
 type ProviderInput struct {
-	Type            string `json:"type"`
-	ID              string `json:"id,omitempty"`
-	Name            string `json:"name"`
-	Model           string `json:"model"`
-	BaseURL         string `json:"baseUrl"`
-	ContextWindow   int    `json:"contextWindow"`
-	Key             string `json:"apiKey"`
-	API             string `json:"api,omitempty"`
-	ReasoningEffort string `json:"reasoningEffort,omitempty"`
+	Type            string   `json:"type"`
+	ID              string   `json:"id,omitempty"`
+	Name            string   `json:"name"`
+	Model           string   `json:"model"`
+	BaseURL         string   `json:"baseUrl"`
+	ContextWindow   int      `json:"contextWindow"`
+	Key             string   `json:"apiKey"`
+	API             string   `json:"api,omitempty"`
+	ReasoningEffort string   `json:"reasoningEffort,omitempty"`
+	FallbackIDs     []string `json:"fallbackIds,omitempty"`
 }
 type ProviderProbeResult struct {
 	OK        bool `json:"ok"`

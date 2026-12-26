@@ -107,7 +107,7 @@ func serviceModel(t *testing.T, w http.ResponseWriter, r *http.Request, call int
 		names = append(names, tool.Function.Name)
 	}
 	slices.Sort(names)
-	if !slices.Equal(names, []string{"list", "outline", "read", "read_output", "repo_map", "search"}) {
+	if !slices.Equal(names, []string{"batch_read", "batch_search", "list", "outline", "read", "read_output", "repo_map", "search"}) {
 		t.Error("background tool grants changed")
 	}
 	last := body.Messages[len(body.Messages)-1]

@@ -14,5 +14,6 @@ export default defineServerEntry({
     socialProviders: env.socialProviders,
     sendEmail: env.mailer ? createMailer(env.mailer) : undefined,
     relay: env.relay,
+    credentialEncryptionKey: env.KIPIVO_CREDENTIALS_KEY,
   }),
 });

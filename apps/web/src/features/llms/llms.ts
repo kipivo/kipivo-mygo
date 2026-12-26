@@ -1,4 +1,4 @@
-const repoBase = "https://github.com/kipivo/kipivo/blob/canary";
+const repoBase = "https://github.com/kipivo/kipivo-mygo/blob/canary";
 
 function markdownResponse(request: Request, body: string): Response {
   const headers = new Headers({
@@ -35,11 +35,11 @@ export function renderLlmsTxt(origin: string): string {
     "## Documentation & Platforms",
     "",
     `- [Standalone Linux CLI](${repoBase}/docs/cli.md#run-on-linux): Linux is CLI-only; desktop builds target macOS (arm64/x64) and Windows x64.`,
-    `- [Source Repository](https://github.com/kipivo/kipivo): Architecture guides, workspace conventions, and verification suites.`,
+    `- [Source Repository](https://github.com/kipivo/kipivo-mygo): Architecture guides, workspace conventions, and verification suites.`,
     "",
     "## Optional",
     "",
-    "- Supported desktop runtimes: Go host (`CGO_ENABLED=0`) + replaceable MyGo WebView + bundled Node.js 24 Pi worker + Rust `kipivo-core` helper (read-only Git, macOS Seatbelt sandbox, Tree-sitter).",
+    "- Supported desktop runtimes: Go host (`CGO_ENABLED=0`) + replaceable MyGo WebView + Bun AOT Pi worker + Rust `kipivo-core` helper (read-only Git, macOS Seatbelt sandbox, Tree-sitter).",
     "- Supported local agent connections: Built-in Pi agent (OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini with optional reasoning effort), Codex CLI, Pi CLI, and external ACP v1 executables.",
     "",
   ].join("\n");
@@ -54,7 +54,7 @@ export function renderLlmsFullTxt(origin: string): string {
     "",
     "## 1. Platform Support",
     "",
-    "- **macOS (Apple silicon & Intel)**: Native MyGo desktop app with bundled Node.js 24 worker, ripgrep, and Rust `kipivo-core` (read-only Git, macOS Seatbelt sandbox, Tree-sitter).",
+    "- **macOS (Apple silicon & Intel)**: Native MyGo desktop app with standalone Bun 1.5 AOT `kipivo-agent` worker, ripgrep, and Rust `kipivo-core` (read-only Git, macOS Seatbelt sandbox, Tree-sitter).",
     "- **Windows x64**: Portable MyGo desktop app (WebView2 + ConPTY supporting `cmd.exe`, Windows PowerShell, and PowerShell 7).",
     `- **Linux**: CLI-only via the standalone [Kipivo CLI](${repoBase}/docs/cli.md#run-on-linux). Linux deployments remain supported for the web, API, and relay services.`,
     "",
@@ -62,8 +62,8 @@ export function renderLlmsFullTxt(origin: string): string {
     "",
     "- **Go Host (`internal/host`)**: Built with `CGO_ENABLED=0`. Owns workspace revisions, native folder pickers, confirmation dialogs, per-chat read/write/browser grants, device sessions, opt-in local chat history, detached background tasks, up to 4 interactive PTY tabs, working-copy reads, diff previews, one-time patch approvals, and local `settings.json` (`0600`).",
     "- **Window Isolation (`internal/window`)**: Sole package importing the MyGo WebView runtime so the window layer stays replaceable.",
-    "- **Rust Helper (`crates/core`, `kipivo-core`)**: Invoked strictly as an independent subprocess (no CGo). Provides read-only local Git status/HEAD blob reads via vendored libgit2 (no network I/O or index mutation), macOS Seatbelt command sandboxing (`exec`), and Tree-sitter code structure tools (`outline`, `map`).",
-    "- **Built-in Agent Worker (`packages/agent`)**: Bundled Node.js 24 Pi Agent Core worker supporting OpenAI-compatible Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini endpoints, optional reasoning effort (`off`/`low`/`medium`/`high`), connection probing, context compaction, request-level overflow/thinking recovery, bounded session output paging (`read_output`), on-demand subdirectory `AGENTS.md` guidance, custom user instructions, and project-scoped file tools.",
+    "- **Rust Helper (`crates/core`, `kipivo-core`)**: Invoked strictly as an independent subprocess (no CGo). Provides read-only local Git summary/status/HEAD blob reads via vendored libgit2 (no network I/O or index mutation), macOS Seatbelt command sandboxing (`exec`), and Tree-sitter code structure tools (`outline`, `map`).",
+    "- **Built-in Agent Worker (`packages/agent`)**: Standalone Bun 1.5 AOT Pi Agent Core worker supporting OpenAI-compatible Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini endpoints, ordered in-process provider fallback chains, outbound secret masking with streaming placeholder restoration, optional reasoning effort (`off`/`low`/`medium`/`high`), connection probing, context compaction, request-level overflow/thinking recovery, bounded session output paging (`read_output`), on-demand subdirectory `AGENTS.md` guidance, custom user instructions, and single/batch project-scoped file and search tools (`read`, `batch_read`, `search`, `batch_search`).",
     "- **External Local Agents**: Connects to installed Codex CLI, Pi CLI (RPC), or trusted ACP v1 executables over stdio with native per-action approval.",
     "- **Sensitive-Path Filtering**: Private configuration directories and key files (`.git`, `.env*`, `.ssh`, `.aws`, `.kipivo*`, private keys, etc.) are excluded consistently across Go, Rust, and TypeScript.",
     "",

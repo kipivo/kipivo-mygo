@@ -3,6 +3,7 @@ import { constants } from "node:fs";
 import { lstat, mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { isDeepStrictEqual } from "node:util";
 import {
   isModelApi,
   isReasoningEffort,
@@ -11,6 +12,7 @@ import {
   validateModel,
   type ModelConfig,
 } from "./config.js";
+import { SecretVault } from "./masking.js";
 
 type Profile = ModelConfig & { id: string; name: string };
 
@@ -18,9 +20,11 @@ export type PublicProfile = Omit<Profile, "apiKey"> & { hasKey: boolean };
 export type ProbeResult = { ok: true; latencyMs: number };
 
 const maxProfiles = 32;
+const maxFallbacks = 3;
 const staleLockMs = 10_000;
 const lockDeadlineMs = 5_000;
 const probeTimeoutMs = 15_000;
+const profileUuidRe = /^[0-9a-f-]{36}$/;
 
 function record(input: unknown): input is Record<string, unknown> {
   return !!input && typeof input === "object" && !Array.isArray(input);
@@ -42,13 +46,26 @@ function parseReasoningEffort(value: unknown): ReasoningEffort {
   throw new Error();
 }
 
+function parseFallbackIds(value: unknown): string[] {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > maxFallbacks) throw new Error();
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "string" || !profileUuidRe.test(entry) || seen.has(entry)) {
+      throw new Error();
+    }
+    seen.add(entry);
+  }
+  return [...seen];
+}
+
 function toPublicProfiles(profiles: Profile[]): PublicProfile[] {
   return profiles.map(({ apiKey, ...profile }) => ({ ...profile, hasKey: !!apiKey }));
 }
 
 function parse(input: unknown, previous?: Profile) {
   if (!record(input)) throw new Error();
-  const { model, name, baseUrl, contextWindow, apiKey, api, reasoningEffort } = input;
+  const { model, name, baseUrl, contextWindow, apiKey, api, reasoningEffort, fallbackIds } = input;
   if (
     typeof model !== "string" ||
     typeof name !== "string" ||
@@ -65,6 +82,7 @@ function parse(input: unknown, previous?: Profile) {
   const endpoint = baseUrl.trim().replace(/\/+$/, "");
   // A changed destination must never inherit a saved credential.
   const key = apiKey?.trim() || (previous?.baseUrl === endpoint ? previous.apiKey : "");
+  const parsedFallbacks = parseFallbackIds(fallbackIds ?? previous?.fallbackIds);
   const config: ModelConfig = {
     model: model.trim(),
     baseUrl: endpoint,
@@ -72,6 +90,7 @@ function parse(input: unknown, previous?: Profile) {
     apiKey: key,
     api: parseApiProtocol(api),
     reasoningEffort: parseReasoningEffort(reasoningEffort),
+    ...(parsedFallbacks.length > 0 ? { fallbackIds: parsedFallbacks } : {}),
   };
   validateModel(config);
   return { name: name.trim(), ...config };
@@ -99,7 +118,7 @@ async function load(root: string): Promise<Profile[]> {
     const data: unknown = JSON.parse(await file.readFile("utf8"));
     if (!Array.isArray(data) || data.length > maxProfiles) throw new Error();
     return data.map((item: unknown) => {
-      if (!record(item) || typeof item.id !== "string" || !/^[0-9a-f-]{36}$/.test(item.id))
+      if (!record(item) || typeof item.id !== "string" || !profileUuidRe.test(item.id))
         throw new Error();
       return { ...parse(item), id: item.id };
     });
@@ -108,11 +127,42 @@ async function load(root: string): Promise<Profile[]> {
   }
 }
 
-export async function connectionFor(root: string, id: string) {
-  const selected = (await load(root)).find((entry) => entry.id === id);
+// A live worker must not follow a replacement endpoint, reuse a removed
+// credential or silently pick up a different fallback for an old transcript.
+async function selection(root: string, id: string, background: boolean) {
+  const profiles = await load(root);
+  const selected = profiles.find((entry) => entry.id === id);
   if (!selected) throw new Error("Unknown provider");
+  // Background consent covers only the selected profile, never its backups.
+  const primary = background ? { ...selected, fallbackIds: undefined } : selected;
+  const fallbacks = (primary.fallbackIds ?? []).map((target) => {
+    const candidate = profiles.find((entry) => entry.id === target);
+    if (!candidate || candidate === selected) throw new Error("Invalid fallback");
+    return candidate;
+  });
+  return { primary, fallbacks };
+}
+
+export async function connectionFor(
+  root: string,
+  id: string,
+  options: { background?: boolean } = {},
+) {
+  const background = options.background === true;
+  const approved = await selection(root, id, background);
   const { configure } = await import("./model.js");
-  return configure(selected);
+  const vault = new SecretVault();
+  const fallbacks = approved.fallbacks.map((candidate) => configure(candidate, { vault }));
+  return {
+    ...configure(approved.primary, { vault, fallbacks }),
+    async isCurrent() {
+      try {
+        return isDeepStrictEqual(approved, await selection(root, id, background));
+      } catch {
+        return false;
+      }
+    },
+  };
 }
 
 async function ensureRoot(root: string) {
@@ -163,6 +213,7 @@ async function probeProvider(root: string, action: Record<string, unknown>): Pro
   const candidate = parse(
     {
       ...action,
+      fallbackIds: [],
       name: typeof action.name === "string" && action.name.trim() ? action.name : "probe",
     },
     previous,
@@ -179,6 +230,27 @@ async function writeProfilesAtomically(root: string, profiles: Profile[]) {
   } finally {
     await unlink(temporary).catch(() => {});
   }
+}
+
+function rewriteReferences(
+  profiles: Profile[],
+  oldId: string,
+  replacementId: string | undefined,
+): Profile[] {
+  return profiles.map((entry) => {
+    if (!entry.fallbackIds?.includes(oldId)) return entry;
+    const updated = entry.fallbackIds.flatMap((id) => {
+      if (id !== oldId) return [id];
+      return replacementId &&
+        replacementId !== entry.id &&
+        !entry.fallbackIds?.includes(replacementId)
+        ? [replacementId]
+        : [];
+    });
+    if (updated.length > 0) return { ...entry, fallbackIds: updated };
+    const { fallbackIds: _omitted, ...rest } = entry;
+    return rest;
+  });
 }
 
 export async function settings(
@@ -203,9 +275,21 @@ export async function settings(
     profiles = profiles.filter((entry) => entry !== previous);
     if (action.type === "save") {
       if (profiles.length >= maxProfiles) throw new Error();
+      const parsed = parse(action, previous);
+      const validTargets = new Set(profiles.map((entry) => entry.id));
+      if (parsed.fallbackIds?.some((target) => !validTargets.has(target))) {
+        throw new Error();
+      }
       // Rotating the id also invalidates any cached selection after an edit.
-      profiles.unshift({ id: randomUUID(), ...parse(action, previous) });
-    } else if (action.type !== "remove" || !previous) {
+      const nextId = randomUUID();
+      if (previous) {
+        const remapTo = previous.baseUrl === parsed.baseUrl ? nextId : undefined;
+        profiles = rewriteReferences(profiles, previous.id, remapTo);
+      }
+      profiles.unshift({ id: nextId, ...parsed });
+    } else if (action.type === "remove" && previous) {
+      profiles = rewriteReferences(profiles, previous.id, undefined);
+    } else {
       throw new Error();
     }
     await writeProfilesAtomically(root, profiles);

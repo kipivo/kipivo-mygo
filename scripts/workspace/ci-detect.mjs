@@ -3,6 +3,7 @@ import path from "node:path";
 
 const defaultRoot = path.resolve(import.meta.dirname, "../..");
 const desktopPaths = [
+  "apps/cli/",
   "apps/desktop/",
   "crates/",
   "internal/",
@@ -10,6 +11,7 @@ const desktopPaths = [
   "packages/tsconfig/",
   "scripts/architecture-checks/",
   "scripts/workspace/",
+  "scripts/terminal/",
   "scripts/cli.mjs",
   "tests/fixtures/",
   ".github/actions/setup-workspace/",

@@ -25,6 +25,12 @@ export interface ModelConfig {
   contextWindow: number;
   api?: ModelApi;
   reasoningEffort?: ReasoningEffort;
+  fallbackIds?: readonly string[];
+  maskSecrets?: boolean;
+}
+
+export function isLoopbackHost(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
 
 export function isModelApi(value: unknown): value is ModelApi {
@@ -44,7 +50,7 @@ export function validateModel(config: ModelConfig) {
     reasoningEffort = ReasoningEffort.Off,
   } = config;
   const url = new URL(config.baseUrl);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const local = isLoopbackHost(url.hostname);
   if (
     !id ||
     !/^[\w./:@+-]{1,188}$/.test(id) ||

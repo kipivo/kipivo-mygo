@@ -68,7 +68,7 @@ test("project tools reject traversal, linked entries, private paths, and binary 
   assert.ok(!JSON.stringify(await use("list", { path: "." })).includes(".env"));
   assert.deepEqual(
     projectTools(root, "readOnly").map((t) => t.name),
-    ["list", "read"],
+    ["list", "read", "batch_read"],
   );
 });
 
@@ -78,6 +78,7 @@ test("replacing a project during a turn invalidates file access", async () => {
   await mkdir(root);
   await writeFile(join(root, "sample"), "new directory");
   await assert.rejects(use("read", { path: "sample" }));
+  await assert.rejects(use("batch_read", { items: [{ path: "sample" }] }));
   await assert.rejects(use("write", { path: "sample", content: "wrong directory" }));
   await assert.rejects(use("list", { path: "." }));
   assert.equal(await readFile(join(root, "sample"), "utf8"), "new directory");
@@ -92,4 +93,30 @@ test("edits require one match, preserve literal replacements, and stop before wr
   assert.equal(await readFile(join(root, path), "utf8"), "a+a");
   await use("edit", { path, before: "+", after: "$&" });
   assert.equal(await readFile(join(root, path), "utf8"), "a$&a");
+});
+
+test("batch_read slices multiple files, isolates blocked or missing paths, and deduplicates JIT guidance", async () => {
+  const { root, use } = await project();
+  await mkdir(join(root, "pkg"), { recursive: true });
+  await writeFile(join(root, "pkg", "AGENTS.md"), "Follow pkg rules.");
+  await writeFile(join(root, "pkg", "a.ts"), "line1\nline2\nline3\nline4");
+  await writeFile(join(root, "pkg", "b.ts"), "beta1\nbeta2");
+  await writeFile(join(root, ".env"), "PRIVATE=1");
+
+  const result = await use("batch_read", {
+    items: [
+      { path: "pkg/a.ts", startLine: 2, maxLines: 2 },
+      { path: ".env" },
+      { path: "pkg/missing.ts" },
+      { path: "pkg/b.ts" },
+    ],
+  });
+  const text = result.content[0]?.type === "text" ? result.content[0].text : "";
+  assert.ok(text.includes("=== pkg/a.ts (from line 2) ===\nline2\nline3"));
+  assert.ok(!text.includes("line1") && !text.includes("line4"));
+  assert.ok(text.includes("=== .env ===\n[file unavailable or restricted]"));
+  assert.ok(!text.includes("PRIVATE=1"));
+  assert.ok(text.includes("=== pkg/missing.ts ===\n[file unavailable or restricted]"));
+  assert.ok(text.includes("=== pkg/b.ts (from line 1) ===\nbeta1\nbeta2"));
+  assert.equal(text.split("Follow pkg rules.").length - 1, 1);
 });

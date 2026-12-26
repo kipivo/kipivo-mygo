@@ -12,6 +12,11 @@ test("local and CI detection use the same command after installing its dependenc
     readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8"),
   );
   const steps = workflow.jobs.check.steps;
+  assert.equal(workflow.jobs.terminal["runs-on"], "ubuntu-24.04");
+  assert.equal(workflow.jobs.terminal.env.CGO_ENABLED, "0");
+  assert.ok(
+    workflow.jobs.terminal.steps.some((step) => step.run?.includes("bun run cli terminal test")),
+  );
   const setup = steps.findIndex((step) => step.uses === "./.github/actions/setup-workspace");
   const changes = steps.findIndex((step) => step.id === "changes");
   assert(setup >= 0 && setup < changes);

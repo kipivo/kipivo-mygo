@@ -13,6 +13,7 @@ export type RpcDependencies = {
   db: Database;
   capabilities: AuthCapabilities;
   relay?: RelayConfig;
+  credentialEncryptionKey?: string;
 };
 
 type RpcContext = RpcDependencies & {

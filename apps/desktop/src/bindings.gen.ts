@@ -20,11 +20,14 @@ export interface Change {
   path: string;
   index: string;
   work: string;
+  ignoredOutput?: boolean;
 }
 
 export interface Changes {
+  summary?: GitSummary;
   files: Change[];
   more: boolean;
+  writes?: WriteBatch;
 }
 
 export interface Chat {
@@ -61,6 +64,7 @@ export interface DataSummary {
 }
 
 export interface Event {
+  draft?: TaskDraft;
   type: string;
   text?: string;
   kind?: string;
@@ -72,6 +76,10 @@ export interface Event {
   used?: number;
   window?: number;
   estimated?: boolean;
+  compactions?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  masked?: number;
 }
 
 export interface Exchange {
@@ -80,6 +88,34 @@ export interface Exchange {
   answer: string;
   steps: Event[];
   error: string;
+}
+
+export interface GitCommit {
+  id: string;
+  time: number;
+  author: string;
+  subject: string;
+}
+
+export interface GitCommitDetail {
+  commit: GitCommit;
+  files: GitFile[];
+  more: boolean;
+}
+
+export interface GitFile {
+  status: string;
+  path: string;
+}
+
+export interface GitSummary {
+  branch?: string;
+  head?: string;
+  detached?: boolean;
+  unborn?: boolean;
+  worktree?: boolean;
+  ahead?: number;
+  behind?: number;
 }
 
 export interface Grant {
@@ -107,6 +143,7 @@ export interface Profile {
   hasKey: boolean;
   api?: string;
   reasoningEffort?: string;
+  fallbackIds?: string[];
 }
 
 export interface Proposal {
@@ -124,6 +161,7 @@ export interface ProviderInput {
   apiKey: string;
   api?: string;
   reasoningEffort?: string;
+  fallbackIds?: string[];
 }
 
 export interface ProviderProbeResult {
@@ -135,6 +173,30 @@ export interface RecentProject {
   id: string;
   name: string;
   count: number;
+}
+
+export interface Routine {
+  id: string;
+  version: string;
+  title: string;
+  project: string;
+  provider: string;
+  model: string;
+  schedule: Schedule;
+  next: number;
+  paused: boolean;
+  error: string;
+  skipped?: number;
+}
+
+export interface Schedule {
+  kind: string;
+  zone: string;
+  minute: number;
+  weekdays: number[];
+  monthDay: number;
+  interval: number;
+  skipMissed: boolean;
 }
 
 export interface ShellOption {
@@ -163,6 +225,7 @@ export interface State {
   active: Chat;
   messages: Exchange[];
   usage: Event;
+  lastWrite?: WriteBatch;
 }
 
 export interface Task {
@@ -175,6 +238,22 @@ export interface Task {
   created: number;
   start: number;
   updated: number;
+  worktree?: TaskWorktree;
+  routineId?: string;
+  zone?: string;
+  finished?: number;
+  unread?: boolean;
+}
+
+export interface TaskDraft {
+  title: string;
+  goal: string;
+  kind: string;
+  at: string;
+  date: string;
+  weekdays: number[];
+  monthDay: number;
+  interval: number;
 }
 
 export interface TaskList {
@@ -182,8 +261,12 @@ export interface TaskList {
   selected: string;
   goal: string;
   answer: string;
+  answerUnavailable?: boolean;
+  needsProvider?: boolean;
   paused: boolean;
   running: boolean;
+  routines: Routine[];
+  templates: TaskTemplate[];
 }
 
 export interface TaskRequest {
@@ -193,7 +276,24 @@ export interface TaskRequest {
   goal: string;
   provider: string;
   start: number;
+  zone?: string;
+  readThrough?: number;
+  worktree: boolean;
   locale: string;
+  schedule?: Schedule;
+  version?: string;
+}
+
+export interface TaskTemplate {
+  id: string;
+  version: string;
+  title: string;
+}
+
+export interface TaskWorktree {
+  branch: string;
+  base: string;
+  attached: boolean;
 }
 
 export interface TerminalReply {
@@ -215,6 +315,7 @@ export interface TerminalRequest {
 
 export interface TurnEvent {
   runId: string;
+  draft?: TaskDraft;
   type: string;
   text?: string;
   kind?: string;
@@ -226,6 +327,10 @@ export interface TurnEvent {
   used?: number;
   window?: number;
   estimated?: boolean;
+  compactions?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  masked?: number;
 }
 
 export interface UserSettings {
@@ -238,6 +343,27 @@ export interface UserSettings {
   terminalFontSize: number;
   customInstructions: string;
   updatedAt: number;
+}
+
+export interface WebSearchCredential {
+  configured: boolean;
+  keyHint?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  lastUsedAt?: string;
+}
+
+export interface WriteBatch {
+  id: string;
+  files: WriteChange[];
+  undone: boolean;
+}
+
+export interface WriteChange {
+  path: string;
+  kind: string;
+  added?: number;
+  removed?: number;
 }
 
 // ---- Services ----
@@ -258,20 +384,33 @@ export const Desktop = {
   configureTools: bind<[number, string, string], State>("Desktop.ConfigureTools", (revision: number, action: string, locale: string) => [revision, action, locale]),
   dataSummary: bind<[number], DataSummary>("Desktop.DataSummary", (revision: number) => [revision]),
   decide: bind<[number, PatchRequest], State>("Desktop.Decide", (revision: number, req: PatchRequest) => [revision, req]),
+  gitCommit: bind<[number, string], GitCommitDetail>("Desktop.GitCommit", (revision: number, id: string) => [revision, id]),
+  gitLog: bind<[number], GitCommit[]>("Desktop.GitLog", (revision: number) => [revision]),
+  gitSummary: bind<[number], GitSummary>("Desktop.GitSummary", (revision: number) => [revision]),
   importSettings: bind<[number, string], State>("Desktop.ImportSettings", (revision: number, raw: string) => [revision, raw]),
   inspect: bind<[number, string], Comparison>("Desktop.Inspect", (revision: number, path: string) => [revision, path]),
   open: bind<[], State>("Desktop.Open", () => []),
   openAccountPortal: bind<[number, string], void>("Desktop.OpenAccountPortal", (revision: number, tab: string) => [revision, tab]),
+  parseTaskText: bind<[string], TaskDraft>("Desktop.ParseTaskText", (input: string) => [input]),
   preview: bind<[number, PatchRequest], Comparison>("Desktop.Preview", (revision: number, req: PatchRequest) => [revision, req]),
+  previewSchedule: bind<[number, Schedule], number[]>("Desktop.PreviewSchedule", (revision: number, rule: Schedule) => [revision, rule]),
+  removeWebSearchCredential: bind<[number], void>("Desktop.RemoveWebSearchCredential", (revision: number) => [revision]),
   reopenProject: bind<[number, string, string], State>("Desktop.ReopenProject", (revision: number, id: string, locale: string) => [revision, id, locale]),
   resetSettings: bind<[number, string], State>("Desktop.ResetSettings", (revision: number, locale: string) => [revision, locale]),
+  revealTaskWorktree: bind<[number, string], void>("Desktop.RevealTaskWorktree", (revision: number, id: string) => [revision, id]),
   saveHistory: bind<[number, boolean, string], State>("Desktop.SaveHistory", (revision: number, enabled: boolean, locale: string) => [revision, enabled, locale]),
   saveSettings: bind<[number, UserSettings], State>("Desktop.SaveSettings", (revision: number, settings: UserSettings) => [revision, settings]),
+  saveWebSearchCredential: bind<[number, string], WebSearchCredential>("Desktop.SaveWebSearchCredential", (revision: number, key: string) => [revision, key]),
   setAccess: bind<[number, Grant], State>("Desktop.SetAccess", (revision: number, request: Grant) => [revision, request]),
   stop: bind<[string], boolean>("Desktop.Stop", (runID: string) => [runID]),
   syncSettings: bind<[number], State>("Desktop.SyncSettings", (revision: number) => [revision]),
+  taskChanges: bind<[number, string], Changes>("Desktop.TaskChanges", (revision: number, id: string) => [revision, id]),
+  taskInspect: bind<[number, string, string], Comparison>("Desktop.TaskInspect", (revision: number, id: string, path: string) => [revision, id, path]),
   tasks: bind<[number, TaskRequest], TaskList>("Desktop.Tasks", (revision: number, request: TaskRequest) => [revision, request]),
   terminal: bind<[TerminalRequest], TerminalReply>("Desktop.Terminal", (request: TerminalRequest) => [request]),
   testProvider: bind<[number, ProviderInput], ProviderProbeResult>("Desktop.TestProvider", (revision: number, provider: ProviderInput) => [revision, provider]),
   turn: bind<[number, string, string, boolean, Channel<TurnEvent>], State>("Desktop.Turn", (revision: number, question: string, locale: string, patch: boolean, events: Channel<TurnEvent>) => [revision, question, locale, patch, events]),
+  undoWrites: bind<[number, string], State>("Desktop.UndoWrites", (revision: number, id: string) => [revision, id]),
+  unreadTasks: bind<[number], number>("Desktop.UnreadTasks", (revision: number) => [revision]),
+  webSearchCredential: bind<[number], WebSearchCredential>("Desktop.WebSearchCredential", (revision: number) => [revision]),
 } as const;

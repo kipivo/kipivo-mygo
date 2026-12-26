@@ -220,12 +220,15 @@ func fakeProvider(t *testing.T, mode string) *httptest.Server {
 			names = append(names, tool.Function.Name)
 		}
 		slices.Sort(names)
-		expected := []string{"list", "outline", "read", "read_output", "repo_map", "search"}
+		expected := []string{"batch_read", "batch_search", "list", "outline", "propose_task", "read", "read_output", "repo_map", "search", "web_search"}
 		if mode == "workspaceWrite" {
-			expected = []string{"edit", "list", "outline", "read", "read_output", "repo_map", "search", "write"}
+			expected = []string{"batch_read", "batch_search", "edit", "list", "outline", "propose_task", "read", "read_output", "repo_map", "search", "web_search", "write"}
+		}
+		if mode == "worktree" {
+			expected = []string{"batch_read", "batch_search", "edit", "list", "outline", "read", "read_output", "repo_map", "search", "write"}
 		}
 		if mode == "browser" {
-			expected = []string{"browser", "list", "outline", "read", "read_output", "repo_map", "search"}
+			expected = []string{"batch_read", "batch_search", "browser", "list", "outline", "propose_task", "read", "read_output", "repo_map", "search", "web_search"}
 		}
 		if !slices.Equal(names, expected) {
 			t.Error("unexpected tools for this grant")
@@ -244,7 +247,7 @@ func fakeProvider(t *testing.T, mode string) *httptest.Server {
 		call := calls.Add(1)
 		latest := body.Messages[len(body.Messages)-1]
 		firstReply := int32(4)
-		if mode == "workspaceWrite" {
+		if mode == "workspaceWrite" || mode == "worktree" {
 			firstReply = 6
 		}
 		if mode == "browser" {

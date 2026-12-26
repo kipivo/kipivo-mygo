@@ -25,6 +25,22 @@ const sampleCatalog = {
   },
 };
 
+test("refreshes terminal checksums without enabling Linux desktop builds", () => {
+  const triple = "x86_64-unknown-linux-gnu";
+  const catalog = {
+    ...sampleCatalog,
+    terminalTargets: {
+      [triple]: { bunPlatform: "linux-x64-baseline", bun: "a".repeat(64), rg: "b".repeat(64) },
+    },
+  };
+  const next = updateReleaseCatalog(catalog, {
+    bunVersion: "1.5.1",
+    bunHashes: { [triple]: "d".repeat(64) },
+  });
+  assert.equal(next.terminalTargets[triple].bun, "d".repeat(64));
+  assert.equal(next.targets[triple], undefined);
+});
+
 test("parses Bun SHASUMS256 and updates release catalog plus mise.toml", () => {
   const h1 = "1".repeat(64);
   const h2 = "2".repeat(64);

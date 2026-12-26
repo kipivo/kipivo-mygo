@@ -108,8 +108,9 @@ func (j job) structure(ctx context.Context, operation, path string) (string, []b
 
 type tools struct {
 	job
-	session *browser.Session
-	emit    func(Event) error
+	session  *browser.Session
+	emit     func(Event) error
+	proposed bool
 }
 
 // The grant, the parsed action and the page's own refs bound what the model
@@ -180,6 +181,18 @@ func (t *tools) handle(ctx context.Context, line string) (string, error) {
 		status = "cancelled"
 	} else {
 		switch args[0] {
+		case "propose_task":
+			if args[1] == "" {
+				status = t.proposeTask(args[2])
+			}
+		case "check_checkout":
+			if t.task == nil || !t.background || !t.rights.write || args[1] != "" || args[2] != "" {
+				return "", errWorker
+			}
+			if err := t.checkTaskCheckout(ctx); err != nil {
+				return "", err
+			}
+			status = "ok"
 		case "search":
 			status, data = t.search(ctx, args[1], args[2])
 		case "outline":
@@ -188,8 +201,18 @@ func (t *tools) handle(ctx context.Context, line string) (string, error) {
 			status, data = t.repoMap(ctx, args[2])
 		case "browser":
 			status, data = t.browser(ctx, args[1], args[2])
+		case "web_search":
+			status, data = t.webSearch(ctx, args[2])
 		case "change":
 			status, data = t.change(args[2])
+		case "write":
+			status, data = t.write(ctx, args[2])
+			switch status {
+			case "changed":
+				return "", errWorktreeChanged
+			case "unrecorded":
+				return "", errStore
+			}
 		case "close":
 			t.close()
 			status = "ok"

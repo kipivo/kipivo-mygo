@@ -133,3 +133,53 @@ test("classifyRecovery retries transient 429 and 5xx provider errors up to two t
     undefined,
   );
 });
+
+test("classifyRecovery fails over across configured fallback endpoints after primary transient retries exhaust", () => {
+  const attempted = createRecoveryAttempted();
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("503 Service Unavailable"),
+      hasStreamedOutput: false,
+      fallbackCount: 2,
+    }),
+    { kind: RecoveryKind.RetryTransient, delayMs: 200 },
+  );
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("503 Service Unavailable"),
+      hasStreamedOutput: false,
+      fallbackCount: 2,
+    }),
+    { kind: RecoveryKind.RetryTransient, delayMs: 500 },
+  );
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("503 Service Unavailable"),
+      hasStreamedOutput: false,
+      fallbackCount: 2,
+    }),
+    { kind: RecoveryKind.SwitchFallback, nextIndex: 1 },
+  );
+  // Each fallback gets one transient retry before advancing to the next fallback.
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("429 rate_limit_exceeded"),
+      hasStreamedOutput: false,
+      fallbackCount: 2,
+    }),
+    { kind: RecoveryKind.RetryTransient, delayMs: 500 },
+  );
+  assert.deepEqual(
+    classifyRecovery({
+      attempted,
+      message: errorMessage("429 rate_limit_exceeded"),
+      hasStreamedOutput: false,
+      fallbackCount: 2,
+    }),
+    { kind: RecoveryKind.SwitchFallback, nextIndex: 2 },
+  );
+});

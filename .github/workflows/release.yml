@@ -68,6 +68,19 @@ jobs:
       - name: Verify desktop archive
         id: verified
         run: bun run cli desktop verify-bundle
+      - name: Build and exercise the terminal archive
+        if: github.event_name == 'push'
+        run: bun run build:cli
+      - name: Upload terminal archive
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: kipivo-mygo-terminal-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            apps/cli/dist/*.tar.gz
+            apps/cli/dist/*.zip
+            apps/cli/dist/*.sha256
+          if-no-files-found: error
       - name: Upload desktop archive
         id: upload
         if: github.event_name == 'push' || inputs.package
@@ -79,9 +92,39 @@ jobs:
             ${{ steps.verified.outputs.manifest }}
           if-no-files-found: error
 
+  linux-terminal:
+    name: Linux terminal (${{ matrix.runner }})
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify the Linux terminal archive and glibc 2.34 baseline
+        run: bun run build:cli
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kipivo-mygo-terminal-Linux-${{ runner.arch }}
+          path: |
+            apps/cli/dist/*.tar.gz
+            apps/cli/dist/*.sha256
+          if-no-files-found: error
+
   publish:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, linux-terminal]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -93,9 +136,9 @@ jobs:
           pattern: kipivo-mygo-*
           merge-multiple: true
           path: dist
-      - name: Attach the verified ZIP and manifest to the existing tag
+      - name: Attach desktop and terminal archives to the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --generate-notes dist/*.zip dist/*.release.json
+            --verify-tag --generate-notes dist/*.zip dist/*.release.json dist/*.tar.gz dist/*.sha256

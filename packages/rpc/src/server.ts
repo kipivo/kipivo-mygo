@@ -3,15 +3,18 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { restPrefix, rpcPrefix } from "./paths.js";
 import { accountProcedures } from "./server/account.js";
 import { api, type RpcDependencies } from "./server/base.js";
+import { credentialsProcedures } from "./server/credentials.js";
 import { apiErrorStatuses } from "./server/openapi.js";
 import { preferencesProcedures } from "./server/preferences.js";
 import { relayProcedures } from "./server/relay.js";
 import { sessionsProcedures } from "./server/sessions.js";
 import { authCapabilities, me } from "./server/viewer.js";
+import { webSearchProcedures } from "./server/web-search.js";
 
 export { restPrefix, rpcPrefix };
 export type { RelayConfig } from "./server/base.js";
 export { generateOpenApiSpec } from "./server/openapi.js";
+export { searchDeepSeek, WebSearchError } from "./server/web-search.js";
 
 const router = api.router({
   authCapabilities,
@@ -19,6 +22,8 @@ const router = api.router({
   preferences: preferencesProcedures,
   sessions: sessionsProcedures,
   account: accountProcedures,
+  credentials: credentialsProcedures,
+  webSearch: webSearchProcedures,
   relay: relayProcedures,
 });
 

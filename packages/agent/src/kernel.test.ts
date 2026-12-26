@@ -20,6 +20,56 @@ async function setup(handler: Parameters<typeof endpoint>[0], write = false) {
   return { kernel, root, events };
 }
 
+test("invalidating a live connection prevents a follow-up request and fallback", async () => {
+  let hits = 0;
+  const primary = await endpoint((_body, response) => {
+    hits++;
+    stream(response, ["first"]);
+  });
+  const backup = await endpoint((_body, response) => {
+    hits++;
+    stream(response, ["backup"]);
+  });
+  const root = await realpath(await mkdtemp(join(tmpdir(), "kipivo-revoked-")));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const connection = configure(primary, { fallbacks: [configure(backup)] });
+  const kernel = createKernel(
+    { ...connection, isCurrent: async () => hits === 0 },
+    { root, access: "readOnly" },
+    () => {},
+  );
+  assert.equal(await kernel.prompt("first"), undefined);
+  assert.equal(await kernel.prompt("second"), KernelFailure.Config);
+  assert.equal(await kernel.compact(), KernelFailure.Config);
+  assert.equal(hits, 1);
+});
+
+test("revoking a connection during an error blocks retries and failover", async () => {
+  let valid = true;
+  let attempts = 0;
+  const primary = await endpoint((_body, response) => {
+    attempts++;
+    valid = false;
+    response
+      .writeHead(503, { "content-type": "application/json" })
+      .end(JSON.stringify({ error: { message: "503 Service Unavailable" } }));
+  });
+  const backup = await endpoint((_body, response) => {
+    attempts++;
+    stream(response, ["unexpected"]);
+  });
+  const root = await realpath(await mkdtemp(join(tmpdir(), "kipivo-revoked-retry-")));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const connection = configure(primary, { fallbacks: [configure(backup)] });
+  const kernel = createKernel(
+    { ...connection, isCurrent: async () => valid },
+    { root, access: "readOnly" },
+    () => {},
+  );
+  assert.equal(await kernel.prompt("first"), KernelFailure.Config);
+  assert.equal(attempts, 1);
+});
+
 test("Pi streams a tool result into the next request and retains context across prompts", async () => {
   const requests: Request[] = [];
   const { kernel, root, events } = await setup((body, response) => {
@@ -32,7 +82,7 @@ test("Pi streams a tool result into the next request and retains context across 
   assert.equal(requests.length, 2);
   assert.deepEqual(
     requests[0]?.tools?.map((item) => item.function.name),
-    ["list", "read"],
+    ["list", "read", "batch_read"],
   );
   assert.equal(requests[1]?.messages.at(-1)?.role, "tool");
   assert.equal(requests[1]?.messages.at(-1)?.content, "fixture");
@@ -287,4 +337,103 @@ test("transient 503 upstream failure before streaming output retries automatical
   });
   assert.equal(await kernel.prompt("hello"), undefined);
   assert.equal(attempts, 2);
+});
+
+test("maskSecrets redacts inline secrets before outbound HTTP calls and restores split placeholders in edits and streamed text", async () => {
+  const wirePayloads: string[] = [];
+  const rawSecret = "sk-" + "ant-api03-" + "zX8_".repeat(12);
+  let turnStep = 0;
+
+  const config = await endpoint((body, response) => {
+    wirePayloads.push(JSON.stringify(body));
+    turnStep++;
+    if (turnStep === 1) {
+      stream(response, { name: "read", args: { path: "service.ts" } });
+      return;
+    }
+    if (turnStep === 2) {
+      // Extract the placeholder that replaced the secret in the tool result.
+      const toolText = String(body.messages.at(-1)?.content ?? "");
+      const placeholder = toolText.match(/__KIPIVO_SECRET_\d+__/)?.[0];
+      assert.ok(placeholder, "expected secret placeholder in outbound tool message");
+      stream(response, {
+        name: "edit",
+        args: {
+          path: "service.ts",
+          before: `const token = "${placeholder}";`,
+          after: `const token = process.env.API_TOKEN ?? "${placeholder}";`,
+        },
+      });
+      return;
+    }
+    const toolMsg = JSON.stringify(body.messages);
+    const placeholder = toolMsg.match(/__KIPIVO_SECRET_\d+__/)?.[0] ?? "__KIPIVO_SECRET_1__";
+    // Split placeholder across streaming chunks to exercise StreamUnmasker.
+    stream(response, ["Updated ", placeholder.slice(0, 11), placeholder.slice(11), " safely."]);
+  });
+
+  const root = await realpath(await mkdtemp(join(tmpdir(), "kipivo-mask-")));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, "service.ts"), `const token = "${rawSecret}";\n`);
+
+  const events: Update[] = [];
+  const kernel = createKernel(
+    configure({ ...config, maskSecrets: true }),
+    { root, access: "workspaceWrite" },
+    (event) => events.push(event),
+  );
+
+  assert.equal(await kernel.prompt("refactor token fallback"), undefined);
+  for (const payload of wirePayloads) {
+    assert.equal(payload.includes(rawSecret), false, "raw secret must never cross the HTTP wire");
+  }
+  assert.equal(
+    await readFile(join(root, "service.ts"), "utf8"),
+    `const token = process.env.API_TOKEN ?? "${rawSecret}";\n`,
+  );
+  const streamedText = events
+    .filter(
+      (e): e is Extract<Update, { text: string }> => e.type === "message" || e.type === "delta",
+    )
+    .map((e) => e.text)
+    .join("");
+  assert.equal(streamedText, `Updated ${rawSecret} safely.`);
+  const usageEvent = events.findLast((e) => e.type === "usage");
+  assert.equal(usageEvent?.type === "usage" ? usageEvent.masked : 0, 1);
+});
+
+test("kernel fails over in-process to a configured fallback connection when the primary stays unavailable", async () => {
+  let primaryHits = 0;
+  let backupHits = 0;
+  const primaryConfig = await endpoint((_body, response) => {
+    primaryHits++;
+    response
+      .writeHead(503, { "content-type": "application/json" })
+      .end(JSON.stringify({ error: { message: "503 Service Unavailable" } }));
+  });
+  const backupConfig = await endpoint((_body, response) => {
+    backupHits++;
+    stream(response, ["fallback-reply"]);
+  });
+
+  const root = await realpath(await mkdtemp(join(tmpdir(), "kipivo-failover-")));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const events: Update[] = [];
+  const backupConn = configure(backupConfig);
+  const primaryConn = configure(primaryConfig, { fallbacks: [backupConn] });
+  const kernel = createKernel(primaryConn, { root, access: "readOnly" }, (event) =>
+    events.push(event),
+  );
+
+  assert.equal(await kernel.prompt("hello"), undefined);
+  // Primary receives initial attempt + 2 transient retries = 3 hits, then fails over to backup.
+  assert.equal(primaryHits, 3);
+  assert.equal(backupHits, 1);
+  const text = events
+    .filter(
+      (e): e is Extract<Update, { text: string }> => e.type === "message" || e.type === "delta",
+    )
+    .map((e) => e.text)
+    .join("");
+  assert.equal(text, "fallback-reply");
 });

@@ -61,9 +61,13 @@ const layeringRules = {
     },
     {
       match: (file) =>
-        ["src/spill.ts", "src/recovery.ts", "src/context.ts", "src/jit-instructions.ts"].includes(
-          file,
-        ),
+        [
+          "src/spill.ts",
+          "src/recovery.ts",
+          "src/context.ts",
+          "src/jit-instructions.ts",
+          "src/masking.ts",
+        ].includes(file),
       forbidLocal: (target) =>
         target === "src/kernel.ts" || target === "src/runner.ts" || target === "src/tools.ts",
       reason: "pure agent helper modules must not depend upward on kernel, runner, or tools",

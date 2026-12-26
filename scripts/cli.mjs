@@ -324,6 +324,19 @@ export const rootCommand = defineCommand({
     start: async () => startCommand,
     turbo: async () => turboCommand,
     desktop: () => import("../apps/desktop/scripts/cli.mjs").then((m) => m.desktopCommand),
+    terminal: async () =>
+      defineCommand({
+        meta: {
+          name: "terminal",
+          description: "Test the Go CLI and inline TUI with local fixtures",
+        },
+        args: { task: { type: "positional", required: true, description: "test" } },
+        async run({ args }) {
+          if (args.task !== "test") throw new Error("Expected terminal test");
+          const { runTerminal } = await import("./terminal/run.mjs");
+          await runTerminal("test", []);
+        },
+      }),
     doctor: async () => doctorCommand,
     ci: async () => ciCommand,
     clean: async () => cleanCommand,

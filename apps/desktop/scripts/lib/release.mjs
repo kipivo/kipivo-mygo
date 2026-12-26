@@ -84,6 +84,18 @@ export function toolReleases(target, targets = pins.targets) {
   if (!entry) throw new Error("No pinned desktop tools for " + target);
   if (!/^[a-z0-9_-]+$/.test(triple) || !/^(darwin|windows)-(aarch64|x64)$/.test(entry.bunPlatform))
     throw new Error("Invalid download platform for " + triple);
+  return releases(triple, entry);
+}
+
+// Only the standalone terminal can select the Linux helper catalog.
+export function linuxTerminalReleases(triple) {
+  const entry = Object.hasOwn(pins.terminalTargets, triple) && pins.terminalTargets[triple];
+  if (!entry || !/^linux-(aarch64|x64-baseline)$/.test(entry.bunPlatform))
+    throw new Error("No pinned terminal tools for " + triple);
+  return releases(triple, entry);
+}
+
+function releases(triple, entry) {
   for (const name of ["bun", "rg"]) {
     if (!/^[a-f0-9]{64}$/.test(entry[name]))
       throw new Error("Invalid SHA-256 for " + name + " on " + triple);

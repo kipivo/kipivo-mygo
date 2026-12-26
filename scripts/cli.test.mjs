@@ -15,6 +15,7 @@ test("root CLI registers all command groups lazily", async () => {
     "doctor",
     "release",
     "start",
+    "terminal",
     "turbo",
   ]);
   for (const [name, loader] of Object.entries(rootCommand.subCommands)) {
@@ -32,6 +33,7 @@ test("root CLI renders usage with all top-level command groups", async () => {
     "db",
     "browser",
     "start",
+    "terminal",
     "turbo",
     "desktop",
     "doctor",

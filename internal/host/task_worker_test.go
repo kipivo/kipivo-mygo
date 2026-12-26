@@ -2,6 +2,7 @@ package host
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 )
@@ -40,7 +41,7 @@ func TestWorkerClaimsBeforeExecutionAndObservesCancel(t *testing.T) {
 			t.Fatal("lost service lock while executing")
 		}
 		if err := store.edit(func(q *queue) (bool, error) {
-			if !q.running(task) || claimed != q.Items[0] {
+			if !q.running(task) || !reflect.DeepEqual(claimed, q.Items[0]) {
 				t.Fatal("worker executed an uncommitted claim")
 			}
 			_, err := q.apply(task.Owner, TaskRequest{Action: "cancel", ID: task.ID}, savedTask{})

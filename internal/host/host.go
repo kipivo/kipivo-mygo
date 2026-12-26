@@ -8,6 +8,8 @@ import (
 
 type Dialogs struct {
 	Browse  func(string) error
+	Reveal  func(string) error
+	Trash   func(string) error
 	Pick    func(context.Context, bool, string) (string, error)
 	Confirm func(context.Context, string, string, string, string) bool
 }
@@ -15,14 +17,16 @@ type Dialogs struct {
 // Host coordinates the IPC boundary. Only workspace mutations need exclusive
 // access. A running turn uses a captured job until it commits its reply.
 type Host struct {
-	mu        sync.Mutex
-	space     workspace
-	turns     turnManager
-	auth      deviceAccount
-	terminals terminalManager
-	runtime   Runtime
-	dialogs   Dialogs
-	gitPaths  []string // Visible Git paths for this revision, replaced as a unit.
+	mu          sync.Mutex
+	space       workspace
+	turns       turnManager
+	auth        deviceAccount
+	terminals   terminalManager
+	runtime     Runtime
+	dialogs     Dialogs
+	gitPaths    []string // Visible Git paths for this revision, replaced as a unit.
+	lastWrite   *WriteBatch
+	webSearchMu sync.Mutex
 }
 
 func New(r Runtime, d Dialogs) *Host {
@@ -33,7 +37,11 @@ func New(r Runtime, d Dialogs) *Host {
 	}
 }
 
-func (h *Host) snapshot() State { return h.space.snapshot(h.auth.public()) }
+func (h *Host) snapshot() State {
+	s := h.space.snapshot(h.auth.public())
+	s.LastWrite = h.lastWrite.public()
+	return s
+}
 
 // Every successful operation publishes exactly one new revision.
 func (h *Host) publish() State {
@@ -54,6 +62,7 @@ func (h *Host) beginReset() func() {
 	resume := h.turns.drain()
 	h.mu.Lock()
 	h.gitPaths = nil
+	h.lastWrite = nil
 	h.auth.flow.Store(nil)
 	h.release()
 	h.terminals.reset()
@@ -73,6 +82,13 @@ func (h *Host) Open(ctx context.Context) (State, error) {
 	}
 	h.space.sources.profiles = profiles
 	h.loadLocalSettings()
+	if h.runtime.terminalProfile != "" {
+		// A terminal can use saved models and guest tasks, but never opens
+		// a desktop account, restores its chats or records piped input.
+		h.space.clearProject()
+		h.space.startChat(h.space.defaultSourceID())
+		return h.publish(), nil
+	}
 	if !h.space.folder.valid() {
 		h.space.folder = identity{}
 	}
@@ -92,6 +108,7 @@ func (h *Host) Close() {
 	finish := h.beginReset()
 	defer finish()
 	h.space.clearProject()
+	h.lastWrite = nil
 	h.auth.reset()
 	h.space.sources.profiles = nil
 	h.space.version++
@@ -143,6 +160,7 @@ func (h *Host) change(rev int, f func() error) (State, error) {
 	// Session context and approval belong to a conversation and its grants.
 	// Editing an unrelated source must leave the active process untouched.
 	if h.space.current != previous {
+		h.lastWrite = nil
 		h.release()
 	} else if h.space.permissions != grants {
 		h.turns.disconnect()

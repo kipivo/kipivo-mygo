@@ -1,6 +1,7 @@
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use git2::{Repository, Signature};
 
@@ -33,12 +34,18 @@ impl Fixture {
             .unwrap();
         let mut index = repo.index().unwrap();
         for name in names {
-            index.add_path(Path::new(name)).unwrap();
+            if self.root().join(name).exists() {
+                index.add_path(Path::new(name)).unwrap();
+            } else {
+                index.remove_path(Path::new(name)).unwrap();
+            }
         }
         index.write().unwrap();
         let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
         let author = Signature::now("Example", "test@example.invalid").unwrap();
-        repo.commit(Some("HEAD"), &author, &author, "fixture", &tree, &[])
+        let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
+        let parents = parent.as_ref().map_or_else(Vec::new, |commit| vec![commit]);
+        repo.commit(Some("HEAD"), &author, &author, "fixture", &tree, &parents)
             .unwrap();
     }
 }
@@ -60,6 +67,22 @@ fn run(root: &Path, name: Option<&str>) -> Output {
         .arg("--root")
         .arg(root)
         .args(name);
+    cmd.output().unwrap()
+}
+
+fn run_log(root: &Path) -> Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_kipivo-core"));
+    cmd.env_clear().arg("git-log").arg("--root").arg(root);
+    cmd.output().unwrap()
+}
+
+fn run_commit(root: &Path, id: &str) -> Output {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_kipivo-core"));
+    cmd.env_clear()
+        .arg("git-commit")
+        .arg("--root")
+        .arg(root)
+        .arg(id);
     cmd.output().unwrap()
 }
 
@@ -142,6 +165,62 @@ fn reads_head_and_filters_untracked_files_without_a_git_executable() {
 }
 
 #[test]
+fn reads_bounded_commit_history_without_running_git() {
+    let f = Fixture::new("log");
+    f.write("entry", "one");
+    f.commit(&["entry"]);
+    f.write("entry", "two");
+    f.commit(&["entry"]);
+    let output = run_log(&f.root());
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    let text = String::from_utf8(output.stdout).unwrap();
+    let rows: Vec<_> = text.lines().collect();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        let fields: Vec<_> = row.split('\t').collect();
+        assert_eq!(fields.len(), 4);
+        assert!(fields[1].parse::<i64>().unwrap() > 0);
+        assert_eq!(fields[2], "Example");
+        assert_eq!(fields[3], "fixture");
+        assert_eq!(fields[0].len(), 12);
+    }
+}
+
+#[test]
+fn reads_changed_paths_for_a_selected_commit() {
+    let f = Fixture::new("commit-detail");
+    f.write("kept", "one");
+    f.write("removed", "gone");
+    f.commit(&["kept", "removed"]);
+    let first = String::from_utf8(run_log(&f.root()).stdout).unwrap();
+    let first_id = first.lines().next().unwrap().split('\t').next().unwrap();
+    f.write("kept", "two");
+    fs::remove_file(f.root().join("removed")).unwrap();
+    f.write("added", "new");
+    f.commit(&["kept", "removed", "added"]);
+    let output = run_log(&f.root());
+    let current_id = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap()
+        .split('\t')
+        .next()
+        .unwrap()
+        .to_owned();
+    let detail = run_commit(&f.root(), &current_id);
+    assert!(detail.status.success());
+    let text = String::from_utf8(detail.stdout).unwrap();
+    assert!(text.starts_with("C\t"));
+    assert!(text.contains("F\tM\tkept\n"));
+    assert!(text.contains("F\tD\tremoved\n"));
+    assert!(text.contains("F\tA\tadded\n"));
+    assert!(!run_commit(&f.root(), first_id).stdout.is_empty());
+    assert!(!run_commit(&f.root(), "000000000000").status.success());
+}
+
+#[test]
 fn bounds_head_before_writing_any_output() {
     let f = Fixture::new("limits");
     f.write("nul-byte", b"x\0y");
@@ -162,6 +241,102 @@ fn bounds_head_before_writing_any_output() {
             rejected(&f.root(), Some(name));
         }
     }
+}
+
+#[test]
+fn task_checks_pin_the_source_and_include_ignored_changes_without_writing() {
+    let f = Fixture::new("task");
+    let id = "0123456789abcdef0123456789abcdef";
+    let linked = f.0.join(id);
+    let check = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kipivo-core"))
+            .env_clear()
+            .args(["git-task", "--root"])
+            .arg(f.root())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(!check(&[]).status.success());
+    f.write("sample.txt", "sample");
+    f.write(".gitignore", "ignored/\n");
+    f.commit(&["sample.txt", ".gitignore"]);
+    let repo = Repository::open(f.root()).unwrap();
+    let commit = repo.head().unwrap().peel_to_commit().unwrap();
+    let oid = commit.id().to_string();
+    assert_eq!(check(&[]).stdout, oid.as_bytes());
+    assert_eq!(check(&["--base", &oid]).stdout, oid.as_bytes());
+    for invalid in [
+        "HEAD",
+        "HEAD~1",
+        &oid[..12],
+        &"0".repeat(40),
+        &commit.tree_id().to_string(),
+    ] {
+        assert!(!check(&["--base", invalid]).status.success());
+    }
+    repo.set_head("refs/heads/not-yet-born").unwrap();
+    assert!(!check(&[]).status.success());
+    assert_eq!(check(&["--base", &oid]).stdout, oid.as_bytes());
+    repo.set_head_detached(commit.id()).unwrap();
+    let branch = repo
+        .branch("kipivo/task/0123456789abcdef", &commit, false)
+        .unwrap();
+    let mut opts = git2::WorktreeAddOptions::new();
+    opts.reference(Some(branch.get()));
+    repo.worktree(id, &linked, Some(&opts)).unwrap();
+    let path = linked.to_str().unwrap();
+    let index = repo.path().join("worktrees").join(id).join("index");
+    let original = fs::read(&index).unwrap();
+    assert_eq!(check(&[path, id, "--clean"]).stdout, oid.as_bytes());
+    assert!(!check(&[path, "../wrong"]).status.success());
+    assert!(!check(&[path, id, "--force"]).status.success());
+    assert!(!check(&[f.root().to_str().unwrap(), id]).status.success());
+    fs::create_dir(linked.join("ignored")).unwrap();
+    fs::write(linked.join("ignored/data"), b"preserve").unwrap();
+    fs::write(linked.join("ignored/other"), b"not a task output").unwrap();
+    let outputs = |names: &[u8]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_kipivo-core"))
+            .env_clear()
+            .args(["git-task", "--root"])
+            .arg(f.root())
+            .args([path, id, "--outputs"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(names).unwrap();
+        child.wait_with_output().unwrap()
+    };
+    assert_eq!(
+        outputs(b"sample.txt\0missing.txt\0ignored/data\0").stdout,
+        b"ignored/data\0"
+    );
+    for invalid in [
+        b".env\0".as_slice(),
+        b"../secret\0",
+        b"ignored/data",
+        b"ignored/data\0\0",
+    ] {
+        assert!(!outputs(invalid).status.success());
+    }
+    assert!(!outputs(&b"ignored/data\0".repeat(129)).status.success());
+    assert_eq!(check(&[path, id]).stdout, oid.as_bytes());
+    assert_eq!(check(&[path, id, "--clean"]).stdout, b"dirty");
+    assert_eq!(fs::read(index).unwrap(), original);
+    Repository::open(&linked)
+        .unwrap()
+        .set_head_detached(commit.id())
+        .unwrap();
+    assert!(!check(&[path, id]).status.success());
+    repo.config()
+        .unwrap()
+        .set_str("filter.fixture.smudge", "fixture")
+        .unwrap();
+    assert!(!check(&["--base", &oid]).status.success());
+    assert!(!check(&[]).status.success());
+    assert!(run(&f.root(), None).status.success());
 }
 
 #[test]

@@ -83,6 +83,8 @@ type projectRef struct {
 	Root, Key string
 }
 
+func (i identity) key() string { return i.keyFor(i.path) }
+
 func (i identity) reference() projectRef {
 	return projectRef{Root: i.path, Key: i.key()}
 }

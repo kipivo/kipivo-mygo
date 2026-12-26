@@ -1,25 +1,30 @@
 ---
 title: Architecture
-description: Runtime ownership and security boundaries in Kipivo MyGo.
+description: Runtime ownership, security boundaries, and architecture decisions in Kipivo MyGo.
 ---
 
 # Architecture
 
-The workspace keeps the browser, service and native boundaries explicit.
+The workspace keeps browser, service, and native desktop boundaries explicit and enforced by automated architecture checks.
 
 ## Desktop
 
-The Go host owns workspace revisions, permissions, process lifetime, native dialogs and patch approval. It invokes kipivo-core as an independent Rust executable over a subprocess boundary. The Go host and all desktop builds use CGO_ENABLED=0.
+- **Go control plane (`internal/host`, `CGO_ENABLED=0`)**: Owns workspace revisions, native folder pickers and confirmations, per-chat grants, device credentials, PTY terminals, diff generation, and one-time patch approvals. Only `internal/window` imports the MyGo WebView runtime, and pure native tray views stay isolated in `internal/ui`.
+- **Built-in agent worker (`packages/agent`, Bun 1.5 AOT `kipivo-agent`)**: Runs Pi Agent Core over framed stdio with four model protocols, ordered in-process provider fallback chains, session-scoped outbound secret masking and streaming placeholder restoration, context compaction, bounded output paging (`read_output`), JIT subdirectory `AGENTS.md` loading, and single/batch project tools (`read`, `batch_read`, `search`, `batch_search`).
+- **Rust helper (`crates/core`, `kipivo-core`)**: Invoked strictly as a standalone subprocess without CGo. Provides read-only local Git repository summaries, status, `HEAD` blobs, bounded recent commit history and selected-commit file paths via vendored `libgit2` (no network I/O or index writes), macOS Seatbelt command sandboxing (`exec`), and Tree-sitter code structure tools (`outline`, `map`).
+- [Routines and templates](/docs/tasks) share the Go task queue. The built-in assistant may suggest a draft. The desktop requires confirmation before a routine can run. The notification center reads results for the current account.
+- **Background tasks** run read-only by default. With explicit approval and local Git, the Go host creates a branch and separate folder from the approved commit. The task uses only the approved model connection and writes only in that folder. Changing its branch or commit stops the task. Review includes ignored files created by the assistant. You can open the folder or send a clean copy to the system trash while keeping the branch. Nothing is committed, merged or pushed automatically.
+- **Progressive-disclosure UX (`apps/desktop/src`)**: Surfaces plain-language intents (provider presets, `Ask` / `Review` / `Auto-edit` collaboration modes, and semantic change labels) by default while keeping protocol, Git, and CLI plumbing folded behind advanced controls without relaxing host security checks.
 
 ## Services
 
-The API, web and docs apps use Nitro's Bun preset. The Relay is a standalone Bun WebSocket service. The package @kipivo/rpc contains the typed client, server procedures and OpenAPI handlers. The package @kipivo/contract remains the public API contract.
+The API, web, and docs apps use Nitro's Bun preset. The Relay is a standalone Bun WebSocket service. `@kipivo/rpc` contains the typed client, server procedures, and OpenAPI handlers, while `@kipivo/contract` defines the public API contract.
 
 ## Linux
 
-Linux is CLI-only for the desktop product. Web, API, Relay and CI jobs remain available on Linux independently of desktop packaging.
+The [terminal client](/docs/cli) runs on Linux, macOS and Windows. Its command line and interactive chat share the Go host with the desktop app. Linux supports the terminal client, Web, API, Relay, Docs and CI. Desktop packaging targets macOS and Windows.
 
 <Callout type="warn" title="Keep the boundaries narrow">
   Browser code imports @kipivo/rpc/client. Only the API application imports @kipivo/rpc/server,
-  which can access authentication, database and relay credentials.
+  which can access authentication, database, and relay credentials.
 </Callout>

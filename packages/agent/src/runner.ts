@@ -6,7 +6,6 @@ import { connectionFor, settings } from "./providers.js";
 
 const maxPromptChars = 16_000;
 const maxInstructionsChars = 4_000;
-const RunnerConfigFailure = "KIPIVO_CONFIG" as const;
 
 declare const __KIPIVO_AGENT_VERSION__: string | undefined;
 const agentVersion =
@@ -79,10 +78,7 @@ function stripProviderEnv() {
   }
 }
 
-function send(
-  id: number,
-  event: Update | { type: "done"; error?: Failure | typeof RunnerConfigFailure },
-) {
+function send(id: number, event: Update | { type: "done"; error?: Failure }) {
   process.stdout.write(JSON.stringify({ id, ...event }) + "\n");
 }
 
@@ -92,10 +88,13 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
   let selected: string | undefined;
   let selectedInstructions = "";
   let kernel: ReturnType<typeof createKernel> | undefined;
+  const background = process.env.KIPIVO_BACKGROUND === "1";
   const native =
     process.env.KIPIVO_NATIVE_TOOLS === "1"
       ? nativeTools((frame) => process.stdout.write(frame + "\n"), {
           browserHost: process.env.KIPIVO_BROWSER_HOST,
+          localTerminal: process.env.KIPIVO_LOCAL_TERMINAL === "1",
+          background,
           diff: process.env.KIPIVO_DIFF === "1",
         })
       : undefined;
@@ -105,7 +104,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
     const id = active;
     try {
       if (command.type === "prompt" && !kernel) {
-        const connection = await connectionFor(profile, command.provider);
+        const connection = await connectionFor(profile, command.provider, { background });
         selected = command.provider;
         selectedInstructions = command.instructions;
         kernel = createKernel(
@@ -128,7 +127,7 @@ async function chat(profile: string, access: "readOnly" | "workspaceWrite") {
           : await kernel.compact();
       send(id, { type: "done", error });
     } catch {
-      send(id, { type: "done", error: kernel ? KernelFailure.Failed : RunnerConfigFailure });
+      send(id, { type: "done", error: kernel ? KernelFailure.Failed : KernelFailure.Config });
     } finally {
       active = 0;
     }

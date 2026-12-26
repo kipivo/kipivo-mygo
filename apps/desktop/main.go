@@ -8,6 +8,7 @@ import (
 	"os"
 	"runtime"
 
+	"kipivo-mygo/internal/agent"
 	"kipivo-mygo/internal/host"
 	"kipivo-mygo/internal/window"
 )
@@ -60,6 +61,18 @@ func (d *Desktop) Turn(ctx context.Context, revision int, question, locale strin
 func (d *Desktop) Changes(ctx context.Context, revision int) (host.Changes, error) {
 	return d.host.Changes(ctx, revision)
 }
+func (d *Desktop) UndoWrites(ctx context.Context, revision int, id string) (host.State, error) {
+	return d.host.UndoWrites(ctx, revision, id)
+}
+func (d *Desktop) GitSummary(ctx context.Context, revision int) (host.GitSummary, error) {
+	return d.host.GitSummary(ctx, revision)
+}
+func (d *Desktop) GitLog(ctx context.Context, revision int) ([]host.GitCommit, error) {
+	return d.host.GitLog(ctx, revision)
+}
+func (d *Desktop) GitCommit(ctx context.Context, revision int, id string) (host.GitCommitDetail, error) {
+	return d.host.GitCommit(ctx, revision, id)
+}
 func (d *Desktop) Inspect(ctx context.Context, revision int, path string) (host.Comparison, error) {
 	return d.host.Inspect(ctx, revision, path)
 }
@@ -72,9 +85,34 @@ func (d *Desktop) Decide(ctx context.Context, revision int, req host.PatchReques
 func (d *Desktop) Account(ctx context.Context, revision int, action, locale string) (host.State, error) {
 	return d.host.Account(ctx, revision, action, locale)
 }
+func (d *Desktop) WebSearchCredential(ctx context.Context, revision int) (host.WebSearchCredential, error) {
+	return d.host.WebSearchCredential(ctx, revision)
+}
+func (d *Desktop) SaveWebSearchCredential(ctx context.Context, revision int, key string) (host.WebSearchCredential, error) {
+	return d.host.SaveWebSearchCredential(ctx, revision, key)
+}
+func (d *Desktop) RemoveWebSearchCredential(ctx context.Context, revision int) error {
+	return d.host.RemoveWebSearchCredential(ctx, revision)
+}
 func (d *Desktop) CancelLogin(code string) bool { return d.host.CancelLogin(code) }
 func (d *Desktop) Tasks(ctx context.Context, revision int, request host.TaskRequest) (host.TaskList, error) {
 	return d.host.Tasks(ctx, revision, request)
+}
+func (d *Desktop) ParseTaskText(input string) agent.TaskDraft { return host.ParseTaskText(input) }
+func (d *Desktop) PreviewSchedule(revision int, rule host.Schedule) ([]int64, error) {
+	return d.host.PreviewSchedule(revision, rule)
+}
+func (d *Desktop) UnreadTasks(revision int) (int, error) {
+	return d.host.UnreadTasks(revision)
+}
+func (d *Desktop) TaskChanges(ctx context.Context, revision int, id string) (host.Changes, error) {
+	return d.host.TaskChanges(ctx, revision, id)
+}
+func (d *Desktop) TaskInspect(ctx context.Context, revision int, id, path string) (host.Comparison, error) {
+	return d.host.TaskInspect(ctx, revision, id, path)
+}
+func (d *Desktop) RevealTaskWorktree(ctx context.Context, revision int, id string) error {
+	return d.host.RevealTaskWorktree(ctx, revision, id)
 }
 func (d *Desktop) Terminal(ctx context.Context, request host.TerminalRequest) (host.TerminalReply, error) {
 	return d.host.Terminal(ctx, request)
@@ -168,7 +206,7 @@ func main() {
 		}
 		return
 	}
-	if err != nil || run(r, host.Dialogs{Pick: pick, Confirm: confirm, Browse: native.OpenExternal}, nil) != nil {
+	if err != nil || run(r, host.Dialogs{Pick: pick, Confirm: confirm, Browse: native.OpenExternal, Reveal: native.RevealItem, Trash: native.TrashItem}, nil) != nil {
 		fmt.Fprintln(os.Stderr, "Kipivo MyGo could not start.")
 		os.Exit(1)
 	}

@@ -12,6 +12,7 @@ test("llms.txt follows the llmstxt.org Markdown format with valid origin links",
   const origin = "https://mygo.kipivo.com";
   const body = renderLlmsTxt(origin);
   assert.ok(body.startsWith("# Kipivo\n\n> "));
+  assert.ok(body.includes("kipivo/kipivo-mygo/blob/canary/docs/cli.md#run-on-linux"));
   assert.ok(body.includes("## Product & Web Portal"));
   assert.ok(body.includes("## API & OpenAPI"));
   assert.ok(body.includes(`(${origin}/llms-full.txt)`));

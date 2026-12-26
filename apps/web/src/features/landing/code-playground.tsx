@@ -1,4 +1,5 @@
 import { useTranslations } from "@kipivo/i18n/web";
+import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 type ExampleId = "pipe" | "daemon" | "config";
@@ -24,8 +25,9 @@ const examples = {
     prompt: "kipivo tasks list",
     lines: [
       { text: "# Queue a read-only audit before closing the terminal", tone: "comment" },
-      { text: 'echo "Verify placeholders across en and zh-CN" |', tone: "highlight" },
-      { text: '  kipivo tasks add --project . --title "Check i18n"', tone: "highlight" },
+      { text: 'kipivo tasks add --project . --title "Check i18n" \\', tone: "highlight" },
+      { text: '  "Verify placeholders across en and zh-CN"', tone: "highlight" },
+      { text: "# Review the folder, model and goal before confirming", tone: "comment" },
       { text: "", tone: "plain" },
       { text: "# Inspect the queue", tone: "comment" },
       { text: "kipivo tasks list", tone: "plain" },
@@ -33,20 +35,20 @@ const examples = {
     response: "Queued Check i18n for read-only review. Use kipivo tasks list to check progress.",
   },
   config: {
-    file: "providers.json",
-    lang: "JSON · 0o600",
-    prompt: "OpenAI-compatible local runtime",
+    file: "kipivo",
+    lang: "TUI",
+    prompt: "Connect a model",
     lines: [
-      { text: "{", tone: "plain" },
-      { text: '  "profile": "default",', tone: "plain" },
-      { text: '  "runtime": "bundled-node-24",', tone: "highlight" },
-      { text: '  "baseUrl": "https://api.your-provider.example/v1",', tone: "highlight" },
-      { text: '  "defaultPermission": "read-only",', tone: "plain" },
-      { text: '  "accountApiIsolated": true', tone: "plain" },
-      { text: "}", tone: "plain" },
+      { text: "kipivo", tone: "plain" },
+      { text: "/connect", tone: "highlight" },
+      { text: "1/4 · Connection name    Work", tone: "plain" },
+      { text: "2/4 · Model ID           your-model", tone: "plain" },
+      { text: "3/4 · Base URL           https://api.example.com/v1", tone: "plain" },
+      { text: "4/4 · API key            ••••••••", tone: "plain" },
+      { text: "/mode ask", tone: "highlight" },
     ],
     response:
-      "Connected bundled Node.js runtime directly to your configured HTTPS endpoint. Source files stay on disk and travel only to your chosen provider—never through Kipivo’s account API.",
+      "Saved the connection locally. The built-in Pi worker sends your requests directly to the configured model provider.",
   },
 } as const;
 
@@ -70,6 +72,7 @@ const exampleTabs = [
 
 export function CodePlayground() {
   const t = useTranslations("common");
+  const hydrated = useHydrated();
   const [selected, setSelected] = useState<ExampleId>("pipe");
   const [runNonce, setRunNonce] = useState(0);
   const [visibleChars, setVisibleChars] = useState(examples.pipe.response.length);
@@ -126,6 +129,7 @@ export function CodePlayground() {
               key={item.id}
               type="button"
               aria-pressed={active}
+              disabled={!hydrated}
               onClick={() => switchTab(item.id)}
               className={`cursor-pointer border-t-2 pt-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 active
@@ -156,6 +160,7 @@ export function CodePlayground() {
               </div>
               <button
                 type="button"
+                disabled={!hydrated}
                 onClick={() => setRunNonce((n) => n + 1)}
                 className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 text-xs font-medium text-white transition-[background-color,transform] hover:bg-white/18 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
               >

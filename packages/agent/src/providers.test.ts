@@ -294,3 +294,72 @@ test("providers support anthropic-messages and google-generative-ai protocols an
   });
   assert.equal(geminiProbe.ok, true);
 });
+
+test("providers validate fallback chains, remap same-origin edits, and prune removed or cross-origin fallbacks", async () => {
+  const root = await workspace();
+  const [backup] = await settings(root, { ...save, name: "Backup", model: "backup-v1" });
+  assert.ok(backup);
+
+  // Unknown or duplicate fallback IDs are rejected.
+  await assert.rejects(
+    settings(root, {
+      ...save,
+      name: "Primary",
+      fallbackIds: ["00000000-0000-4000-8000-000000000000"],
+    }),
+  );
+  await assert.rejects(
+    settings(root, {
+      ...save,
+      name: "Primary",
+      fallbackIds: [backup.id, backup.id],
+    }),
+  );
+
+  const [primary] = await settings(root, {
+    ...save,
+    name: "Primary",
+    fallbackIds: [backup.id],
+  });
+  assert.deepEqual(primary?.fallbackIds, [backup.id]);
+  const chain = await connectionFor(root, primary.id);
+  assert.equal(chain.fallbacks.length, 1);
+  assert.equal(chain.fallbacks[0]?.model.id, "backup-v1");
+  const detached = await connectionFor(root, primary.id, { background: true });
+  assert.equal(detached.model.id, chain.model.id);
+  assert.deepEqual(detached.fallbacks, []);
+  assert.equal(await chain.isCurrent(), true);
+
+  // Editing backup on the same baseUrl rotates its ID and updates primary's fallback reference.
+  const afterSameOriginEdit = await settings(root, {
+    ...save,
+    id: backup.id,
+    name: "Backup",
+    model: "backup-v2",
+    apiKey: null,
+  });
+  const rotatedBackup = afterSameOriginEdit.find((item) => item.name === "Backup");
+  const updatedPrimary = afterSameOriginEdit.find((item) => item.name === "Primary");
+  assert.ok(rotatedBackup && rotatedBackup.id !== backup.id);
+  assert.deepEqual(updatedPrimary?.fallbackIds, [rotatedBackup.id]);
+  assert.equal(await chain.isCurrent(), false);
+  assert.equal(await detached.isCurrent(), true);
+
+  // Removing the backup profile prunes dangling fallbackIds automatically.
+  const afterRemove = await settings(root, { type: "remove", id: rotatedBackup.id });
+  assert.equal(afterRemove.length, 1);
+  assert.equal(afterRemove[0]?.fallbackIds, undefined);
+  await settings(root, { type: "remove", id: primary.id });
+  assert.equal(await detached.isCurrent(), false);
+});
+
+test("a live selection tolerates unrelated edits but blocks a new credential or missing profile", async () => {
+  const root = await workspace();
+  const [first] = await settings(root, save);
+  assert.ok(first);
+  const selected = await connectionFor(root, first.id);
+  await settings(root, { ...save, name: "Unrelated" });
+  assert.equal(await selected.isCurrent(), true);
+  await settings(root, { ...save, id: first.id, apiKey: "replaced-fixture" });
+  assert.equal(await selected.isCurrent(), false);
+});

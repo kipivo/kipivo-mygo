@@ -29,6 +29,9 @@ export type Update =
       estimated: boolean;
       compactions: number;
       canCompact: boolean;
+      cacheRead?: number;
+      cacheWrite?: number;
+      masked?: number;
     }
   | { type: "working" | "compacting" }
   | {
@@ -39,6 +42,7 @@ export type Update =
     }
   | { type: "message" | "delta" | "replace"; text: string };
 export const KernelFailure = {
+  Config: "KIPIVO_CONFIG",
   Stopped: "STOPPED",
   Failed: "KIPIVO_FAILED",
   Limit: "KIPIVO_LIMIT",
@@ -52,11 +56,15 @@ type ClassifiedRecovery = NonNullable<ReturnType<typeof classifyRecovery>>;
 
 const TOOL_STEP_KINDS = new Map<string, StepKind>([
   ["list", "list"],
+  ["repo_map", "list"],
   ["read", "read"],
+  ["batch_read", "read"],
+  ["outline", "read"],
   ["read_output", "read"],
   ["write", "edit"],
   ["edit", "edit"],
   ["search", "search"],
+  ["batch_search", "search"],
   ["browser", "browser"],
 ]);
 
@@ -106,13 +114,19 @@ function producesVisibleOutput(event: AssistantMessageEvent): boolean {
   );
 }
 
+function budgetFor(conn: ModelConnection): number {
+  return conn.model.contextWindow - conn.model.maxTokens;
+}
+
 export function createKernel(
   connection: ModelConnection,
   project: { root: string; access: Access; native?: NativeTools; instructions?: string },
   emit: (event: Update) => void,
 ) {
-  const { model } = connection;
-  const compactionBudget = model.contextWindow - model.maxTokens;
+  const chain: readonly ModelConnection[] = [connection, ...connection.fallbacks];
+  let activeConnectionIndex = 0;
+  const activeConnection = () => chain[activeConnectionIndex] ?? connection;
+
   let requests = 0;
   let sequence = 0;
   const calls = new Map<string, number>();
@@ -123,6 +137,21 @@ export function createKernel(
   let activeMessages: AgentMessage[] | undefined;
   let stepRecovery: RecoveryAttempted = createRecoveryAttempted();
   let guidanceTracker: JitInstructionsTracker | undefined;
+  let invalidated = false;
+
+  async function current() {
+    if (!invalidated && connection.isCurrent) invalidated = !(await connection.isCurrent());
+    return !invalidated;
+  }
+
+  // Summary requests also carry conversation content, including during
+  // overflow recovery and fallback selection.
+  function summarize(conn: ModelConnection): ModelConnection["summarize"] {
+    return async (text, signal) => {
+      if (!(await current())) throw new Error(KernelFailure.Config);
+      return conn.summarize(text, signal);
+    };
+  }
 
   function syncMessages(next: AgentMessage[], compacted = false) {
     if (activeMessages) activeMessages.splice(0, activeMessages.length, ...next);
@@ -136,13 +165,14 @@ export function createKernel(
     signal?: AbortSignal,
   ): Promise<TranscriptContext | undefined> {
     const source = activeMessages ?? agent.state.messages;
+    const currentConn = activeConnection();
     switch (action.kind) {
       case RecoveryKind.Compact: {
-        const plan = planCompaction(source, compactionBudget, CompactionMode.Overflow);
+        const plan = planCompaction(source, budgetFor(currentConn), CompactionMode.Overflow);
         if (!plan) return undefined;
         emit({ type: "compacting" });
         try {
-          const compacted = await plan.apply(connection.summarize, signal);
+          const compacted = await plan.apply(summarize(currentConn), signal);
           syncMessages(compacted, true);
           compactions++;
           emit({ type: "working" });
@@ -167,6 +197,33 @@ export function createKernel(
           return undefined;
         }
       }
+      case RecoveryKind.SwitchFallback: {
+        if (action.nextIndex >= chain.length) return undefined;
+        activeConnectionIndex = action.nextIndex;
+        const nextConn = activeConnection();
+        // Strip provider-specific thinking blocks across model switches so cross-vendor
+        // failover never trips signature validation on the backup endpoint.
+        const stripped = stripThinkingBlocks(source);
+        let nextMessages = stripped.messages;
+        if (stripped.changed) {
+          syncMessages(nextMessages);
+        }
+        const plan = planCompaction(nextMessages, budgetFor(nextConn), CompactionMode.Auto);
+        if (plan) {
+          emit({ type: "compacting" });
+          try {
+            nextMessages = await plan.apply(summarize(nextConn), signal);
+            syncMessages(nextMessages, true);
+            compactions++;
+            emit({ type: "working" });
+          } catch {
+            failure = signal?.aborted ? KernelFailure.Stopped : KernelFailure.CompactionFailed;
+            return undefined;
+          }
+          return toNormalizedContext(nextMessages);
+        }
+        return stripped.changed ? toNormalizedContext(nextMessages) : currentContext;
+      }
     }
   }
 
@@ -175,7 +232,8 @@ export function createKernel(
     void (async () => {
       let currentContext = context;
       for (;;) {
-        const inner = connection.stream(currentContext, options);
+        const currentConn = activeConnection();
+        const inner = currentConn.stream(currentContext, options);
         let bufferedStart: AssistantMessageEvent | undefined;
         let hasStreamedOutput = false;
         let retryContext: TranscriptContext | undefined;
@@ -189,12 +247,13 @@ export function createKernel(
             const action = classifyRecovery({
               attempted: stepRecovery,
               message: event.error,
-              contextWindow: model.contextWindow,
+              contextWindow: currentConn.model.contextWindow,
               hasStreamedOutput,
+              fallbackCount: chain.length - 1,
             });
             if (action && !options?.signal?.aborted) {
               retryContext = await attemptStreamRecovery(action, currentContext, options?.signal);
-              if (retryContext) break;
+              if (retryContext && (await current())) break;
             }
             if (bufferedStart) out.push(bufferedStart);
             out.push(event);
@@ -266,9 +325,13 @@ export function createKernel(
     }
   }
 
+  // Local reads can run entirely inside this worker. Guard them as well as
+  // the next outbound request, even when no native file tool was needed.
+  const checkout =
+    project.native?.background && project.access === "workspaceWrite" ? project.native : undefined;
   const agent = new Agent({
     initialState: {
-      model,
+      model: connection.model,
       systemPrompt: buildSystemPrompt(project.instructions),
       tools: projectTools(project.root, project.access, {
         native: project.native,
@@ -278,20 +341,30 @@ export function createKernel(
       }),
     },
     toolExecution: "sequential",
-    streamFn: (_model, context, options) => streamWithRecovery(context, options),
+    async beforeToolCall(_context, signal) {
+      if (!(await current())) throw new Error(KernelFailure.Config);
+      if (checkout) await checkout.checkCheckout(signal);
+      return undefined;
+    },
+    async streamFn(_model, context, options) {
+      if (!(await current())) throw new Error(KernelFailure.Config);
+      return streamWithRecovery(context, options);
+    },
     async prepareRequest({ context }, signal) {
       signal?.throwIfAborted();
+      if (checkout) await checkout.checkCheckout(signal);
       activeMessages = context.messages;
-      stepRecovery = createRecoveryAttempted();
+      stepRecovery = createRecoveryAttempted(activeConnectionIndex);
       if (++requests > 32) {
         failure = KernelFailure.Limit;
         throw new Error(failure);
       }
-      const plan = planCompaction(context.messages, compactionBudget, CompactionMode.Auto);
+      const currentConn = activeConnection();
+      const plan = planCompaction(context.messages, budgetFor(currentConn), CompactionMode.Auto);
       if (!plan) return;
       emit({ type: "compacting" });
       try {
-        const messages = await plan.apply(connection.summarize, signal);
+        const messages = await plan.apply(summarize(currentConn), signal);
         // prepareRequest replaces the active loop context. Keep the state used
         // by the next prompt in sync without exposing the notes to the UI.
         syncMessages(messages, true);
@@ -309,13 +382,20 @@ export function createKernel(
   function publishUsage() {
     const messages = agent.state.messages;
     const last = messages.at(-1);
+    const currentConn = activeConnection();
+    const cacheRead = last?.role === "assistant" ? last.usage.cacheRead : 0;
+    const cacheWrite = last?.role === "assistant" ? last.usage.cacheWrite : 0;
+    const masked = currentConn.maskedCount();
     emit({
       type: "usage",
       used: usedTokens(messages),
-      window: model.contextWindow,
+      window: currentConn.model.contextWindow,
       estimated: last?.role !== "assistant" || !last.usage.totalTokens,
       compactions,
       canCompact: last?.role === "assistant",
+      ...(cacheRead > 0 ? { cacheRead } : {}),
+      ...(cacheWrite > 0 ? { cacheWrite } : {}),
+      ...(masked > 0 ? { masked } : {}),
     });
   }
 
@@ -326,17 +406,23 @@ export function createKernel(
     },
     async compact(): Promise<Failure | undefined> {
       if (agent.state.isStreaming || manual) throw new Error("Busy");
-      const plan = planCompaction(agent.state.messages, compactionBudget, CompactionMode.Manual);
+      const currentConn = activeConnection();
+      const plan = planCompaction(
+        agent.state.messages,
+        budgetFor(currentConn),
+        CompactionMode.Manual,
+      );
       if (!plan) return KernelFailure.CompactionFailed;
       manual = new AbortController();
       emit({ type: "compacting" });
       try {
-        const compacted = await plan.apply(connection.summarize, manual.signal);
+        const compacted = await plan.apply(summarize(currentConn), manual.signal);
         agent.state.messages = compacted;
         guidanceTracker?.reconcileAfterCompact(compacted);
         compactions++;
         publishUsage();
       } catch {
+        if (invalidated) return KernelFailure.Config;
         return manual.signal.aborted ? KernelFailure.Stopped : KernelFailure.CompactionFailed;
       } finally {
         manual = undefined;
@@ -344,17 +430,19 @@ export function createKernel(
     },
     async prompt(text: string): Promise<Failure | undefined> {
       if (agent.state.isStreaming || manual) throw new Error("Busy");
+      activeConnectionIndex = 0;
       requests = 0;
       sequence = 0;
       calls.clear();
       failure = undefined;
       activeMessages = undefined;
-      stepRecovery = createRecoveryAttempted();
+      stepRecovery = createRecoveryAttempted(0);
       const previous = agent.state.messages.slice();
       const previousCompactions = compactions;
       let committed = false;
       try {
         await agent.prompt(text);
+        if (invalidated) return KernelFailure.Config;
         const reply = agent.state.messages.at(-1);
         if (reply?.role === "assistant") {
           if (reply.stopReason === "aborted") return KernelFailure.Stopped;
@@ -366,6 +454,9 @@ export function createKernel(
           if (reply.stopReason !== "error") return KernelFailure.ReplyIncomplete;
         }
         return failure ?? KernelFailure.Failed;
+      } catch (error) {
+        if (invalidated) return KernelFailure.Config;
+        throw error;
       } finally {
         activeMessages = undefined;
         if (!committed) {

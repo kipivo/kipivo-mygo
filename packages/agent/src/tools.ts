@@ -3,13 +3,15 @@ import { constants, lstatSync } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import { int, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, int, obj, opt, str } from "@earendil-works/pi-schema";
 import { browserTool } from "./browser.js";
 import { JitInstructionsTracker } from "./jit-instructions.js";
 import type { NativeTools } from "./native-tools.js";
-import { searchTool } from "./search.js";
+import { batchSearchTool, searchTool } from "./search.js";
 import { formatReadOutput, formatToolOutput, OutputStore, readOutputTool } from "./spill.js";
 import { outlineTool, repoMapTool } from "./structure.js";
+import { proposeTaskTool } from "./task-draft.js";
+import { webSearchTool } from "./web-search.js";
 
 export type Access = "readOnly" | "workspaceWrite";
 
@@ -25,11 +27,31 @@ const path = str({
 });
 const listArgs = obj({ path });
 const readArgs = obj({ path, startLine: opt(int({ minimum: 1 })) });
+const batchReadItemSchema = obj({
+  path,
+  startLine: opt(int({ minimum: 1, description: "1-based line number to start reading from" })),
+  maxLines: opt(
+    int({ minimum: 1, maximum: 500, description: "Maximum lines to read from this file" }),
+  ),
+});
+const batchReadArgs = obj({
+  items: arr(batchReadItemSchema, {
+    minItems: 1,
+    maxItems: 8,
+    description: "Up to 8 file slices to read in one turn",
+  }),
+});
 const writeArgs = obj({ path, content: str({ maxLength: 65536 }) });
 const editArgs = obj({ path, before: str({ minLength: 1 }), after: str() });
 const blocked =
   /^(?:\.{1,2}|\.git|\.pi|\.codex|\.agents|\.kipivo(?:-dev|-mygo)?|\.env(?:\..*)?|\.ssh|\.aws|\.npmrc|\.netrc|\.pgpass|id_(?:rsa|ed25519|ecdsa|dsa)|.+\.(?:pem|key|p12|pfx|kdbx))$/i;
 const maxFileBytes = 1024 * 1024;
+const maxWriteBytes = 256 * 1024;
+const maxWriteLines = 3500;
+const generated = new Set(["node_modules", "target", "dist", "vendor"]);
+function blockedPart(part: string) {
+  return blocked.test(part) || part.startsWith(".") || generated.has(part.toLowerCase());
+}
 
 // Keep filesystem errors and absolute paths out of the model's transcript.
 async function execute(
@@ -64,16 +86,27 @@ export function projectTools(
   // A long-running worker must not follow a replacement directory at the same path.
   const project = lstatSync(root, { bigint: true });
   if (!project.isDirectory()) return [];
-  async function locate(input: string, mode: "dir" | "read" | "write") {
-    if (isAbsolute(input) || (await realpath(root)) !== root) throw new Error();
+
+  async function verifyProjectRoot() {
+    if ((await realpath(root)) !== root) throw new Error();
     const identity = await lstat(root, { bigint: true });
     if (project.dev !== identity.dev || project.ino !== identity.ino) throw new Error();
+  }
+
+  // Keep the latest successful read as the optimistic-concurrency baseline for
+  // a later write in the same worker turn. The Go host still rechecks the file
+  // immediately before replacing it.
+  const readBaselines = new Map<string, string>();
+
+  async function locate(input: string, mode: "dir" | "read" | "write", createParents = true) {
+    if (isAbsolute(input)) throw new Error();
+    await verifyProjectRoot();
     const parts = input.split(/[\\/]/);
     if (parts[0] === ".") parts.shift();
     if (mode === "dir" && parts.at(-1) === "") parts.pop();
     if (
       (!parts.length && mode !== "dir") ||
-      parts.some((part) => !part || blocked.test(part) || /[:\0]|[. ]$/.test(part))
+      parts.some((part) => !part || blockedPart(part) || /[:\0]|[. ]$/.test(part))
     )
       throw new Error();
     let current = root;
@@ -87,8 +120,11 @@ export function projectTools(
         if (entry && (!entry.isFile() || entry.nlink !== 1)) throw new Error();
         return { file: current, mode: entry?.mode };
       }
-      if (!entry) await mkdir(current);
-      else if (!entry.isDirectory()) throw new Error();
+      if (!entry) {
+        if (!createParents && mode === "write") return { file: join(root, ...parts) };
+        if (!createParents) throw new Error();
+        await mkdir(current);
+      } else if (!entry.isDirectory()) throw new Error();
       if ((await realpath(current)) !== current) throw new Error();
     }
     return { file: current };
@@ -102,16 +138,70 @@ export function projectTools(
       if (!info.isFile() || info.nlink !== 1 || info.size > maxFileBytes) throw new Error();
       const data = await handle.readFile();
       if (data.includes(0)) throw new Error();
-      return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+      const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+      readBaselines.set(input, text);
+      return text;
     } finally {
       await handle.close();
     }
   }
 
-  async function write(input: string, content: string, signal?: AbortSignal) {
-    if (access === "readOnly" || Buffer.byteLength(content) > maxFileBytes) throw new Error();
-    const target = await locate(input, "write");
-    const before = native ? (target.mode === undefined ? "" : await read(input)) : undefined;
+  async function write(
+    input: string,
+    content: string,
+    signal?: AbortSignal,
+    expectedBefore?: string,
+  ): Promise<string | AgentToolResult> {
+    if (
+      access === "readOnly" ||
+      Buffer.byteLength(content) > maxWriteBytes ||
+      content.split("\n").length - 1 > maxWriteLines
+    )
+      throw new Error();
+    const target = await locate(input, "write", !native);
+    const hasBaseline = expectedBefore !== undefined || readBaselines.has(input);
+    const baseline = expectedBefore ?? readBaselines.get(input);
+    const before = native
+      ? hasBaseline
+        ? baseline
+        : target.mode === undefined
+          ? undefined
+          : await read(input)
+      : undefined;
+    if (native) {
+      const outcome = await native.write(
+        input,
+        target.mode === undefined ? undefined : before,
+        content,
+        signal,
+      );
+      if (outcome === "conflict") {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text" as const,
+              text: "No changes were written. The file changed outside this turn. Read it again and retry.",
+            },
+          ],
+          details: undefined,
+        };
+      }
+      if (outcome === "invalid") {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text" as const,
+              text: "No changes were written. The file is restricted, too large, or contains too many lines.",
+            },
+          ],
+          details: undefined,
+        };
+      }
+      readBaselines.set(input, content);
+      return "Saved.";
+    }
     const temp = join(dirname(target.file), ".kipivo-" + randomUUID());
     await writeFile(temp, content, { flag: "wx", mode: target.mode ?? 0o600 });
     try {
@@ -121,7 +211,6 @@ export function projectTools(
     } finally {
       await unlink(temp).catch(() => {});
     }
-    await native?.saved(input, before, content);
     return "Saved.";
   }
 
@@ -129,7 +218,11 @@ export function projectTools(
   const guidance = new JitInstructionsTracker({ readFile: read });
   onGuidanceTracker?.(guidance);
 
-  async function withGuidance(relPath: string, body: string): Promise<string> {
+  async function withGuidance(
+    relPath: string,
+    body: string | AgentToolResult,
+  ): Promise<string | AgentToolResult> {
+    if (typeof body !== "string") return body;
     const extra = await guidance.collectForPath(relPath);
     return extra ? `${body}\n\n${extra}` : body;
   }
@@ -144,7 +237,7 @@ export function projectTools(
         const entries = [];
         const dir = await opendir((await locate(path, "dir")).file);
         for await (const item of dir) {
-          if (blocked.test(item.name) || (!item.isDirectory() && !item.isFile())) continue;
+          if (blockedPart(item.name) || (!item.isDirectory() && !item.isFile())) continue;
           entries.push(item.name + (item.isDirectory() ? "/" : ""));
           if (entries.length === 200) break;
         }
@@ -161,14 +254,57 @@ export function projectTools(
         withGuidance(path, formatReadOutput(await read(path), { startLine })),
       ),
   };
-  const tools: AgentTool[] = [list, readFile];
+  const batchRead: AgentTool<typeof batchReadArgs> = {
+    name: "batch_read",
+    label: "Batch read files",
+    parameters: batchReadArgs,
+    description:
+      "Read up to 8 UTF-8 text file slices in one call. Prefer this when inspecting several related files at once.",
+    execute: (_id, { items }, signal) =>
+      execute(signal, async () => {
+        await verifyProjectRoot();
+        const perItemCharLimit = Math.max(1500, Math.floor(8000 / Math.max(1, items.length)));
+        const sections: string[] = [];
+        const extras: string[] = [];
+
+        for (const item of items) {
+          signal?.throwIfAborted();
+          await verifyProjectRoot();
+          const startLine = item.startLine ?? 1;
+          try {
+            const content = await read(item.path);
+            const slice = formatReadOutput(content, {
+              startLine,
+              maxLines: item.maxLines,
+              limit: store ? 8000 : perItemCharLimit,
+            });
+            sections.push(`=== ${item.path} (from line ${startLine}) ===\n${slice}`);
+            const extra = await guidance.collectForPath(item.path);
+            if (extra) extras.push(extra);
+          } catch {
+            sections.push(`=== ${item.path} ===\n[file unavailable or restricted]`);
+          }
+        }
+
+        const combined = extras.length
+          ? `${sections.join("\n\n")}\n\n${extras.join("\n\n")}`
+          : sections.join("\n\n");
+        return formatToolOutput({ store, tool: "batch_read", text: combined });
+      }),
+  };
+  const tools: AgentTool[] = [list, readFile, batchRead];
   if (native && store) {
     tools.push(
       searchTool(native, read, store),
+      batchSearchTool(native, read, store),
       outlineTool(native, store),
       repoMapTool(native, store),
       readOutputTool(store),
     );
+    if (!native.background) {
+      if (!native.localTerminal) tools.push(webSearchTool(native, store));
+      tools.push(proposeTaskTool(native));
+    }
   }
   if (native?.browserHost) tools.push(browserTool(native, store));
   if (access === "readOnly") return tools;
@@ -202,6 +338,7 @@ export function projectTools(
             path,
             original.replace(before, () => after),
             signal,
+            original,
           ),
         );
       }),

@@ -1,4 +1,4 @@
 {
   "title": "Kipivo MyGo",
-  "pages": ["index", "getting-started", "architecture", "services"]
+  "pages": ["index", "getting-started", "cli", "tasks", "architecture", "services"]
 }

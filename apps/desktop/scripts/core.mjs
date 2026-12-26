@@ -26,12 +26,12 @@ export function coreExecutable(messages) {
   return matches[0];
 }
 
-export async function buildCore(runtime, target) {
+export function compileCore(triple, manifest = "../../Cargo.toml") {
   const messages = runCargo(
     [
       "build",
       "--manifest-path",
-      "../../Cargo.toml",
+      manifest,
       "--locked",
       "--release",
       "-p",
@@ -39,13 +39,17 @@ export async function buildCore(runtime, target) {
       "--bin",
       "kipivo-core",
       "--target",
-      target.rustTriple,
+      triple,
       "--message-format=json-render-diagnostics",
     ],
     { capture: true },
   );
 
-  const executable = coreExecutable(messages);
+  return coreExecutable(messages);
+}
+
+export async function buildCore(runtime, target) {
+  const executable = compileCore(target.rustTriple);
   await mkdir(runtime, { recursive: true });
   const stage = await mkdtemp(join(runtime, ".core-"));
   try {

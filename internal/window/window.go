@@ -125,4 +125,6 @@ type Dialogs interface {
 	Open(ctx context.Context, folder bool, title string) (string, error)
 	Ask(ctx context.Context, title, detail, accept, cancel string) (bool, error)
 	OpenExternal(url string) error
+	RevealItem(path string) error
+	TrashItem(path string) error
 }

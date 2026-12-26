@@ -205,3 +205,5 @@ func (n native) Ask(ctx context.Context, title, detail, accept, cancel string) (
 }
 
 func (native) OpenExternal(url string) error { return mygo.Shell.OpenExternal(url) }
+func (native) RevealItem(path string) error  { return mygo.Shell.RevealItem(path) }
+func (native) TrashItem(path string) error   { return mygo.Shell.TrashItem(path) }

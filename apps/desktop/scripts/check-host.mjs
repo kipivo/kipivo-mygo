@@ -9,7 +9,7 @@ export async function runCheckHost(files = []) {
   const target = resolveDesktopTarget();
   const gofmt = join(readGoRoot({ target }), "bin", "gofmt");
   const goFiles = files.length > 0 ? files : globSync("*.go").sort();
-  const formatting = execFileSync(gofmt, ["-l", "../../internal", "cmd", ...goFiles], {
+  const formatting = execFileSync(gofmt, ["-l", "../../internal", "../cli", "cmd", ...goFiles], {
     encoding: "utf8",
   });
   if (formatting.trim()) throw new Error("Run gofmt on\n" + formatting);
@@ -26,7 +26,11 @@ export async function runCheckHost(files = []) {
     await rm(temp, { recursive: true, force: true });
   }
 
-  const packages = ["kipivo-mygo/apps/desktop/...", "kipivo-mygo/internal/..."];
+  const packages = [
+    "kipivo-mygo/apps/desktop/...",
+    "kipivo-mygo/apps/cli/...",
+    "kipivo-mygo/internal/...",
+  ];
   runGo(planGo({ target, purpose: GoPurpose.CHECK, args: ["vet", "-tags=e2e", ...packages] }));
   runGo(
     planGo({

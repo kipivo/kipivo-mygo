@@ -8,7 +8,7 @@ import { CodePlayground } from "./code-playground.js";
 import { SurfacesShowcase } from "./surfaces-showcase.js";
 import { WorkbenchDemo } from "./workbench-demo.js";
 
-const githubUrl = "https://github.com/kipivo/kipivo";
+const githubUrl = "https://github.com/kipivo/kipivo-mygo";
 
 const pillars = [
   {

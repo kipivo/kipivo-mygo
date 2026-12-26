@@ -122,10 +122,18 @@ test("landing page renders localized content, interactive workbench, navigates t
 
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByText(/Inspected 2 files in read-only mode/)).toBeVisible();
+  await page.getByRole("button", { name: /Background task/ }).press("Enter");
+  await expect(page.getByText(/kipivo tasks add --project/)).toBeVisible();
+  await page.getByRole("button", { name: /Provider config/ }).press("Enter");
+  await expect(page.getByText("/connect", { exact: true })).toBeVisible();
 
   await changeLanguage(page, "zh-CN", "landing");
   await page.reload();
   await expect(page.getByText(/Linux 仅支持独立的 Kipivo CLI/)).toBeVisible();
+  const connect = page.getByRole("button", { name: /模型配置/ });
+  await expect(connect).toBeEnabled();
+  await connect.press("Enter");
+  await expect(page.getByText("/connect", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "始终由你掌控的本地编程智能体。" }),
   ).toBeVisible();

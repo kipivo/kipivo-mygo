@@ -11,7 +11,11 @@ import { createSystemRoutes } from "./routes/system.js";
 
 export function createApi(
   db: Database,
-  settings: AuthSettings & { trustedPeers?: BlockList; relay?: RelayConfig },
+  settings: AuthSettings & {
+    trustedPeers?: BlockList;
+    relay?: RelayConfig;
+    credentialEncryptionKey?: string;
+  },
 ) {
   const auth = createAuth(db, settings);
   const capabilities = {
@@ -19,7 +23,13 @@ export function createApi(
     email: Boolean(settings.sendEmail),
   };
   const peers = settings.trustedPeers ?? new BlockList();
-  const { rpc, rest } = createRpcHandlers({ auth, db, capabilities, relay: settings.relay });
+  const { rpc, rest } = createRpcHandlers({
+    auth,
+    db,
+    capabilities,
+    relay: settings.relay,
+    credentialEncryptionKey: settings.credentialEncryptionKey,
+  });
   const app = new Hono();
 
   app.use("/api/*", checkOrigin(settings.baseURL), async (c, next) => {
@@ -33,7 +43,7 @@ export function createApi(
 
   app.route("/api", createSystemRoutes(settings.baseURL));
   app.route("/api/auth", createAuthRoutes(auth));
-  app.route("/api/desktop", createDesktopRoutes(db));
+  app.route("/api/desktop", createDesktopRoutes(db, settings.credentialEncryptionKey));
   app.post(`${rpcPrefix}/*`, async (c) => (await rpc(c.req.raw)) ?? c.notFound());
   app.on(
     ["GET", "POST", "PUT", "PATCH", "DELETE"],

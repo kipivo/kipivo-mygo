@@ -162,6 +162,8 @@ test("detects intra-package circular imports and enforces fine-grained layering 
       "src/b.ts": 'import { a } from "./a.js";\nexport const b = a;',
       "src/config.ts": 'import "@earendil-works/pi-ai";\nexport const cfg = 1;',
       "src/spill.ts": 'import { k } from "./kernel.js";\nexport const s = k;',
+      "src/masking.ts": 'import { t } from "./tools.js";\nexport const m = t;',
+      "src/tools.ts": "export const t = 1;",
       "src/kernel.ts": "export const k = 1;",
     },
   );
@@ -169,6 +171,9 @@ test("detects intra-package circular imports and enforces fine-grained layering 
   assert(agentErrors.some((e) => e.includes("src/config.ts") && e.includes("forbidden import")));
   assert(
     agentErrors.some((e) => e.includes("src/spill.ts") && e.includes("forbidden local import")),
+  );
+  assert(
+    agentErrors.some((e) => e.includes("src/masking.ts") && e.includes("forbidden local import")),
   );
 
   const desktopErrors = check(

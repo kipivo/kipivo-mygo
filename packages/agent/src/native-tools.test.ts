@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { link, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { onTestFinished, test } from "vitest";
+import { onTestFinished, test, vi } from "vitest";
 import { nativeTools } from "./native-tools.js";
 import { projectTools, type Access } from "./tools.js";
 
@@ -31,6 +31,9 @@ test("browser and write permissions are independent", async () => {
   for (const access of ["readOnly", "workspaceWrite"] as const) {
     const names = tools(access).map((tool) => tool.name);
     assert.ok(names.includes("search"));
+    assert.ok(names.includes("batch_search"));
+    assert.ok(names.includes("web_search"));
+    assert.ok(names.includes("propose_task"));
     assert.ok(names.includes("outline"));
     assert.ok(names.includes("repo_map"));
     assert.ok(names.includes("browser"));
@@ -45,9 +48,100 @@ test("browser and write permissions are independent", async () => {
   }
   assert.deepEqual(
     projectTools(root, "workspaceWrite").map((t) => t.name),
-    ["list", "read", "write", "edit"],
+    ["list", "read", "batch_read", "write", "edit"],
   );
   assert.deepEqual(projectTools(join(root, ".kipivo"), "workspaceWrite", native), []);
+});
+
+test("terminal tools support proposals without advertising desktop account access", async () => {
+  const { root } = await fixture();
+  const native = nativeTools(() => {}, { localTerminal: true, browserHost: "example.com" });
+  for (const access of ["readOnly", "workspaceWrite"] as const) {
+    const names = projectTools(root, access, native).map((t) => t.name);
+    assert.ok(names.includes("propose_task") && names.includes("search"));
+    assert.ok(!names.includes("web_search") && !names.includes("browser"));
+    assert.equal(names.includes("write"), access === "workspaceWrite");
+  }
+});
+
+test("background tasks never advertise browser or account tools", async () => {
+  const { root } = await fixture();
+  const native = nativeTools(() => {}, { background: true, browserHost: "example.com" });
+  for (const access of ["readOnly", "workspaceWrite"] as const) {
+    const names = projectTools(root, access, native).map((tool) => tool.name);
+    assert.ok(names.includes("search"));
+    assert.ok(!names.includes("browser") && !names.includes("web_search"));
+    assert.ok(!names.includes("propose_task"));
+    assert.equal(names.includes("write"), access === "workspaceWrite");
+    assert.equal(names.includes("edit"), access === "workspaceWrite");
+  }
+});
+
+test("a plan is a draft with no grant, identity or automatic execution", async () => {
+  const { use, sent, reply } = await fixture();
+  const draft = { title: "Review", goal: "Summarize notes", kind: "weekdays", at: "09:00" };
+  const pending = use("propose_task", { ...draft, provider: "other", worktree: true });
+  const frame = sent[0]!.split("\t");
+  assert.equal(frame[1], "propose_task");
+  assert.deepEqual(JSON.parse(frame[3]!), draft);
+  reply("");
+  const result = await pending;
+  assert.match(JSON.stringify(result.content), /not scheduled/i);
+  const detached = nativeTools(() => assert.fail("sent a background draft"), { background: true });
+  await assert.rejects(detached.proposeTask(draft));
+});
+
+test("checkout guards require an explicit host acknowledgement", async () => {
+  const { native, sent, reply } = await fixture();
+  const pending = native.checkCheckout();
+  assert.equal(sent[0], "\x1e1\tcheck_checkout\t\t");
+  reply("", "ok");
+  await pending;
+  const denied = native.checkCheckout();
+  reply("", "denied");
+  await assert.rejects(denied);
+});
+
+test("web search sends bounded input and preserves host status", async () => {
+  const { native, sent, reply } = await fixture();
+  const pending = native.webSearch("DeepSeek docs", 3, "Where are the docs?");
+  const frame = sent.at(-1)!.split("\t");
+  assert.equal(frame[1], "web_search");
+  assert.deepEqual(JSON.parse(frame[3]!), {
+    query: "DeepSeek docs",
+    count: 3,
+    originalQuestion: "Where are the docs?",
+  });
+  reply(JSON.stringify({ type: "text", results: [] }), "ok");
+  const result = await pending;
+  assert.equal(result.status, "ok");
+  assert.equal(result.text, JSON.stringify({ type: "text", results: [] }));
+});
+
+test("native writes send a hash and preserve host conflict status", async () => {
+  const { native, sent, reply } = await fixture();
+  const pending = native.write("src/note.md", "before\n", "after\n");
+  const frame = sent.at(-1)!.split("\t");
+  assert.equal(frame[1], "write");
+  const request = JSON.parse(frame[3]!);
+  assert.equal(request.path, "src/note.md");
+  assert.equal(request.exists, true);
+  assert.match(request.hash, /^[0-9a-f]{64}$/);
+  assert.equal(Buffer.from(request.content, "base64").toString(), "after\n");
+  reply("", "conflict");
+  assert.equal(await pending, "conflict");
+});
+
+test("native write leaves missing parent creation to the host", async () => {
+  const { root, tools, sent, reply } = await fixture();
+  const save = tools("workspaceWrite").find((tool) => tool.name === "write");
+  assert.ok(save);
+  const pending = save.execute("write", { path: "nested/note.md", content: "hello\n" });
+  await vi.waitFor(() => assert.equal(sent.at(-1)?.split("\t")[1], "write"));
+  await assert.rejects(readFile(join(root, "nested", "note.md")));
+  reply("");
+  assert.deepEqual((await pending).content, [{ type: "text", text: "Saved." }]);
+  await assert.rejects(readFile(join(root, "nested", "note.md")));
 });
 
 function match(path: string, text: string, line = 1) {
@@ -238,4 +332,24 @@ test("large native outputs spill into session storage and can be paged with read
   });
   const tailText = tail.content[0]?.type === "text" ? tail.content[0].text : "";
   assert.ok(tailText.includes("src/f135.ts") && tailText.includes("src/f140.ts"));
+});
+
+test("batch_search runs multiple verified queries in one turn while filtering restricted files", async () => {
+  const { root, use, sent, reply } = await fixture();
+  await writeFile(join(root, "alpha.ts"), "export function alpha() {}\nexport const beta = 1;\n");
+  await writeFile(join(root, ".env"), "SECRET=alpha\n");
+
+  const pending = use("batch_search", {
+    queries: [{ pattern: "alpha" }, { pattern: "beta", ignoreCase: true }],
+  });
+  assert.equal(sent.at(-1), "\x1e1\tsearch\tliteral\talpha");
+  reply([match(".env", "SECRET=alpha\n", 1), match("alpha.ts", "export function alpha() {}\n", 1)]);
+  await vi.waitFor(() => assert.equal(sent.at(-1), "\x1e2\tsearch\tliteral-i\tbeta"));
+  reply([match("alpha.ts", "export const beta = 1;\n", 2)]);
+
+  const result = await pending;
+  const text = result.content[0]?.type === "text" ? result.content[0].text : "";
+  assert.ok(text.includes("=== alpha ===\nalpha.ts:1:export function alpha() {}"));
+  assert.ok(text.includes("=== beta ===\nalpha.ts:2:export const beta = 1;"));
+  assert.ok(!text.includes(".env") && !text.includes("SECRET="));
 });

@@ -43,7 +43,7 @@ The Go host owns desktop permissions, project handles and per-file approval. The
 
 ## Evidence on Hand
 
-- Real architecture and runtime facts documented in `README.md`, `ARCHITECTURE.md`, `docs/desktop/architecture.md` and the [Kipivo CLI](https://github.com/kipivo/kipivo/blob/canary/docs/cli.md#run-on-linux) guide.
+- Real architecture and runtime facts documented in `README.md`, `ARCHITECTURE.md`, `docs/desktop/architecture.md` and the [Kipivo CLI](../../docs/cli.md#run-on-linux) guide.
 - Real working account, device-code approval, and password reset flows backed by Better Auth and oRPC.
 - No customer logos, third-party press quotes, or pricing plans exist; never fabricate them.
 

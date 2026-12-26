@@ -10,10 +10,12 @@ function cleanCandidates({ cache, dist, turbo, deep, all }) {
   const candidates = [];
   if (selectAll || cache) {
     candidates.push(deep ? "apps/desktop/.cache" : runtime, "coverage");
+    candidates.push(deep ? "apps/cli/.cache" : "apps/cli/.cache/dev");
   }
   if (selectAll || dist) {
     candidates.push(
       "apps/desktop/dist",
+      "apps/cli/dist",
       "apps/desktop/embed/app",
       "apps/api/.output",
       "apps/web/.output",

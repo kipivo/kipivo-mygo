@@ -1,6 +1,7 @@
 import { ArrowUpRight, CircleUserRound, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import type { Workspace } from "../../app/controller.js";
 import { InfoTip, SettingsGroup, SettingsRow } from "./settings-group.js";
+import { WebSearchSettings } from "./settings-web-search.js";
 
 export function Account({ app }: { app: Workspace }) {
   const {
@@ -138,6 +139,8 @@ export function Account({ app }: { app: Workspace }) {
               </SettingsRow>
             </SettingsGroup>
           )}
+
+          {!!a.origin && <WebSearchSettings app={app} />}
 
           {!!a.origin && (
             <SettingsGroup title={t.sectionSystem}>

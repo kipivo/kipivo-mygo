@@ -118,7 +118,7 @@
       "tabDaemon": "Background task",
       "tabDaemonDesc": "Queue a read-only task that continues after the terminal closes.",
       "tabConfig": "Provider config",
-      "tabConfigDesc": "Point the bundled Node.js runtime at any OpenAI-compatible API.",
+      "tabConfigDesc": "Use /connect to save a model without putting its key in shell history.",
       "run": "Run",
       "running": "Streaming",
       "done": "Verified",
